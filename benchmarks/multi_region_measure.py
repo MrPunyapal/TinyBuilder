@@ -10,7 +10,7 @@ from tempfile import TemporaryDirectory
 
 from .excerpt_confirmation_measure import FILE_BYTE_LIMIT, FILE_LIMIT, snapshot, summarise
 from .identity import sha256_file
-from . import multi_region_cases, multi_region_confirmation_cases
+from . import declaration_retrieval_cases, multi_region_cases, multi_region_confirmation_cases
 
 
 ARMS = {"original": (), "aligned": ("--align-excerpts",), "regions": ("--region-limit", "3")}
@@ -73,10 +73,16 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--lab", type=Path, required=True)
     parser.add_argument("--output", type=Path, required=True)
-    parser.add_argument("--confirmation", action="store_true")
+    corpora = parser.add_mutually_exclusive_group()
+    corpora.add_argument("--confirmation", action="store_true")
+    corpora.add_argument("--declarations", action="store_true")
     parser.add_argument("--order-offset", type=int, choices=range(len(ARMS)), default=0)
     args = parser.parse_args()
     corpus = multi_region_confirmation_cases if args.confirmation else multi_region_cases
+    arms = ARMS
+    if args.declarations:
+        corpus = declaration_retrieval_cases
+        arms = ARMS | {"declarations": (*ARMS["regions"], "--declaration-pairs")}
     lab = args.lab.resolve(strict=True)
     reports = []
     source_unchanged = True
@@ -89,12 +95,12 @@ def main():
                 dest.write_bytes(source.encode())
             before = snapshot(root)
             for case in cases:
-                order = tuple(ARMS)
+                order = tuple(arms)
                 samples = {arm: [] for arm in order}
                 for repeat in range(3):
                     rotate = (args.order_offset + len(reports) + repeat) % len(order)
                     for arm in order[rotate:] + order[:rotate]:
-                        samples[arm] += probe(lab, root, case.prompt, ARMS[arm])
+                        samples[arm] += probe(lab, root, case.prompt, arms[arm])
                 reference = check(probe(lab, root, case.prompt, ("--region-limit", "1"))[0], case, sources)
                 outcomes = {}
                 for arm, series in samples.items():
@@ -114,23 +120,35 @@ def main():
                     memory = [s["peak_rss_bytes"] for s in series if s["peak_rss_bytes"] is not None]
                     outcomes[arm] = result | {"timings_us": [s["elapsed_us"] for s in series],
                                               "peak_rss_bytes": max(memory, default=None)}
-                reports.append({"case": case.name, "repository": repo, "family": case.family,
-                                "required": [asdict(s) for s in case.required], "arms": outcomes})
+                row = {"case": case.name, "repository": repo, "family": case.family,
+                       "required": [asdict(s) for s in case.required], "arms": outcomes}
+                if args.declarations:
+                    row["unchanged_from_regions"] = all(
+                        outcomes["regions"][key] == outcomes["declarations"][key]
+                        for key in ("files", "delivered", "violations"))
+                    row["distractor_overlaps"] = [
+                        asdict(span) for span in case.distractors
+                        if any(file["path"] == span.path and
+                               any(start <= span.last and end >= span.first for start, end in file["regions"])
+                               for file in outcomes["declarations"]["files"])
+                    ]
+                reports.append(row)
             source_unchanged &= before == snapshot(root)
-    summary = {arm: summarise(reports, arm) for arm in ARMS}
-    candidate = summary["regions"]
+    summary = {arm: summarise(reports, arm) for arm in arms}
+    candidate_key = "declarations" if args.declarations else "regions"
+    candidate = summary[candidate_key]
     overhead = 100 * (candidate["median_us"] / summary["original"]["median_us"] - 1)
     distant = {arm: sum(all(r["arms"][arm]["delivered"]) for r in reports if r["family"] == "distant")
-               for arm in ARMS}
+               for arm in arms}
     losses = [
         {"case": row["case"], "span": span}
         for row in reports for i, span in enumerate(row["required"])
         if (span["documentation"] or row["family"] != "distant")
         and (row["arms"]["original"]["delivered"][i] or row["arms"]["aligned"]["delivered"][i])
-        and not row["arms"]["regions"]["delivered"][i]
+        and not row["arms"][candidate_key]["delivered"][i]
     ]
     gates = {"recall": 10 * candidate["required_spans_delivered"] >= 9 * candidate["required_spans"],
-             "distant_improved": distant["regions"] > max(distant["original"], distant["aligned"]),
+             "distant_improved": distant[candidate_key] > max(distant["original"], distant["aligned"]),
              "controls_preserved": not losses, "latency": overhead <= 20,
              "scope_budgets_and_stability": source_unchanged and all(not s["violations"] for s in summary.values())}
     report = {"lab_sha256": sha256_file(lab), "summary": summary, "distant_complete_tasks": distant,
@@ -144,6 +162,14 @@ def main():
             repeated_identifier_complete={arm: sum(all(r["arms"][arm]["delivered"])
                                                  for r in reports if r["case"].endswith("-repeat"))
                                           for arm in ARMS},
+        )
+    if args.declarations:
+        gates["pair_recall"] = distant["declarations"] == sum(r["family"] == "distant" for r in reports)
+        gates["identical_controls"] = all(r["unchanged_from_regions"] for r in reports if r["family"] != "distant")
+        gates["distractor_free"] = all(not r["distractor_overlaps"] for r in reports)
+        report.update(
+            fixture_sha256=sha256_file(Path(corpus.__file__)), order_offset=args.order_offset,
+            median_overhead_vs_regions_pct=100 * (candidate["median_us"] / summary["regions"]["median_us"] - 1),
         )
     with args.output.open("x", encoding="utf-8") as output:
         json.dump(report, output, indent=2)
