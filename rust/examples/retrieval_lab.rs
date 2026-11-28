@@ -3,7 +3,7 @@ use anyhow::{ensure, Result};
 use clap::Parser;
 use serde_json::json;
 use std::{path::PathBuf, time::Instant};
-use tinybuilder::{context::{region_overhead, retrieve_lab, retrieve_lab_aligned, retrieve_lab_declarations, retrieve_lab_regions, retrieve_lab_regions_reusing_source, LabRetrieval}, project::Project};
+use tinybuilder::{context::{region_overhead, retrieve_lab, retrieve_lab_aligned, retrieve_lab_declarations, retrieve_lab_regions, retrieve_lab_regions_reusing_source, retrieve_lab_regions_sharing_masks, LabRetrieval}, project::Project};
 
 #[derive(Parser)]
 struct Args {
@@ -25,6 +25,9 @@ struct Args {
     /// Compare reusing the source already used for the aligned excerpt.
     #[arg(long, requires = "region_limit")]
     reuse_source: bool,
+    /// Share per-line lexical masks with the aligned excerpt.
+    #[arg(long, requires = "reuse_source")]
+    share_line_masks: bool,
     /// Include source bytes for scoring disposable public fixtures.
     #[arg(long)]
     include_evidence: bool,
@@ -42,7 +45,9 @@ fn main() -> Result<()> {
     for _ in 0..3 {
         let start = Instant::now();
         let result = if let Some(limit) = args.region_limit {
-            let split = if args.reuse_source {
+            let split = if args.share_line_masks {
+                retrieve_lab_regions_sharing_masks(&project, &args.task, limit, args.declaration_pairs)
+            } else if args.reuse_source {
                 retrieve_lab_regions_reusing_source(&project, &args.task, limit, args.declaration_pairs)
             } else if args.declaration_pairs {
                 retrieve_lab_declarations(&project, &args.task, limit)

@@ -29,7 +29,12 @@ compact-identifier ranking miss. The
 recovered all three development pairs and preserved nine controls. Using
 the checked source snapshot reduced median latency in three paired
 sweeps, but two still exceeded the original 20% gate. Keep both
-experimental options in the retrieval lab.
+experimental options in the retrieval lab. The
+[broader PHP line-mask comparison](research/2026-11-29-shared-line-masks-results.md)
+matched 648 paired outputs. Both source variants met the latency budget
+on this corpus. Shared masks had inconsistent median savings, and recall
+remained 20/24 tasks and 27/32 spans. Focus lab follow-up on scoped
+retrieval and excerpt boundaries.
 Review the
 [memory and runtime reuse plan](research/2026-11-28-inference-memory-review-plan.md)
 before live inference. Semantic qualification still requires a separately

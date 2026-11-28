@@ -5,7 +5,7 @@ use std::{borrow::Cow, collections::{BTreeMap, BTreeSet}};
 use std::path::Path;
 
 mod multi_region;
-pub use multi_region::{region_overhead, retrieve_lab_declarations, retrieve_lab_regions, retrieve_lab_regions_reusing_source, LabRegion};
+pub use multi_region::{region_overhead, retrieve_lab_declarations, retrieve_lab_regions, retrieve_lab_regions_reusing_source, retrieve_lab_regions_sharing_masks, LabRegion};
 
 const FILE_LIMIT: usize = 4;
 const FILE_BYTES: usize = 12 * 1024;
@@ -116,11 +116,17 @@ pub fn retrieve_lab_aligned(project: &Project, task: &str, prefer_code: bool) ->
     retrieve_lab_with_excerpt(project, task, LabRetrieval::Normalized, Some(prefer_code), None)
 }
 
-type ExcerptObserver<'a> = dyn FnMut(&ContextExcerpt, Option<&str>) + 'a;
+type ExcerptObserver<'a> = dyn FnMut(&ContextExcerpt, Option<&str>, Option<&[u32]>) + 'a;
+
+fn term_mask(line: &str, terms: &BTreeMap<&str, u32>) -> u32 {
+    let mut found = 0;
+    visit_identifier_terms(line, |term, _| found |= terms.get(term).copied().unwrap_or(0));
+    found
+}
 
 fn retrieve_lab_with_excerpt(
     project: &Project, task: &str, arm: LabRetrieval, alignment: Option<bool>,
-    mut observe: Option<&mut ExcerptObserver<'_>>,
+    mut observe: Option<(&mut ExcerptObserver<'_>, bool)>,
 ) -> Result<Context> {
     match arm {
         LabRetrieval::Baseline => return retrieve_selective(project, task),
@@ -165,12 +171,11 @@ fn retrieve_lab_with_excerpt(
     let terms: BTreeMap<_, _> = words.iter().enumerate()
         .map(|(i, term)| (term.as_str(), 1u32 << i)).collect();
     collect_excerpts(paths, incomplete, |path| {
-        let score = |line: &str| {
-            let mut found = 0;
-            visit_identifier_terms(line, |term, _| found |= terms.get(term).copied().unwrap_or(0));
-            let matches = found.count_ones() as usize;
+        let score_mask = |line: &str, mask: u32| {
+            let matches = mask.count_ones() as usize;
             if prefer_code && !is_line_comment(line) { matches * 4 } else { matches }
         };
+        let score = |line: &str| score_mask(line, term_mask(line, &terms));
         let anchor = |line: &str| {
             let mut first = None;
             visit_identifier_terms(line, |term, offset| {
@@ -178,8 +183,20 @@ fn retrieve_lab_with_excerpt(
             });
             first.unwrap_or(0)
         };
-        match observe.as_deref_mut() {
-            Some(observer) => project.excerpt_with_source(path, FILE_BYTES, score, anchor, observer),
+        match observe.as_mut() {
+            Some((observer, true)) => {
+                let masks = std::cell::RefCell::new(Vec::new());
+                project.excerpt_with_source(path, FILE_BYTES, |line| {
+                    let mask = term_mask(line, &terms);
+                    masks.borrow_mut().push(mask);
+                    score_mask(line, mask)
+                }, anchor, |excerpt, source| {
+                    observer(excerpt, source, source.map(|_| masks.borrow()).as_deref().map(Vec::as_slice));
+                })
+            }
+            Some((observer, false)) => project.excerpt_with_source(
+                path, FILE_BYTES, score, anchor, |excerpt, source| observer(excerpt, source, None),
+            ),
             None => project.excerpt_with(path, FILE_BYTES, score, anchor),
         }
     })

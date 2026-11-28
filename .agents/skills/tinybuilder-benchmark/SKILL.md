@@ -88,3 +88,7 @@ For explicit repeated-symbol queries, distinguish declared symbols from
 comments, literals and calls. Score unsupported and single-instance
 controls against the frozen comparator. For source reuse, require
 the same exact evidence and exercise truncated scans separately.
+
+For computation reuse, compare full probe payloads across all paired
+samples and remove timing and memory fields only. Require separate
+tests for per-query and per-snapshot lifetime and clipped evidence.

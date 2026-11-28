@@ -1,15 +1,15 @@
 //! Lab-only read evidence. Split regions are never exposed as an edit snapshot.
-use super::{normalized_words, retrieve_lab_aligned, retrieve_lab_with_excerpt, visit_identifier_terms, Context, LabRetrieval, FILE_BYTES};
+use super::{normalized_words, retrieve_lab_aligned, retrieve_lab_with_excerpt, term_mask, Context, LabRetrieval, FILE_BYTES};
 use crate::project::{ContextExcerpt, Project};
 use anyhow::Result;
-use std::collections::BTreeMap;
+use std::{borrow::Cow, collections::BTreeMap};
 
 mod declarations;
 
 const MAX_CANDIDATES: usize = 64;
 const NEARBY_LINES: usize = 4;
 
-#[derive(Debug)]
+#[derive(Debug, PartialEq, Eq)]
 pub struct LabRegion {
     pub first_line: usize,
     pub last_line: usize,
@@ -28,14 +28,14 @@ struct Window {
 pub fn retrieve_lab_regions(
     project: &Project, task: &str, limit: usize,
 ) -> Result<(Context, Vec<Option<Vec<LabRegion>>>)> {
-    retrieve_regions(project, task, limit, None, false)
+    retrieve_regions(project, task, limit, None, RegionSource::Reread)
 }
 
 /// Lab-only opt-in for explicit requests for two PHP declarations.
 pub fn retrieve_lab_declarations(
     project: &Project, task: &str, limit: usize,
 ) -> Result<(Context, Vec<Option<Vec<LabRegion>>>)> {
-    retrieve_regions(project, task, limit, declarations::requested_symbol(task), false)
+    retrieve_regions(project, task, limit, declarations::requested_symbol(task), RegionSource::Reread)
 }
 
 /// Compare reuse of the validated excerpt source with the frozen reread path.
@@ -43,32 +43,51 @@ pub fn retrieve_lab_regions_reusing_source(
     project: &Project, task: &str, limit: usize, declaration_pairs: bool,
 ) -> Result<(Context, Vec<Option<Vec<LabRegion>>>)> {
     let symbol = declaration_pairs.then(|| declarations::requested_symbol(task)).flatten();
-    retrieve_regions(project, task, limit, symbol, true)
+    retrieve_regions(project, task, limit, symbol, RegionSource::Reuse)
+}
+
+/// Use the line masks already computed for the exact same aligned source.
+pub fn retrieve_lab_regions_sharing_masks(
+    project: &Project, task: &str, limit: usize, declaration_pairs: bool,
+) -> Result<(Context, Vec<Option<Vec<LabRegion>>>)> {
+    let symbol = declaration_pairs.then(|| declarations::requested_symbol(task)).flatten();
+    retrieve_regions(project, task, limit, symbol, RegionSource::ShareMasks)
+}
+
+#[derive(PartialEq, Eq)]
+enum RegionSource {
+    Reread,
+    Reuse,
+    ShareMasks,
 }
 
 fn retrieve_regions(
-    project: &Project, task: &str, limit: usize, symbol: Option<&str>, reuse_source: bool,
+    project: &Project, task: &str, limit: usize, symbol: Option<&str>, mode: RegionSource,
 ) -> Result<(Context, Vec<Option<Vec<LabRegion>>>)> {
     anyhow::ensure!((1..=3).contains(&limit), "Invalid lab region limit");
     anyhow::ensure!(!task.trim().is_empty() && task.len() <= 8192, "Invalid task");
-    let baseline = if reuse_source { None } else { Some(retrieve_lab_aligned(project, task, false)?) };
+    let baseline = if mode == RegionSource::Reread {
+        Some(retrieve_lab_aligned(project, task, false)?)
+    } else {
+        None
+    };
     let words = normalized_words(task);
     let masks: BTreeMap<_, _> = words.iter().enumerate().map(|(i,w)| (w.as_str(), 1u32 << i)).collect();
-    let split = |source: &str, path: &str, text: &str, range| {
+    let split = |source: &str, path: &str, text: &str, range, cached: Option<&[u32]>| {
         let pair = symbol.filter(|_| limit >= 2 && path.ends_with(".php"))
             .and_then(|symbol| declarations::php_pair(source, symbol));
-        select_regions(source, text, range, &masks, limit, pair)
+        select_regions(source, text, range, &masks, limit, pair, cached)
     };
 
     let Some(baseline) = baseline else {
         let mut replacements = Vec::new();
-        let mut observe = |excerpt: &ContextExcerpt, source: Option<&str>| {
+        let mut observe = |excerpt: &ContextExcerpt, source: Option<&str>, cached: Option<&[u32]>| {
             replacements.push(source.and_then(|source| split(
-                source, &excerpt.read.path, &excerpt.read.text, (excerpt.first_line, excerpt.last_line),
+                source, &excerpt.read.path, &excerpt.read.text, (excerpt.first_line, excerpt.last_line), cached,
             )));
         };
         let context = retrieve_lab_with_excerpt(
-            project, task, LabRetrieval::Normalized, Some(false), Some(&mut observe),
+            project, task, LabRetrieval::Normalized, Some(false), Some((&mut observe, mode == RegionSource::ShareMasks)),
         )?;
         return Ok((context, replacements));
     };
@@ -81,7 +100,7 @@ fn retrieve_regions(
             // contiguous snapshot instead of reporting new partial ranges.
             project.excerpt_source(&file.path).ok()
                 .filter(|(_, _, scan_truncated)| !scan_truncated)
-                .and_then(|(_, source, _)| split(&source, &file.path, &file.text, (first, last)))
+                .and_then(|(_, source, _)| split(&source, &file.path, &file.text, (first, last), None))
         } else { None };
         replacements.push(regions);
     }
@@ -96,19 +115,18 @@ pub fn region_overhead(first: usize, last: usize, after_gap: bool) -> usize {
     region_label(first, last).len() + if after_gap { "\n[…omitted…]\n".len() } else { 0 }
 }
 
-fn term_mask(line: &str, words: &BTreeMap<&str, u32>) -> u32 {
-    let mut mask = 0;
-    visit_identifier_terms(line, |term, _| mask |= words.get(term).copied().unwrap_or(0));
-    mask
-}
-
 fn select_regions(
     source: &str, reference: &str, range: (usize, usize),
     words: &BTreeMap<&str, u32>, limit: usize, pair: Option<[usize; 2]>,
+    cached: Option<&[u32]>,
 ) -> Option<Vec<LabRegion>> {
     let (first, last) = range;
     let lines: Vec<_> = source.split_inclusive('\n').collect();
-    let masks: Vec<_> = lines.iter().map(|line| term_mask(line, words)).collect();
+    let masks: Cow<'_, [u32]> = match cached {
+        Some(masks) if masks.len() == lines.len() => Cow::Borrowed(masks),
+        Some(_) => return None,
+        None => Cow::Owned(lines.iter().map(|line| term_mask(line, words)).collect()),
+    };
     let mut offsets = vec![0];
     for line in &lines {
         offsets.push(offsets.last().unwrap() + line.len());
@@ -116,7 +134,12 @@ fn select_regions(
     if source.get(*offsets.get(first.checked_sub(1)?)?..*offsets.get(last)?) != Some(reference) {
         return None;
     }
-    let wanted = term_mask(reference, words);
+    // Once exact full lines are verified, newlines separate terms identically.
+    let wanted = if cached.is_some() {
+        masks[first - 1..last].iter().fold(0, |sum, value| sum | value)
+    } else {
+        term_mask(reference, words)
+    };
     if let Some(anchors) = pair {
         if anchors.iter().any(|line| !(first..=last).contains(&(line + 1))) {
             let [left, right] = anchors.map(|line| {
@@ -190,21 +213,21 @@ mod tests {
     fn separates_distant_utf8_crlf_regions_without_claiming_completeness() {
         let body = format!("α turbine\r\n{}β voltage\r\n", "// gap\r\n".repeat(2600));
         let words = BTreeMap::from([("turbine", 1), ("voltage", 2)]);
-        let regions = select_regions(&body, "α turbine\r\n", (1, 1), &words, 3, None).unwrap();
+        let regions = select_regions(&body, "α turbine\r\n", (1, 1), &words, 3, None, None).unwrap();
         assert_eq!(regions.len(), 2);
         assert!(regions[0].end_byte < regions[1].start_byte);
         for region in &regions {
             assert_eq!(&body[region.start_byte..region.end_byte], region.text);
         }
-        assert!(select_regions(&body, "wrong snapshot", (1, 1), &words, 3, None).is_none());
-        assert!(select_regions(&body, "α turbine\r\n", (1, 1), &words, 1, None).is_none());
+        assert!(select_regions(&body, "wrong snapshot", (1, 1), &words, 3, None, None).is_none());
+        assert!(select_regions(&body, "α turbine\r\n", (1, 1), &words, 1, None, None).is_none());
     }
 
     #[test]
     fn repeated_terms_alone_do_not_displace_the_reference() {
         let body = format!("interlock\n{}interlock\n", "// gap\n".repeat(2600));
         let words = BTreeMap::from([("interlock", 1)]);
-        assert!(select_regions(&body, "interlock\n", (1, 1), &words, 3, None).is_none());
+        assert!(select_regions(&body, "interlock\n", (1, 1), &words, 3, None, None).is_none());
     }
 
     #[test]
@@ -222,16 +245,61 @@ mod tests {
         std::fs::write(dir.path().join("short.php"), "<?php\n// openValve\n").unwrap();
         let project = Project::new(dir.path()).unwrap();
         let task = "Find both definitions of openValve.";
-        let (context, replacements) = retrieve_lab_regions_reusing_source(&project, task, 3, true).unwrap();
-        assert_eq!(context.files.len(), 3);
-        assert_eq!(context.files.len(), replacements.len());
-        for (file, regions) in context.files.iter().zip(replacements) {
-            match file.path.as_str() {
-                "pair.php" => assert_eq!(regions.unwrap().len(), 2),
-                "capped.php" => assert!(file.truncated && regions.is_none()),
-                "short.php" => assert!(!file.truncated && regions.is_none()),
-                _ => panic!("Unexpected fixture file"),
+        for share in [false, true] {
+            let retrieve = if share { retrieve_lab_regions_sharing_masks } else { retrieve_lab_regions_reusing_source };
+            let (context, replacements) = retrieve(&project, task, 3, true).unwrap();
+            assert_eq!(context.files.len(), 3);
+            assert_eq!(context.files.len(), replacements.len());
+            for (file, regions) in context.files.iter().zip(replacements) {
+                match file.path.as_str() {
+                    "pair.php" => assert_eq!(regions.unwrap().len(), 2),
+                    "capped.php" => assert!(file.truncated && regions.is_none()),
+                    "short.php" => assert!(!file.truncated && regions.is_none()),
+                    _ => panic!("Unexpected fixture file"),
+                }
             }
         }
+    }
+
+    #[test]
+    fn shared_masks_preserve_clipped_utf8_and_follow_fresh_queries_and_snapshots() {
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("sensors.php");
+        let source = format!(
+            "<?php\r\n// {} heatValve\r\n{}// humidityPump",
+            "α".repeat(8000),
+            "// historical data\r\n".repeat(900),
+        );
+        std::fs::write(&path, &source).unwrap();
+        let project = Project::new(dir.path()).unwrap();
+        let collect = |query: &str| {
+            let (reference, expected) = retrieve_lab_regions_reusing_source(&project, query, 3, false).unwrap();
+            let (reused, actual) = retrieve_lab_regions_sharing_masks(&project, query, 3, false).unwrap();
+            assert_eq!(reference.ranges, reused.ranges);
+            assert_eq!(reference.incomplete, reused.incomplete);
+            assert_eq!(expected, actual);
+            assert_eq!(reference.files.len(), reused.files.len());
+            for (before, after) in reference.files.iter().zip(&reused.files) {
+                assert_eq!((&before.path, &before.text, before.truncated),
+                           (&after.path, &after.text, after.truncated));
+            }
+            reused
+        };
+        let clipped = collect("Find heatValve.");
+        assert_eq!(clipped.ranges, [(2, 2)]);
+        assert!(clipped.files[0].text.contains("heatValve"));
+        assert!(collect("Find humidityPump.").files[0].text.contains("humidityPump"));
+        let rewritten = source.replace("heatValve", "flowValve");
+        assert_eq!(rewritten.len(), source.len());
+        std::fs::write(&path, rewritten).unwrap();
+        let fresh = collect("Find flowValve.");
+        assert!(fresh.files[0].text.contains("flowValve"));
+        assert!(!fresh.files[0].text.contains("heatValve"));
+
+        let many_terms = (0..40).map(|index| format!("term{index:02}")).collect::<Vec<_>>().join(" ");
+        collect(&format!("Find humidityPump {many_terms}."));
+        let absent = "Find missingSemaphore.";
+        assert!(retrieve_lab_regions_reusing_source(&project, absent, 3, false).is_err());
+        assert!(retrieve_lab_regions_sharing_masks(&project, absent, 3, false).is_err());
     }
 }
