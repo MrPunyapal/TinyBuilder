@@ -56,12 +56,14 @@ def fixtures():
         if shape == "signature":
             pair_prompt, family = f"Find both definitions of {symbol}.", "supported-pair"
         elif shape == "class-qualified":
-            pair_prompt, family = f"Find both definitions of Scheduled::{symbol}.", "qualified"
+            pair_prompt, family = f"Find the definition of Scheduled::{symbol}.", "qualified"
         elif shape == "documentation":
-            pair_prompt, family = f"Find {symbol} and the {name} handbook escalation rule.", "mixed"
+            pair_prompt, family = f"Find the Interactive {symbol} implementation and the {name} handbook escalation rule.", "mixed"
         else:
             pair_prompt, family = f"Find both definitions of {symbol}.", "unsupported"
         needed = (spans["early"], spans["guide"]) if family == "mixed" else (spans["early"], spans["late"])
+        if family == "qualified":
+            needed = (spans["late"],)
         if shape == "three-matches":
             pos = spans["guide"].first
             needed += (Span(path, pos + 2, pos + 3, False),)

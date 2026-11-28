@@ -5,8 +5,8 @@ new lineages vary paths, file counts, ties, LF and CRLF, missing final
 newline, distant declarations, documentation, explicit file requests and
 unsupported declaration grammar. The audit case asks for two definitions
 in a file with three and is scored against all three to expose ambiguity.
-The class-qualified case is a multi-location retrieval control, with no
-claim that the simple declaration scanner understands PHP class scope.
+The class-qualified case requires the method in the named class. The
+scanner does not interpret class scope.
 
 Compare all frozen comparators with an opt-in arm sharing per-line masks
 from the checked source snapshot. Require identical full probe payloads
