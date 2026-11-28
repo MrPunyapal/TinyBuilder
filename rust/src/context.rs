@@ -4,6 +4,9 @@ use anyhow::{ensure, Result};
 use std::{borrow::Cow, collections::{BTreeMap, BTreeSet}};
 use std::path::Path;
 
+mod multi_region;
+pub use multi_region::{region_overhead, retrieve_lab_regions, LabRegion};
+
 const FILE_LIMIT: usize = 4;
 const FILE_BYTES: usize = 12 * 1024;
 
@@ -124,11 +127,7 @@ fn retrieve_lab_with_excerpt(
     ensure!(!task.trim().is_empty() && task.len() <= 8192, "Invalid task");
     let normalized = matches!(arm, LabRetrieval::Normalized | LabRetrieval::Dependencies | LabRetrieval::Fallback);
     let words = if normalized {
-        let mut tokens: Vec<_> = identifier_terms(task).into_iter()
-            .filter(|token| !STOP.contains(&token.as_str())).collect();
-        tokens.sort_by(|a,b| b.len().cmp(&a.len()).then_with(||a.cmp(b)));
-        tokens.truncate(32);
-        tokens
+        normalized_words(task)
     } else {
         query_terms(task, 32)
     };
@@ -176,6 +175,14 @@ fn retrieve_lab_with_excerpt(
             first.unwrap_or(0)
         })
     })
+}
+
+fn normalized_words(task: &str) -> Vec<String> {
+    let mut tokens: Vec<_> = identifier_terms(task).into_iter()
+        .filter(|token| !STOP.contains(&token.as_str())).collect();
+    tokens.sort_by(|a,b| b.len().cmp(&a.len()).then_with(||a.cmp(b)));
+    tokens.truncate(32);
+    tokens
 }
 
 fn is_line_comment(line: &str) -> bool {

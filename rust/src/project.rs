@@ -211,16 +211,28 @@ impl Project {
         score_line: impl Fn(&str) -> usize, anchor_byte: impl Fn(&str) -> usize,
     ) -> Result<ContextExcerpt> {
         ensure!((256..=12*1024).contains(&budget), "Invalid excerpt budget");
-        let path=self.resolve(relative)?;
-        ensure!(path.is_file(),"Not a regular file");
-        let (bytes,scan_truncated)=read_bounded(&path,SEARCH_MAX)?;
-        let content=utf8(&bytes,scan_truncated)?;
-        let canonical=self.relative(&path)?;
+        let (canonical, content, scan_truncated) = self.excerpt_source(relative)?;
         if !scan_truncated && content.len()<=budget {
             let last_line=content.lines().count();
             return Ok(ContextExcerpt{read:ReadResult{path:canonical,text:content,truncated:false},
                 first_line:1,last_line});
         }
+        Self::excerpt_lines(canonical, &content, budget, score_line, anchor_byte)
+    }
+
+    pub(crate) fn excerpt_source(&self, relative: &str) -> Result<(String, String, bool)> {
+        let path=self.resolve(relative)?;
+        ensure!(path.is_file(),"Not a regular file");
+        let (bytes,scan_truncated)=read_bounded(&path,SEARCH_MAX)?;
+        let content=utf8(&bytes,scan_truncated)?;
+        let canonical=self.relative(&path)?;
+        Ok((canonical, content, scan_truncated))
+    }
+
+    fn excerpt_lines(
+        canonical: String, content: &str, budget: usize,
+        score_line: impl Fn(&str) -> usize, anchor_byte: impl Fn(&str) -> usize,
+    ) -> Result<ContextExcerpt> {
         let lines:Vec<_>=content.split_inclusive('\n').collect();
         // Prefer a region containing the largest number of distinct terms.
         // Ties keep the earlier line; no model is involved.

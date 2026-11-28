@@ -69,3 +69,8 @@ Use `benchmarks.excerpt_confirmation_measure` for the separate frozen
 confirmation. Check full-line byte counts and paired documentation
 regressions. Aggregate recall can improve while individual required
 documentation spans disappear.
+
+For split-source evidence, use `benchmarks.multi_region_measure`.
+Compare exact source bytes and coordinate unions, and charge region
+labels and omitted gaps within the file budget. Keep a one-region
+diagnostic and preserve partial-file edit ineligibility.

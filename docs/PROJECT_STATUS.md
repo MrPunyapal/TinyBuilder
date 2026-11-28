@@ -16,7 +16,10 @@ missed the proposed 90% gate with 38/45 complete positive tasks overall and
 multi-edit infrastructure. The [excerpt alignment confirmation](research/2026-11-28-excerpt-confirmation.md)
 found that neither new selector met the span or documentation gate.
 Identifier alignment stays experimental at 25/28 spans with one
-documentation regression. Keep the existing baseline for comparison.
+documentation regression. The [multi-region lab prototype](research/2026-11-28-multi-region-results.md)
+recovered three distant-evidence tasks in development. Latency crossed
+the proposed threshold across runs, so keep the prototype internal and
+retain the existing baseline for comparison.
 Review the
 [memory and runtime reuse plan](research/2026-11-28-inference-memory-review-plan.md)
 before live inference. Semantic qualification still requires a separately

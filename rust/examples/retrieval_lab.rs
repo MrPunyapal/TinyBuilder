@@ -3,7 +3,7 @@ use anyhow::{ensure, Result};
 use clap::Parser;
 use serde_json::json;
 use std::{path::PathBuf, time::Instant};
-use tinybuilder::{context::{retrieve_lab, retrieve_lab_aligned, LabRetrieval}, project::Project};
+use tinybuilder::{context::{region_overhead, retrieve_lab, retrieve_lab_aligned, retrieve_lab_regions, LabRetrieval}, project::Project};
 
 #[derive(Parser)]
 struct Args {
@@ -17,6 +17,11 @@ struct Args {
     /// Give identifier matches on code lines more weight than line comments.
     #[arg(long, requires = "align_excerpts")]
     prefer_code_anchors: bool,
+    #[arg(long, conflicts_with_all = ["align_excerpts", "prefer_code_anchors"])]
+    region_limit: Option<usize>,
+    /// Include source bytes for scoring disposable public fixtures.
+    #[arg(long)]
+    include_evidence: bool,
     task: String,
 }
 
@@ -24,23 +29,41 @@ fn main() -> Result<()> {
     let args = Args::parse();
     ensure!(!args.align_excerpts || args.strategy == LabRetrieval::Normalized,
         "Excerpt alignment requires the normalized strategy");
+    ensure!(args.region_limit.is_none_or(|limit| (1..=3).contains(&limit)
+        && args.strategy == LabRetrieval::Normalized), "Regions require normalized retrieval and a limit of 1–3");
     let project = Project::new(&args.project)?;
     let mut rows = Vec::new();
     for _ in 0..3 {
         let start = Instant::now();
-        let result = if args.align_excerpts {
-            retrieve_lab_aligned(&project, &args.task, args.prefer_code_anchors)
+        let result = if let Some(limit) = args.region_limit {
+            retrieve_lab_regions(&project, &args.task, limit).map(|(context, regions)| (context, Some(regions)))
+        } else if args.align_excerpts {
+            retrieve_lab_aligned(&project, &args.task, args.prefer_code_anchors).map(|context| (context, None))
         } else {
-            retrieve_lab(&project, &args.task, args.strategy)
+            retrieve_lab(&project, &args.task, args.strategy).map(|context| (context, None))
         };
         let elapsed_us = start.elapsed().as_micros() as u64;
         let mut observation = match result {
-            Ok(context) => json!({
+            Ok((context, split)) => json!({
                 "status": "selected", "elapsed_us": elapsed_us, "incomplete": context.incomplete,
-                "files": context.files.iter().zip(&context.ranges).map(|(file, (first, last))| json!({
-                    "path": file.path, "complete": !file.truncated, "bytes": file.text.len(),
-                    "first_line": first, "last_line": last
-                })).collect::<Vec<_>>()
+                "files": context.files.iter().zip(&context.ranges).enumerate().map(|(i, (file, (first, last)))| {
+                    if let Some(regions) = split.as_ref().and_then(|items| items[i].as_ref()) {
+                        let overhead: usize = regions.iter().enumerate()
+                            .map(|(n, r)| region_overhead(r.first_line, r.last_line, n != 0)).sum();
+                        return json!({"path": file.path, "complete": false,
+                            "bytes": regions.iter().map(|r| r.text.len()).sum::<usize>(), "overhead": overhead,
+                            "regions": regions.iter().map(|r| {
+                                let mut value = json!({"first_line":r.first_line,"last_line":r.last_line,
+                                    "start_byte":r.start_byte,"end_byte":r.end_byte,"bytes":r.text.len()});
+                                if args.include_evidence { value["text"] = json!(r.text); }
+                                value
+                            }).collect::<Vec<_>>()});
+                    }
+                    let mut value = json!({"path": file.path, "complete": !file.truncated, "bytes": file.text.len(),
+                        "first_line": first, "last_line": last});
+                    if args.include_evidence { value["text"] = json!(file.text); }
+                    value
+                }).collect::<Vec<_>>()
             }),
             Err(_) => json!({"status": "no_context", "elapsed_us": elapsed_us, "files": []}),
         };
@@ -120,5 +143,6 @@ mod tests {
         for prefer_code in [false, true] {
             assert!(retrieve_lab_aligned(&project, "Find canary_token in ../outside.rs or .env", prefer_code).is_err());
         }
+        assert!(retrieve_lab_regions(&project, "Find canary_token in ../outside.rs or .env", 3).is_err());
     }
 }
