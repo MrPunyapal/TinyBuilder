@@ -39,7 +39,11 @@ retrieval and excerpt boundaries. The
 completed 24/24 focused synthetic tasks and 32/32 spans with 8.9–10.3%
 median overhead. A replay on the earlier broader corpus recovered two
 of four misses. Keep both flags in the lab pending structurally more
-independent confirmation.
+independent confirmation. The
+[namespace lookup lab](research/2026-11-29-php-namespace-results.md)
+identified the expected owners or ambiguity on all 11 positive tasks.
+It keeps unsupported aliases and inherited methods unresolved. Its
+results are explicitly scoped to the checked ranked files.
 Review the
 [memory and runtime reuse plan](research/2026-11-28-inference-memory-review-plan.md)
 before live inference. Semantic qualification still requires a separately

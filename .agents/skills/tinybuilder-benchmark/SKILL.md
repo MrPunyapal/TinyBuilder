@@ -97,3 +97,8 @@ Measure owner resolution and excerpt-boundary changes separately before
 combining them. Score wrong-owner evidence, retained reference spans and
 exact short-file controls. Distinguish disjoint repository lineages from
 structurally independent fixtures when they share a generator.
+
+For bounded symbol lookup, distinguish exact ownership from span recall.
+Report ambiguity, unresolved grammar and inspection limits separately.
+Test duplicate owners beyond the ranking cap and retain detected
+candidates in diagnostics when evidence cannot fit.
