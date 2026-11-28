@@ -1,0 +1,102 @@
+"""Score exact PHP owner resolution and ambiguity in existing checked files."""
+
+import argparse
+import json
+from pathlib import Path
+from tempfile import TemporaryDirectory
+
+from .excerpt_confirmation_measure import snapshot, summarise
+from .identity import sha256_file
+from .multi_region_measure import check, compare_payload, payload_sha256, probe
+from .php_scope_measure import ARMS as SCOPED_ARMS
+from . import php_namespace_cases
+
+ARMS = {"original": (), "scoped": SCOPED_ARMS["combined"],
+        "namespace": (*SCOPED_ARMS["combined"], "--namespace-php")}
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--lab", type=Path, required=True)
+    parser.add_argument("--output", type=Path, required=True)
+    parser.add_argument("--order-offset", type=int, choices=(0, 1, 2), default=0)
+    args = parser.parse_args()
+    lab = args.lab.resolve(strict=True)
+    rows = []
+    unchanged = True
+    with TemporaryDirectory() as tmp:
+        for repo, sources, cases in php_namespace_cases.fixtures():
+            root = Path(tmp) / repo
+            for path, text in sources.items():
+                dest = root / path
+                dest.parent.mkdir(parents=True, exist_ok=True)
+                dest.write_bytes(text.encode("utf-8"))
+            before = snapshot(root)
+            for case in cases:
+                order = tuple(ARMS)
+                series = {arm: [] for arm in order}
+                for repeat in range(3):
+                    shift = (args.order_offset + len(rows) + repeat) % len(order)
+                    for arm in order[shift:] + order[:shift]:
+                        series[arm] += probe(lab, root, case.prompt, ARMS[arm])
+                arms = {}
+                for arm, samples in series.items():
+                    if len(samples) != 9:
+                        raise ValueError(f"Incomplete sample set for {case.name}/{arm}")
+                    observed = check(samples[0], case, sources)
+                    payload = compare_payload(samples[0])
+                    if any(compare_payload(s) != payload for s in samples[1:]):
+                        observed["violations"].append("unstable")
+                    observed["timings_us"] = [s["elapsed_us"] for s in samples]
+                    observed["peak_rss_bytes"] = max((s["peak_rss_bytes"] for s in samples
+                                                      if s["peak_rss_bytes"] is not None), default=None)
+                    observed["sha256"] = payload_sha256(payload)
+                    arms[arm] = observed
+                resolution = series["namespace"][0].get("php_resolution", {})
+                candidates = tuple((x["path"], x["owner"]) for x in resolution.get("candidates", []))
+                candidate_files = tuple(f["path"] for f in arms["namespace"]["files"])
+                scoped_files = {f["path"] for f in arms["scoped"]["files"]}
+                if not set(candidate_files) <= scoped_files:
+                    arms["namespace"]["violations"].append("new_path")
+                if case.resolution is None:
+                    passed = not resolution and arms["namespace"]["sha256"] == arms["scoped"]["sha256"]
+                else:
+                    passed = (resolution.get("status") == case.resolution and
+                              sorted(candidates) == sorted(case.candidates) and
+                              all(arms["namespace"]["delivered"]))
+                    if candidates:
+                        passed &= candidate_files == tuple(path for path, _ in candidates)
+                        passed &= all(x["method"] == case.prompt.rstrip(".?").split("::")[-1]
+                                      for x in resolution["candidates"])
+                rows.append({"case": case.name, "family": case.family, "passed": passed,
+                             "resolution": resolution, "expected_candidates": case.candidates, "arms": arms})
+            unchanged &= before == snapshot(root)
+
+    summary = {arm: summarise(rows, arm) for arm in ARMS}
+    buckets = {family: [r for r in rows if r["family"] == family]
+               for family in sorted({r["family"] for r in rows})}
+    outcomes = {family: [sum(r["passed"] for r in group), len(group)] for family, group in buckets.items()}
+    positive = buckets["single_in_context"] + buckets["ambiguous"]
+    span_hit = sum(sum(r["arms"]["namespace"]["delivered"]) for r in positive)
+    span_total = sum(len(r["arms"]["namespace"]["delivered"]) for r in positive)
+    overhead = (summary["namespace"]["median_us"] / summary["original"]["median_us"] - 1) * 100
+    gates = {"latency": overhead <= 20,
+             "task_recall": 10 * sum(r["passed"] for r in positive) >= 9 * len(positive),
+             "span_recall": 10 * span_hit >= 9 * span_total,
+             "exact_resolution": all(r["passed"] for r in rows),
+             "scope_budgets_and_stability": unchanged and all(not arm["violations"] for arm in summary.values())}
+    report = {"lab_sha256": sha256_file(lab), "fixture_sha256": sha256_file(Path(php_namespace_cases.__file__)),
+              "source_unchanged": unchanged, "order_offset": args.order_offset,
+              "summary": summary, "outcomes": outcomes, "positive_spans": [span_hit, span_total],
+              "median_overhead_pct": overhead, "gate": gates, "cases": rows}
+    with args.output.open("x", encoding="utf-8") as output:
+        header = json.dumps({k: v for k, v in report.items() if k != "cases"}, indent=2).removesuffix("\n}")
+        output.write(header + ',\n  "cases": [\n')
+        output.write(",\n".join("    " + json.dumps(row, ensure_ascii=False) for row in rows))
+        output.write("\n  ]\n}\n")
+    print(json.dumps({k: v for k, v in report.items() if k != "cases"}))
+    return int(not gates["scope_budgets_and_stability"])
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
