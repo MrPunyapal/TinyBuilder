@@ -107,3 +107,8 @@ For ranking changes, keep the retrieval cap fixed and score delivered
 spans and exact owners against the prior ranking. Separate verified
 ranking input from the selected source snapshot. Include stale-source,
 comment-decoy and capped-scan controls.
+
+For upstream retrieval confirmation, pin and hash inert source trees.
+Separate exact owner discovery from evidence delivery. Check related
+repositories for overlap and report latency per repository alongside
+the aggregate median. Keep upstream files outside the repository.
