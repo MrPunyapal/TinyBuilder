@@ -10,7 +10,7 @@ from tempfile import TemporaryDirectory
 
 from .excerpt_confirmation_measure import FILE_BYTE_LIMIT, FILE_LIMIT, snapshot, summarise
 from .identity import sha256_file
-from . import declaration_retrieval_cases, multi_region_cases, multi_region_confirmation_cases
+from . import declaration_retrieval_cases, multi_region_cases, multi_region_confirmation_cases, php_line_mask_cases
 
 
 ARMS = {"original": (), "aligned": ("--align-excerpts",), "regions": ("--region-limit", "3")}
@@ -69,6 +69,10 @@ def probe(lab, root, prompt, flags):
     ))
 
 
+def compare_payload(row):
+    return {key: value for key, value in row.items() if key not in {"elapsed_us", "peak_rss_bytes"}}
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--lab", type=Path, required=True)
@@ -78,7 +82,10 @@ def main():
     corpora.add_argument("--declarations", action="store_true")
     parser.add_argument("--order-offset", type=int, choices=range(len(ARMS)), default=0)
     parser.add_argument("--reuse-source", action="store_true")
+    parser.add_argument("--line-masks", action="store_true")
     args = parser.parse_args()
+    if args.line_masks and not (args.declarations and args.reuse_source):
+        parser.error("--line-masks requires --declarations and --reuse-source")
     if args.reuse_source and not args.declarations:
         parser.error("--reuse-source requires --declarations")
     corpus = multi_region_confirmation_cases if args.confirmation else multi_region_cases
@@ -88,6 +95,9 @@ def main():
         arms = ARMS | {"declarations": (*ARMS["regions"], "--declaration-pairs")}
         if args.reuse_source:
             arms["reused"] = (*arms["declarations"], "--reuse-source")
+    if args.line_masks:
+        corpus = php_line_mask_cases
+        arms["shared_masks"] = (*arms["reused"], "--share-line-masks")
     lab = args.lab.resolve(strict=True)
     reports = []
     source_unchanged = True
@@ -141,12 +151,18 @@ def main():
                                any(start <= span.last and end >= span.first for start, end in file["regions"])
                                for file in outcomes["reused" if args.reuse_source else "declarations"]["files"])
                     ]
+                if args.line_masks:
+                    row["identical_raw_evidence"] = all(
+                        compare_payload(left) == compare_payload(right)
+                        for left, right in zip(samples["reused"], samples["shared_masks"]))
                 reports.append(row)
             source_unchanged &= before == snapshot(root)
     summary = {arm: summarise(reports, arm) for arm in arms}
     candidate_key = "declarations" if args.declarations else "regions"
     if args.reuse_source:
         candidate_key = "reused"
+    if args.line_masks:
+        candidate_key = "shared_masks"
     candidate = summary[candidate_key]
     overhead = 100 * (candidate["median_us"] / summary["original"]["median_us"] - 1)
     distant = {arm: sum(all(r["arms"][arm]["delivered"]) for r in reports if r["family"] == "distant")
@@ -174,7 +190,7 @@ def main():
                                                  for r in reports if r["case"].endswith("-repeat"))
                                           for arm in ARMS},
         )
-    if args.declarations:
+    if args.declarations and not args.line_masks:
         gates["pair_recall"] = distant[candidate_key] == sum(r["family"] == "distant" for r in reports)
         gates["identical_controls"] = all(r["unchanged_from_regions"] for r in reports if r["family"] != "distant")
         gates["distractor_free"] = all(not r["distractor_overlaps"] for r in reports)
@@ -182,9 +198,23 @@ def main():
             fixture_sha256=sha256_file(Path(corpus.__file__)), order_offset=args.order_offset,
             median_overhead_vs_regions_pct=100 * (candidate["median_us"] / summary["regions"]["median_us"] - 1),
         )
-    if args.reuse_source:
+    if args.reuse_source and not args.line_masks:
         gates["identical_declaration_evidence"] = all(r["unchanged_from_declarations"] for r in reports)
         report["median_savings_vs_declarations_pct"] = 100 * (1 - candidate["median_us"] / summary["declarations"]["median_us"])
+    if args.line_masks:
+        gates["identical_raw_evidence"] = all(r["identical_raw_evidence"] for r in reports)
+        gates["complete_task_recall"] = 10 * candidate["complete_tasks"] >= 9 * candidate["tasks"]
+        gates.pop("distant_improved")
+        report.pop("distant_complete_tasks")
+        report.update(
+            order_offset=args.order_offset, fixture_sha256=sha256_file(Path(corpus.__file__)),
+            median_savings_vs_source_reuse_pct=100 * (1 - candidate["median_us"] / summary["reused"]["median_us"]),
+            by_family={
+                family: {arm: summarise(group, arm) for arm in arms}
+                for family in sorted({r["family"] for r in reports})
+                for group in [[r for r in reports if r["family"] == family]]
+            },
+        )
     with args.output.open("x", encoding="utf-8") as output:
         json.dump(report, output, indent=2)
         output.write("\n")
