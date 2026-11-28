@@ -19,3 +19,15 @@ confirmation.
 Use the existing byte scorer and rotate three starts per case. No PHP or
 inference model runs. Any later qualification needs fresh fixtures.
 Retain the historical confirmation evidence and gate.
+
+## Source reuse ablation
+
+Compare the declaration candidate with a variant that uses the validated
+source snapshot already available during excerpt creation. Keep file ranking,
+query masks, declaration detection and selection fixed. Only the extra
+checked read can be removed. A truncated source scan remains ineligible
+for splitting. Relative to the unchanged declaration comparator, require
+identical evidence on all 12 tasks. Run three sweeps using offsets 0, 1 and
+2. Retain each result, report the measured latency savings and keep the
+20% gate against original normalized. These measurements describe the
+development fixtures and host only.

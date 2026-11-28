@@ -77,12 +77,17 @@ def main():
     corpora.add_argument("--confirmation", action="store_true")
     corpora.add_argument("--declarations", action="store_true")
     parser.add_argument("--order-offset", type=int, choices=range(len(ARMS)), default=0)
+    parser.add_argument("--reuse-source", action="store_true")
     args = parser.parse_args()
+    if args.reuse_source and not args.declarations:
+        parser.error("--reuse-source requires --declarations")
     corpus = multi_region_confirmation_cases if args.confirmation else multi_region_cases
     arms = ARMS
     if args.declarations:
         corpus = declaration_retrieval_cases
         arms = ARMS | {"declarations": (*ARMS["regions"], "--declaration-pairs")}
+        if args.reuse_source:
+            arms["reused"] = (*arms["declarations"], "--reuse-source")
     lab = args.lab.resolve(strict=True)
     reports = []
     source_unchanged = True
@@ -126,16 +131,22 @@ def main():
                     row["unchanged_from_regions"] = all(
                         outcomes["regions"][key] == outcomes["declarations"][key]
                         for key in ("files", "delivered", "violations"))
+                    if args.reuse_source:
+                        row["unchanged_from_declarations"] = all(
+                            outcomes["declarations"][key] == outcomes["reused"][key]
+                            for key in ("files", "delivered", "violations"))
                     row["distractor_overlaps"] = [
                         asdict(span) for span in case.distractors
                         if any(file["path"] == span.path and
                                any(start <= span.last and end >= span.first for start, end in file["regions"])
-                               for file in outcomes["declarations"]["files"])
+                               for file in outcomes["reused" if args.reuse_source else "declarations"]["files"])
                     ]
                 reports.append(row)
             source_unchanged &= before == snapshot(root)
     summary = {arm: summarise(reports, arm) for arm in arms}
     candidate_key = "declarations" if args.declarations else "regions"
+    if args.reuse_source:
+        candidate_key = "reused"
     candidate = summary[candidate_key]
     overhead = 100 * (candidate["median_us"] / summary["original"]["median_us"] - 1)
     distant = {arm: sum(all(r["arms"][arm]["delivered"]) for r in reports if r["family"] == "distant")
@@ -164,13 +175,16 @@ def main():
                                           for arm in ARMS},
         )
     if args.declarations:
-        gates["pair_recall"] = distant["declarations"] == sum(r["family"] == "distant" for r in reports)
+        gates["pair_recall"] = distant[candidate_key] == sum(r["family"] == "distant" for r in reports)
         gates["identical_controls"] = all(r["unchanged_from_regions"] for r in reports if r["family"] != "distant")
         gates["distractor_free"] = all(not r["distractor_overlaps"] for r in reports)
         report.update(
             fixture_sha256=sha256_file(Path(corpus.__file__)), order_offset=args.order_offset,
             median_overhead_vs_regions_pct=100 * (candidate["median_us"] / summary["regions"]["median_us"] - 1),
         )
+    if args.reuse_source:
+        gates["identical_declaration_evidence"] = all(r["unchanged_from_declarations"] for r in reports)
+        report["median_savings_vs_declarations_pct"] = 100 * (1 - candidate["median_us"] / summary["declarations"]["median_us"])
     with args.output.open("x", encoding="utf-8") as output:
         json.dump(report, output, indent=2)
         output.write("\n")
