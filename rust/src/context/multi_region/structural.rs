@@ -1,0 +1,218 @@
+use super::declarations::{method_name, scan_line, Mode};
+
+/// A narrow single-subject query, expressed using two literal PHP identifiers.
+pub(super) fn qualified_subject(task: &str) -> Option<(&str, &str)> {
+    let parts: Vec<_> = task.split_ascii_whitespace().collect();
+    let (verb, noun, of, symbol) = match parts.as_slice() {
+        [verb, "the", noun, of, symbol] | [verb, noun, of, symbol] => (*verb, *noun, *of, *symbol),
+        _ => return None,
+    };
+    if !["find", "show", "locate"]
+        .iter()
+        .any(|v| verb.eq_ignore_ascii_case(v))
+        || !noun.eq_ignore_ascii_case("definition")
+        || !of.eq_ignore_ascii_case("of")
+    {
+        return None;
+    }
+    let symbol = symbol.trim_end_matches(['.', '?']).trim_matches('`');
+    let (owner, method) = symbol.split_once("::")?;
+    let valid = |name: &str| {
+        let mut bytes = name.bytes();
+        name.len() <= 80
+            && bytes
+                .next()
+                .is_some_and(|b| b.is_ascii_alphabetic() || b == b'_')
+            && bytes.all(|b| b.is_ascii_alphanumeric() || b == b'_')
+    };
+    (valid(owner) && valid(method)).then_some((owner, method))
+}
+
+fn php_source(source: &str) -> bool {
+    source
+        .lines()
+        .next()
+        .is_some_and(|line| line.trim() == "<?php")
+        && !source.contains("?>")
+        && !source.contains("<<<")
+}
+
+fn class_name(line: &str) -> Option<&str> {
+    let mut words = line.split_ascii_whitespace();
+    loop {
+        match words.next()? {
+            "final" | "abstract" | "readonly" => {}
+            "class" => return Some(words.next()?.trim_end_matches('{')),
+            _ => return None,
+        }
+    }
+}
+
+/// One zero-based, half-open method span under the unique root-level class.
+/// Scope detection is deliberately limited to named PHP class bodies.
+pub(super) fn scoped_method(source: &str, owner: &str, method: &str) -> Option<(usize, usize)> {
+    if !php_source(source) {
+        return None;
+    }
+    let mut lines = source.lines().enumerate().skip(1).peekable();
+    let mut mode = Mode::Code;
+    let mut depth = 0i32;
+    let mut owns = false;
+    let mut saw_owner = false;
+    let mut opening = None;
+    let mut entered = false;
+    let mut found = None;
+    while let Some((index, line)) = lines.next() {
+        let class = depth == 0 && mode == Mode::Code && class_name(line) == Some(owner);
+        let header = owns && depth == 1 && mode == Mode::Code && method_name(line) == Some(method);
+        let before = depth;
+        let mut minimum = depth;
+        let (next, closes_signature, last) =
+            scan_line(line.as_bytes(), mode, class || header, |ch| {
+                match ch {
+                    b'{' => depth += 1,
+                    b'}' => depth -= 1,
+                    _ => {}
+                }
+                minimum = minimum.min(depth);
+            });
+        if minimum < 0 {
+            return None;
+        }
+        let body_opens = last == Some(b'{') && depth == before + 1
+            || (last != Some(b';')
+                && depth == before
+                && next == Mode::Code
+                && lines.peek().is_some_and(|(_, next)| next.trim() == "{"));
+        if class {
+            if saw_owner || !body_opens {
+                return None;
+            }
+            saw_owner = true;
+            owns = true;
+        }
+        if header {
+            if opening.is_some() || found.is_some() || !body_opens || !closes_signature {
+                return None;
+            }
+            opening = Some(index);
+        }
+        if let Some(start) = opening {
+            if entered && minimum <= 1 && depth > 1 {
+                return None;
+            }
+            entered |= depth >= 2;
+            if entered && depth == 1 {
+                found = Some((start, index + 1));
+                opening = None;
+                entered = false;
+            }
+        }
+        if before > 0 && depth == 0 {
+            owns = false;
+        }
+        mode = next;
+    }
+    (mode == Mode::Code && depth == 0 && opening.is_none())
+        .then_some(found)
+        .flatten()
+}
+
+/// Extend by one standalone brace only for a simple matched method tail.
+pub(super) fn closing_edge(source: &str, lines: &[&str], start: usize, end: usize) -> bool {
+    let Some(tail) = lines.get(end) else {
+        return false;
+    };
+    let final_line = lines[end - 1].trim();
+    if tail.trim() != "}" || !final_line.starts_with("return ") || !final_line.ends_with(';') {
+        return false;
+    }
+    let Some(header) = (start..end)
+        .rev()
+        .find(|&i| method_name(lines[i]).is_some())
+    else {
+        return false;
+    };
+    let indent = |line: &str| line.len() - line.trim_start().len();
+    if indent(lines[header]) != indent(tail) || !php_source(source) {
+        return false;
+    }
+    let mut mode = Mode::Code;
+    let mut depth = 0i32;
+    for (i, line) in lines[..=end].iter().enumerate() {
+        if (i == header || i == end - 1 || i == end) && mode != Mode::Code {
+            return false;
+        }
+        let before = depth;
+        let mut minimum = depth;
+        let (next, signature_closed, last) = scan_line(line.as_bytes(), mode, i == header, |ch| {
+            if i >= header {
+                match ch {
+                    b'{' => depth += 1,
+                    b'}' => depth -= 1,
+                    _ => {}
+                }
+                minimum = minimum.min(depth);
+            }
+        });
+        if i == header {
+            let opens_body = last == Some(b'{') && depth == 1
+                || (last != Some(b';')
+                    && depth == 0
+                    && next == Mode::Code
+                    && lines.get(i + 1).is_some_and(|line| line.trim() == "{"));
+            if !signature_closed || !opens_body {
+                return false;
+            }
+        }
+        if i > header
+            && i < end
+            && (minimum < 0 || (before > 0 && minimum == 0) || (i == end - 1 && depth != 1))
+        {
+            return false;
+        }
+        mode = next;
+    }
+    mode == Mode::Code && depth == 0
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn qualified_scope_ignores_comments_callers_and_rejects_duplicate_owners() {
+        let source = "<?php\nclass Other {\npublic function target() {\nreturn 'other';\n}\n}\n/*\nclass Chosen {\nfunction target() {\n}\n}\n*/\nclass Chosen\n{\npublic function target(): string\n{\nreturn '}';\n}\n}\n";
+        assert_eq!(
+            qualified_subject("Find the definition of Chosen::target."),
+            Some(("Chosen", "target"))
+        );
+        assert_eq!(
+            qualified_subject("Find Chosen::target and Other::target."),
+            None
+        );
+        assert_eq!(scoped_method(source, "Chosen", "target"), Some((14, 18)));
+        assert_eq!(
+            scoped_method(
+                &format!("{source}class Chosen {{\n}}\n"),
+                "Chosen",
+                "target"
+            ),
+            None
+        );
+    }
+
+    #[test]
+    fn edge_requires_a_real_method_tail() {
+        let source =
+            "<?php\nclass A {\n    public function target() {\n        return '}';\n    }\n}\n";
+        let lines: Vec<_> = source.split_inclusive('\n').collect();
+        assert!(closing_edge(source, &lines, 1, 4));
+        let fake = "<?php\n/*\n    public function target() {\n        return '}';\n    }\n*/\n";
+        let lines: Vec<_> = fake.split_inclusive('\n').collect();
+        assert!(!closing_edge(fake, &lines, 2, 4));
+        let separate = "<?php\n    function target() {\n    }\n    if ($value) {\n        return $value;\n    }\n";
+        let lines: Vec<_> = separate.split_inclusive('\n').collect();
+        assert!(!closing_edge(separate, &lines, 1, 5));
+    }
+}

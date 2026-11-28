@@ -3,7 +3,7 @@ use anyhow::{ensure, Result};
 use clap::Parser;
 use serde_json::json;
 use std::{path::PathBuf, time::Instant};
-use tinybuilder::{context::{region_overhead, retrieve_lab, retrieve_lab_aligned, retrieve_lab_declarations, retrieve_lab_regions, retrieve_lab_regions_reusing_source, retrieve_lab_regions_sharing_masks, LabRetrieval}, project::Project};
+use tinybuilder::{context::{region_overhead, retrieve_lab, retrieve_lab_aligned, retrieve_lab_declarations, retrieve_lab_regions, retrieve_lab_regions_reusing_source, retrieve_lab_regions_sharing_masks, retrieve_lab_php_windows, LabRetrieval, PhpWindows}, project::Project};
 
 #[derive(Parser)]
 struct Args {
@@ -28,6 +28,12 @@ struct Args {
     /// Share per-line lexical masks with the aligned excerpt.
     #[arg(long, requires = "reuse_source")]
     share_line_masks: bool,
+    /// Resolve explicitly qualified PHP names in a checked long file.
+    #[arg(long, requires = "reuse_source", conflicts_with = "share_line_masks")]
+    scoped_php: bool,
+    /// Include a matching method's closing brace when a split window clips it.
+    #[arg(long, requires = "reuse_source", conflicts_with = "share_line_masks")]
+    complete_php_edge: bool,
     /// Include source bytes for scoring disposable public fixtures.
     #[arg(long)]
     include_evidence: bool,
@@ -45,7 +51,12 @@ fn main() -> Result<()> {
     for _ in 0..3 {
         let start = Instant::now();
         let result = if let Some(limit) = args.region_limit {
-            let split = if args.share_line_masks {
+            let split = if args.scoped_php || args.complete_php_edge {
+                retrieve_lab_php_windows(
+                    &project, &args.task, limit, args.declaration_pairs,
+                    PhpWindows { scope: args.scoped_php, complete_edge: args.complete_php_edge },
+                )
+            } else if args.share_line_masks {
                 retrieve_lab_regions_sharing_masks(&project, &args.task, limit, args.declaration_pairs)
             } else if args.reuse_source {
                 retrieve_lab_regions_reusing_source(&project, &args.task, limit, args.declaration_pairs)

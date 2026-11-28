@@ -5,6 +5,7 @@ use anyhow::Result;
 use std::{borrow::Cow, collections::BTreeMap};
 
 mod declarations;
+mod structural;
 
 const MAX_CANDIDATES: usize = 64;
 const NEARBY_LINES: usize = 4;
@@ -28,14 +29,14 @@ struct Window {
 pub fn retrieve_lab_regions(
     project: &Project, task: &str, limit: usize,
 ) -> Result<(Context, Vec<Option<Vec<LabRegion>>>)> {
-    retrieve_regions(project, task, limit, None, RegionSource::Reread)
+    retrieve_regions(project, task, limit, None, RegionSource::Reread, PhpWindows::default())
 }
 
 /// Lab-only opt-in for explicit requests for two PHP declarations.
 pub fn retrieve_lab_declarations(
     project: &Project, task: &str, limit: usize,
 ) -> Result<(Context, Vec<Option<Vec<LabRegion>>>)> {
-    retrieve_regions(project, task, limit, declarations::requested_symbol(task), RegionSource::Reread)
+    retrieve_regions(project, task, limit, declarations::requested_symbol(task), RegionSource::Reread, PhpWindows::default())
 }
 
 /// Compare reuse of the validated excerpt source with the frozen reread path.
@@ -43,7 +44,7 @@ pub fn retrieve_lab_regions_reusing_source(
     project: &Project, task: &str, limit: usize, declaration_pairs: bool,
 ) -> Result<(Context, Vec<Option<Vec<LabRegion>>>)> {
     let symbol = declaration_pairs.then(|| declarations::requested_symbol(task)).flatten();
-    retrieve_regions(project, task, limit, symbol, RegionSource::Reuse)
+    retrieve_regions(project, task, limit, symbol, RegionSource::Reuse, PhpWindows::default())
 }
 
 /// Use the line masks already computed for the exact same aligned source.
@@ -51,7 +52,28 @@ pub fn retrieve_lab_regions_sharing_masks(
     project: &Project, task: &str, limit: usize, declaration_pairs: bool,
 ) -> Result<(Context, Vec<Option<Vec<LabRegion>>>)> {
     let symbol = declaration_pairs.then(|| declarations::requested_symbol(task)).flatten();
-    retrieve_regions(project, task, limit, symbol, RegionSource::ShareMasks)
+    retrieve_regions(project, task, limit, symbol, RegionSource::ShareMasks, PhpWindows::default())
+}
+
+/// Opt-ins for independently measuring scoped and right-edge evidence.
+#[derive(Default)]
+pub struct PhpWindows {
+    pub scope: bool,
+    pub complete_edge: bool,
+}
+
+pub fn retrieve_lab_php_windows(
+    project: &Project, task: &str, limit: usize, declaration_pairs: bool, windows: PhpWindows,
+) -> Result<(Context, Vec<Option<Vec<LabRegion>>>)> {
+    let symbol = declaration_pairs.then(|| declarations::requested_symbol(task)).flatten();
+    retrieve_regions(project, task, limit, symbol, RegionSource::Reuse, windows)
+}
+
+#[derive(Default)]
+struct RegionHints {
+    pair: Option<[usize; 2]>,
+    scoped: Option<(usize, usize)>,
+    complete_edge: bool,
 }
 
 #[derive(PartialEq, Eq)]
@@ -62,7 +84,7 @@ enum RegionSource {
 }
 
 fn retrieve_regions(
-    project: &Project, task: &str, limit: usize, symbol: Option<&str>, mode: RegionSource,
+    project: &Project, task: &str, limit: usize, symbol: Option<&str>, mode: RegionSource, windows: PhpWindows,
 ) -> Result<(Context, Vec<Option<Vec<LabRegion>>>)> {
     anyhow::ensure!((1..=3).contains(&limit), "Invalid lab region limit");
     anyhow::ensure!(!task.trim().is_empty() && task.len() <= 8192, "Invalid task");
@@ -73,10 +95,18 @@ fn retrieve_regions(
     };
     let words = normalized_words(task);
     let masks: BTreeMap<_, _> = words.iter().enumerate().map(|(i,w)| (w.as_str(), 1u32 << i)).collect();
+    let subject = windows.scope.then(|| structural::qualified_subject(task)).flatten();
     let split = |source: &str, path: &str, text: &str, range, cached: Option<&[u32]>| {
-        let pair = symbol.filter(|_| limit >= 2 && path.ends_with(".php"))
-            .and_then(|symbol| declarations::php_pair(source, symbol));
-        select_regions(source, text, range, &masks, limit, pair, cached)
+        let hints = if path.ends_with(".php") {
+            RegionHints {
+                pair: symbol.filter(|_| limit >= 2).and_then(|symbol| declarations::php_pair(source, symbol)),
+                scoped: subject.and_then(|(owner, method)| structural::scoped_method(source, owner, method)),
+                complete_edge: windows.complete_edge,
+            }
+        } else {
+            RegionHints::default()
+        };
+        select_regions(source, text, range, &masks, limit, hints, cached)
     };
 
     let Some(baseline) = baseline else {
@@ -117,7 +147,7 @@ pub fn region_overhead(first: usize, last: usize, after_gap: bool) -> usize {
 
 fn select_regions(
     source: &str, reference: &str, range: (usize, usize),
-    words: &BTreeMap<&str, u32>, limit: usize, pair: Option<[usize; 2]>,
+    words: &BTreeMap<&str, u32>, limit: usize, hints: RegionHints,
     cached: Option<&[u32]>,
 ) -> Option<Vec<LabRegion>> {
     let (first, last) = range;
@@ -140,7 +170,41 @@ fn select_regions(
     } else {
         term_mask(reference, words)
     };
-    if let Some(anchors) = pair {
+    let finish = |mut selected: Vec<Window>| {
+        if hints.complete_edge {
+            let mut bytes: usize = selected.iter().enumerate().map(|(i, w)| {
+                offsets[w.end] - offsets[w.start] + region_overhead(w.start + 1, w.end, i != 0)
+            }).sum();
+            for i in 0..selected.len() {
+                let w = selected[i];
+                if selected.get(i + 1).is_some_and(|next| next.start == w.end)
+                    || !structural::closing_edge(source, &lines, w.start, w.end)
+                {
+                    continue;
+                }
+                let added = offsets[w.end + 1] - offsets[w.end]
+                    + region_overhead(w.start + 1, w.end + 1, i != 0)
+                    - region_overhead(w.start + 1, w.end, i != 0);
+                if bytes + added <= FILE_BYTES {
+                    selected[i].end += 1;
+                    bytes += added;
+                }
+            }
+        }
+        make_regions(source, &offsets, selected)
+    };
+    if let Some((method_start, end)) = hints.scoped {
+        let start = method_start.saturating_sub(NEARBY_LINES);
+        if end - method_start <= 16 && (method_start < first - 1 || end > last)
+            && offsets[end] - offsets[start] + region_overhead(start + 1, end, false) <= FILE_BYTES
+        {
+            let terms = masks[start..end].iter().fold(0, |sum, value| sum | value);
+            if terms & wanted == wanted {
+                return Some(finish(vec![Window { start, end, terms }]));
+            }
+        }
+    }
+    if let Some(anchors) = hints.pair {
         if anchors.iter().any(|line| !(first..=last).contains(&(line + 1))) {
             let [left, right] = anchors.map(|line| {
                 let start = line.saturating_sub(NEARBY_LINES);
@@ -150,7 +214,7 @@ fn select_regions(
             let size = offsets[left.end] - offsets[left.start] + region_overhead(left.start + 1, left.end, false)
                 + offsets[right.end] - offsets[right.start] + region_overhead(right.start + 1, right.end, true);
             if left.end <= right.start && size <= FILE_BYTES && (left.terms | right.terms) & wanted == wanted {
-                return Some(make_regions(source, &offsets, [left, right]));
+                return Some(finish(vec![left, right]));
             }
         }
     }
@@ -192,7 +256,7 @@ fn select_regions(
         return None;
     }
     selected.sort_unstable_by_key(|w| w.start);
-    Some(make_regions(source, &offsets, selected))
+    Some(finish(selected))
 }
 
 fn make_regions(
@@ -213,21 +277,21 @@ mod tests {
     fn separates_distant_utf8_crlf_regions_without_claiming_completeness() {
         let body = format!("α turbine\r\n{}β voltage\r\n", "// gap\r\n".repeat(2600));
         let words = BTreeMap::from([("turbine", 1), ("voltage", 2)]);
-        let regions = select_regions(&body, "α turbine\r\n", (1, 1), &words, 3, None, None).unwrap();
+        let regions = select_regions(&body, "α turbine\r\n", (1, 1), &words, 3, RegionHints::default(), None).unwrap();
         assert_eq!(regions.len(), 2);
         assert!(regions[0].end_byte < regions[1].start_byte);
         for region in &regions {
             assert_eq!(&body[region.start_byte..region.end_byte], region.text);
         }
-        assert!(select_regions(&body, "wrong snapshot", (1, 1), &words, 3, None, None).is_none());
-        assert!(select_regions(&body, "α turbine\r\n", (1, 1), &words, 1, None, None).is_none());
+        assert!(select_regions(&body, "wrong snapshot", (1, 1), &words, 3, RegionHints::default(), None).is_none());
+        assert!(select_regions(&body, "α turbine\r\n", (1, 1), &words, 1, RegionHints::default(), None).is_none());
     }
 
     #[test]
     fn repeated_terms_alone_do_not_displace_the_reference() {
         let body = format!("interlock\n{}interlock\n", "// gap\n".repeat(2600));
         let words = BTreeMap::from([("interlock", 1)]);
-        assert!(select_regions(&body, "interlock\n", (1, 1), &words, 3, None, None).is_none());
+        assert!(select_regions(&body, "interlock\n", (1, 1), &words, 3, RegionHints::default(), None).is_none());
     }
 
     #[test]

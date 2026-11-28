@@ -43,7 +43,8 @@ pub(super) fn php_pair(source: &str, symbol: &str) -> Option<[usize; 2]> {
     let mut lines = source.lines().enumerate().skip(1).peekable();
     while let Some((line_number, line)) = lines.next() {
         let is_header = mode == Mode::Code && named_header(line, symbol);
-        let (next_mode, closing_paren, last_code) = scan_line(line.as_bytes(), mode, is_header);
+        let (next_mode, closing_paren, last_code) =
+            scan_line(line.as_bytes(), mode, is_header, |_| {});
         if is_header {
             let opens_body = last_code == Some(b'{')
                 || (last_code != Some(b';')
@@ -61,6 +62,10 @@ pub(super) fn php_pair(source: &str, symbol: &str) -> Option<[usize; 2]> {
 }
 
 fn named_header(line: &str, symbol: &str) -> bool {
+    method_name(line) == Some(symbol)
+}
+
+pub(super) fn method_name(line: &str) -> Option<&str> {
     let mut rest = line.trim_start();
     while let Some((word, trailing)) = rest.split_once(char::is_whitespace) {
         rest = trailing.trim_start();
@@ -68,24 +73,27 @@ fn named_header(line: &str, symbol: &str) -> bool {
             "public" | "protected" | "private" | "static" | "final" | "abstract" => {}
             "function" => {
                 let rest = rest.strip_prefix('&').unwrap_or(rest).trim_start();
-                return rest
-                    .strip_prefix(symbol)
-                    .is_some_and(|tail| tail.trim_start().starts_with('('));
+                return Some(rest.split_once('(')?.0.trim_end());
             }
-            _ => return false,
+            _ => return None,
         }
     }
-    false
+    None
 }
 
 #[derive(Clone, Copy, PartialEq, Eq)]
-enum Mode {
+pub(super) enum Mode {
     Code,
     Comment,
     Quoted(u8),
 }
 
-fn scan_line(line: &[u8], mut mode: Mode, is_header: bool) -> (Mode, bool, Option<u8>) {
+pub(super) fn scan_line(
+    line: &[u8],
+    mut mode: Mode,
+    is_header: bool,
+    mut code: impl FnMut(u8),
+) -> (Mode, bool, Option<u8>) {
     let mut i = 0;
     let mut closing_paren = false;
     let mut last_code = None;
@@ -103,9 +111,12 @@ fn scan_line(line: &[u8], mut mode: Mode, is_header: bool) -> (Mode, bool, Optio
             (Mode::Code, mark @ (b'\'' | b'"' | 96), _) => mode = Mode::Quoted(mark),
             (Mode::Quoted(_), b'\\', _) => i += 1,
             (Mode::Quoted(mark), ch, _) if mark == ch => mode = Mode::Code,
-            (Mode::Code, ch, _) if is_header && !ch.is_ascii_whitespace() => {
-                closing_paren |= ch == b')';
-                last_code = Some(ch);
+            (Mode::Code, ch, _) => {
+                code(ch);
+                if is_header && !ch.is_ascii_whitespace() {
+                    closing_paren |= ch == b')';
+                    last_code = Some(ch);
+                }
             }
             _ => {}
         }
