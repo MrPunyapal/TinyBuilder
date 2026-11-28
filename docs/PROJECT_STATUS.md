@@ -22,6 +22,9 @@ recovered three distant-evidence tasks in development. Its
 delivered 16/24 complete tasks and 37/45 spans. All six repeated-identifier
 tasks remained incomplete. All three sweeps exceeded the 20% latency gate
 against the original selector. Keep the prototype opt-in in the lab.
+The [failure diagnosis](research/2026-11-28-multi-region-diagnosis.md)
+separates repeated-symbol and mixed-intent window selection from the
+compact-identifier ranking miss.
 Review the
 [memory and runtime reuse plan](research/2026-11-28-inference-memory-review-plan.md)
 before live inference. Semantic qualification still requires a separately

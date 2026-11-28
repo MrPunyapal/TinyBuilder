@@ -78,3 +78,8 @@ diagnostic and preserve partial-file edit ineligibility.
 For split-source confirmation, freeze repeated-identifier controls and
 repeat full paired sweeps with rotated process starts. Declare the
 latency gate's comparator before measurement and retain each sweep.
+
+When profiling a frozen retriever, compare the instrumented evidence
+against the original before interpreting timers. Separate path/read
+costs from excerpt computation. Keep profiling results separate from
+the frozen latency gate.
