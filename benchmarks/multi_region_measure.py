@@ -2,6 +2,7 @@
 
 import argparse
 from dataclasses import asdict
+from hashlib import sha256
 import json
 from pathlib import Path
 from statistics import median
@@ -71,6 +72,11 @@ def probe(lab, root, prompt, flags):
 
 def compare_payload(row):
     return {key: value for key, value in row.items() if key not in {"elapsed_us", "peak_rss_bytes"}}
+
+
+def payload_sha256(payload):
+    canonical = json.dumps(payload, sort_keys=True, separators=(",", ":"), ensure_ascii=False)
+    return sha256(canonical.encode("utf-8")).hexdigest()
 
 
 def main():
@@ -152,9 +158,12 @@ def main():
                                for file in outcomes["reused" if args.reuse_source else "declarations"]["files"])
                     ]
                 if args.line_masks:
-                    row["identical_raw_evidence"] = all(
-                        compare_payload(left) == compare_payload(right)
-                        for left, right in zip(samples["reused"], samples["shared_masks"]))
+                    payloads = {arm: [compare_payload(sample) for sample in samples[arm]]
+                                for arm in ("reused", "shared_masks")}
+                    row["identical_raw_evidence"] = payloads["reused"] == payloads["shared_masks"]
+                    row["payload_sha256"] = {
+                        arm: [payload_sha256(payload) for payload in series] for arm, series in payloads.items()
+                    }
                 reports.append(row)
             source_unchanged &= before == snapshot(root)
     summary = {arm: summarise(reports, arm) for arm in arms}
@@ -219,7 +228,7 @@ def main():
         json.dump(report, output, indent=2)
         output.write("\n")
     print(json.dumps({key: value for key, value in report.items() if key != "cases"}))
-    return int(not gates["scope_budgets_and_stability"])
+    return int(not (gates["scope_budgets_and_stability"] and gates.get("identical_raw_evidence", True)))
 
 
 if __name__ == "__main__":

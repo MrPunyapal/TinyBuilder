@@ -72,3 +72,25 @@ foreach ($offset in 0..2) {
 }
 cargo test --manifest-path rust/Cargo.toml --all-targets --locked --offline
 ```
+
+## Exact-head peer review and scorer audit
+
+The design chat reviewed the public code at `bead5cc`. It found that
+a payload mismatch could be recorded while the scorer still exited
+successfully. The scorer now writes the report and returns a nonzero
+status for shared-mask payload mismatches. A regression test injects
+a difference in the visible completeness flag that leaves the other
+scope and stability checks green.
+
+The [separate audit sweep](../../benchmarks/results/2026-11-29-shared-line-masks-audit.json)
+stores nine SHA-256 digests per case and arm. All 216 paired digests
+matched. Hashes cover canonical JSON with sorted keys and UTF-8 encoding,
+excluding only timing and peak memory. The audit sweep was added after
+review and is kept separate from the three predeclared latency sweeps.
+The archived digests support trial-level comparison. Replaying full
+payloads requires the recorded fixtures and lab binary.
+
+The peer review found no concrete problem with mask lifetime or new
+source writes. Its review was static. The payload comparison measures
+observable lab output. In particular, it does not compare suppressed
+contiguous excerpts or unreported error details in every case.
