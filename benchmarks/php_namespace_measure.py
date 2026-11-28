@@ -1,6 +1,7 @@
 """Score exact PHP owner resolution and ambiguity in existing checked files."""
 
 import argparse
+from dataclasses import asdict
 import json
 from pathlib import Path
 from tempfile import TemporaryDirectory
@@ -69,7 +70,8 @@ def main():
                         passed &= all(x["method"] == case.prompt.rstrip(".?").split("::")[-1]
                                       for x in resolution["candidates"])
                 rows.append({"case": case.name, "family": case.family, "passed": passed,
-                             "resolution": resolution, "expected_candidates": case.candidates, "arms": arms})
+                             "resolution": resolution, "required": [asdict(span) for span in case.required],
+                             "expected_candidates": case.candidates, "arms": arms})
             unchanged &= before == snapshot(root)
 
     summary = {arm: summarise(rows, arm) for arm in ARMS}
@@ -77,6 +79,10 @@ def main():
                for family in sorted({r["family"] for r in rows})}
     outcomes = {family: [sum(r["passed"] for r in group), len(group)] for family, group in buckets.items()}
     positive = buckets["single_in_context"] + buckets["ambiguous"]
+    for arm, metrics in summary.items():
+        metrics.pop("complete_tasks")
+        metrics["positive_tasks_with_all_spans"] = sum(all(r["arms"][arm]["delivered"]) for r in positive)
+        metrics["positive_tasks"] = len(positive)
     span_hit = sum(sum(r["arms"]["namespace"]["delivered"]) for r in positive)
     span_total = sum(len(r["arms"]["namespace"]["delivered"]) for r in positive)
     overhead = (summary["namespace"]["median_us"] / summary["original"]["median_us"] - 1) * 100
