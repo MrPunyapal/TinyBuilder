@@ -92,3 +92,8 @@ the same exact evidence and exercise truncated scans separately.
 For computation reuse, compare full probe payloads across all paired
 samples and remove timing and memory fields only. Require separate
 tests for per-query and per-snapshot lifetime and clipped evidence.
+
+Measure owner resolution and excerpt-boundary changes separately before
+combining them. Score wrong-owner evidence, retained reference spans and
+exact short-file controls. Distinguish disjoint repository lineages from
+structurally independent fixtures when they share a generator.

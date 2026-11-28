@@ -1,6 +1,6 @@
 # TinyBuilder project status
 
-Dated snapshot: 2026-11-28. Verified remotely at authoring, not live status.
+Dated snapshot: 2026-11-29. Verified remotely at authoring, not live status.
 Before acting, recheck [main](https://github.com/MrPunyapal/TinyBuilder/tree/main),
 [open PRs](https://github.com/MrPunyapal/TinyBuilder/pulls) and exact-head CI.
 Only local Codex can inspect its uncommitted work. Update this page when a
@@ -34,7 +34,12 @@ experimental options in the retrieval lab. The
 matched 648 paired outputs. Both source variants met the latency budget
 on this corpus. Shared masks had inconsistent median savings, and recall
 remained 20/24 tasks and 27/32 spans. Focus lab follow-up on scoped
-retrieval and excerpt boundaries.
+retrieval and excerpt boundaries. The
+[scoped PHP and boundary confirmation](research/2026-11-29-php-scoped-retrieval-results.md)
+completed 24/24 focused synthetic tasks and 32/32 spans with 8.9–10.3%
+median overhead. A replay on the earlier broader corpus recovered two
+of four misses. Keep both flags in the lab pending structurally more
+independent confirmation.
 Review the
 [memory and runtime reuse plan](research/2026-11-28-inference-memory-review-plan.md)
 before live inference. Semantic qualification still requires a separately

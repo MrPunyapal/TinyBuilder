@@ -215,4 +215,14 @@ mod tests {
         let lines: Vec<_> = separate.split_inclusive('\n').collect();
         assert!(!closing_edge(separate, &lines, 1, 5));
     }
+
+    #[test]
+    fn unsafe_owner_and_nested_block_use_the_existing_fallback() {
+        let duplicate = "<?php\nnamespace A {\nclass Chosen {\nfunction send() {\n}\n}\n}\nnamespace B {\nclass Chosen {\nfunction send() {\n}\n}\n}\n";
+        assert_eq!(scoped_method(duplicate, "Chosen", "send"), None);
+
+        let nested = "<?php\nclass Chosen {\n    function send() {\n        if ($valid) {\n            return true;\n    }\n        return false;\n    }\n}\n";
+        let lines: Vec<_> = nested.split_inclusive('\n').collect();
+        assert!(!closing_edge(nested, &lines, 2, 5));
+    }
 }

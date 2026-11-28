@@ -6,7 +6,6 @@ import json
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
-from .declaration_retrieval_cases import DeclarationCase
 from .excerpt_confirmation_measure import snapshot, summarise
 from .identity import sha256_file
 from .multi_region_measure import check, compare_payload, payload_sha256, probe
