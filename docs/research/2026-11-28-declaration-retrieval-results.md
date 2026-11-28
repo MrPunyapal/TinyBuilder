@@ -51,3 +51,46 @@ and multi-file declaration pairs remain outside this experiment.
 cargo build --manifest-path rust/Cargo.toml --release --locked --offline --example retrieval_lab
 python -m benchmarks.multi_region_measure --declarations --lab rust/target/release/examples/retrieval_lab.exe --output new-declaration-report.json
 ```
+
+## Matched source-reuse ablation
+
+The matched [protocol](2026-11-28-declaration-retrieval-protocol.md) was
+frozen at `8682e9b`. The separate `--reuse-source` switch passes the
+same checked snapshot to the region selector during aligned excerpt
+collection. It removes a second path resolution, open, bounded read and
+decode. The file ranker still performs its existing scan. A source
+scan stopped at the existing cap is ineligible for split evidence. The
+native CLI and the frozen comparator continue using their existing
+retrieval choices.
+
+The reused variant matched declaration-arm path order, evidence bytes,
+coordinates, labels and completeness on all 12 cases in all three
+sweeps. It retained all 3/3 declaration pairs and all nine controls.
+No labeled distractor appeared. The reused variant's peak observed
+working set across the sweeps was 6.64 MiB.
+
+| Sweep | Original median | Declaration median | Reused median / p95 | Median savings vs declaration | Reused overhead vs original |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| [1](../../benchmarks/results/2026-11-28-declaration-retrieval-reuse-1.json) | 3.31 ms | 4.44 ms | 4.27 / 6.14 ms | 3.6% | 29.0% |
+| [2](../../benchmarks/results/2026-11-28-declaration-retrieval-reuse-2.json) | 2.97 ms | 3.89 ms | 3.55 / 4.27 ms | 8.7% | 19.6% |
+| [3](../../benchmarks/results/2026-11-28-declaration-retrieval-reuse-3.json) | 2.64 ms | 3.79 ms | 3.57 / 4.13 ms | 5.8% | 35.4% |
+
+Two sweeps still exceeded the 20% target. The p95 increased on the
+first sweep compared to the declaration comparator. Keep both flags
+opt-in. The next performance experiment can reuse per-line term masks
+across aligned excerpt selection and multi-region scoring, then measure
+it on fresh development fixtures. A broader PHP corpus with multiline
+signatures and class-scoped requests is needed before qualification.
+
+The historical arms matched the archived evidence on all 24 confirmation
+cases after this refactor. Local tests also exercise the capped-read
+fallback and preservation of a complete short file in the same run.
+No model or PHP fixture code ran.
+
+```powershell
+cargo build --manifest-path rust/Cargo.toml --release --locked --offline --example retrieval_lab
+foreach ($offset in 0..2) {
+    python -m benchmarks.multi_region_measure --declarations --reuse-source --order-offset $offset --lab rust/target/release/examples/retrieval_lab.exe --output "new-reuse-report-$offset.json"
+}
+cargo test --manifest-path rust/Cargo.toml --all-targets --locked --offline
+```

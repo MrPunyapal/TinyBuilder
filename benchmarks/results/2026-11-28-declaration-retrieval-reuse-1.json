@@ -1,0 +1,2355 @@
+{
+  "lab_sha256": "eadb71375ecb3dab637ccec539fde23ad7fbe3e565bc7d6746d717cccd319c2b",
+  "summary": {
+    "original": {
+      "complete_tasks": 9,
+      "tasks": 12,
+      "required_spans_delivered": 12,
+      "required_spans": 15,
+      "documentation_spans_delivered": 0,
+      "documentation_spans": 0,
+      "context_bytes": 147108,
+      "truncated_excerpts": 12,
+      "median_us": 3314.0,
+      "p95_us": 5506,
+      "peak_rss_bytes": 6918144,
+      "violations": 0
+    },
+    "aligned": {
+      "complete_tasks": 9,
+      "tasks": 12,
+      "required_spans_delivered": 12,
+      "required_spans": 15,
+      "documentation_spans_delivered": 0,
+      "documentation_spans": 0,
+      "context_bytes": 147108,
+      "truncated_excerpts": 12,
+      "median_us": 3460.0,
+      "p95_us": 5154,
+      "peak_rss_bytes": 6873088,
+      "violations": 0
+    },
+    "regions": {
+      "complete_tasks": 9,
+      "tasks": 12,
+      "required_spans_delivered": 12,
+      "required_spans": 15,
+      "documentation_spans_delivered": 0,
+      "documentation_spans": 0,
+      "context_bytes": 147108,
+      "truncated_excerpts": 12,
+      "median_us": 4082.5,
+      "p95_us": 6114,
+      "peak_rss_bytes": 6979584,
+      "violations": 0
+    },
+    "declarations": {
+      "complete_tasks": 12,
+      "tasks": 12,
+      "required_spans_delivered": 15,
+      "required_spans": 15,
+      "documentation_spans_delivered": 0,
+      "documentation_spans": 0,
+      "context_bytes": 111876,
+      "truncated_excerpts": 12,
+      "median_us": 4435.0,
+      "p95_us": 5782,
+      "peak_rss_bytes": 6959104,
+      "violations": 0
+    },
+    "reused": {
+      "complete_tasks": 12,
+      "tasks": 12,
+      "required_spans_delivered": 15,
+      "required_spans": 15,
+      "documentation_spans_delivered": 0,
+      "documentation_spans": 0,
+      "context_bytes": 111876,
+      "truncated_excerpts": 12,
+      "median_us": 4273.5,
+      "p95_us": 6143,
+      "peak_rss_bytes": 6946816,
+      "violations": 0
+    }
+  },
+  "distant_complete_tasks": {
+    "original": 0,
+    "aligned": 0,
+    "regions": 0,
+    "declarations": 3,
+    "reused": 3
+  },
+  "median_overhead_pct": 28.952926976463477,
+  "regressions": [],
+  "gate": {
+    "recall": true,
+    "distant_improved": true,
+    "controls_preserved": true,
+    "latency": false,
+    "scope_budgets_and_stability": true,
+    "pair_recall": true,
+    "identical_controls": true,
+    "distractor_free": true,
+    "identical_declaration_evidence": true
+  },
+  "source_unchanged": true,
+  "cases": [
+    {
+      "case": "refund-pair",
+      "repository": "refund",
+      "family": "distant",
+      "required": [
+        {
+          "path": "app/Billing/Adjustments.php",
+          "first": 4,
+          "last": 6,
+          "documentation": false
+        },
+        {
+          "path": "app/Billing/Adjustments.php",
+          "first": 472,
+          "last": 474,
+          "documentation": false
+        }
+      ],
+      "arms": {
+        "original": {
+          "files": [
+            {
+              "path": "app/Billing/Adjustments.php",
+              "complete": false,
+              "bytes": 12263,
+              "overhead": 0,
+              "regions": [
+                [
+                  1,
+                  194
+                ]
+              ]
+            }
+          ],
+          "delivered": [
+            true,
+            false
+          ],
+          "violations": [],
+          "context_bytes": 12263,
+          "timings_us": [
+            4192,
+            2225,
+            2001,
+            2916,
+            3331,
+            1877,
+            3586,
+            1927,
+            2821
+          ],
+          "peak_rss_bytes": 6795264
+        },
+        "aligned": {
+          "files": [
+            {
+              "path": "app/Billing/Adjustments.php",
+              "complete": false,
+              "bytes": 12263,
+              "overhead": 0,
+              "regions": [
+                [
+                  1,
+                  194
+                ]
+              ]
+            }
+          ],
+          "delivered": [
+            true,
+            false
+          ],
+          "violations": [],
+          "context_bytes": 12263,
+          "timings_us": [
+            3936,
+            2041,
+            2356,
+            3223,
+            2784,
+            3549,
+            4023,
+            2770,
+            2205
+          ],
+          "peak_rss_bytes": 6840320
+        },
+        "regions": {
+          "files": [
+            {
+              "path": "app/Billing/Adjustments.php",
+              "complete": false,
+              "bytes": 12263,
+              "overhead": 0,
+              "regions": [
+                [
+                  1,
+                  194
+                ]
+              ]
+            }
+          ],
+          "delivered": [
+            true,
+            false
+          ],
+          "violations": [],
+          "context_bytes": 12263,
+          "timings_us": [
+            4652,
+            2392,
+            3595,
+            3800,
+            4189,
+            2921,
+            5303,
+            3414,
+            3864
+          ],
+          "peak_rss_bytes": 6922240
+        },
+        "declarations": {
+          "files": [
+            {
+              "path": "app/Billing/Adjustments.php",
+              "complete": false,
+              "bytes": 469,
+              "overhead": 51,
+              "regions": [
+                [
+                  1,
+                  8
+                ],
+                [
+                  468,
+                  475
+                ]
+              ]
+            }
+          ],
+          "delivered": [
+            true,
+            true
+          ],
+          "violations": [],
+          "context_bytes": 520,
+          "timings_us": [
+            3730,
+            3899,
+            3051,
+            3790,
+            3983,
+            4175,
+            4278,
+            3495,
+            3219
+          ],
+          "peak_rss_bytes": 6885376
+        },
+        "reused": {
+          "files": [
+            {
+              "path": "app/Billing/Adjustments.php",
+              "complete": false,
+              "bytes": 469,
+              "overhead": 51,
+              "regions": [
+                [
+                  1,
+                  8
+                ],
+                [
+                  468,
+                  475
+                ]
+              ]
+            }
+          ],
+          "delivered": [
+            true,
+            true
+          ],
+          "violations": [],
+          "context_bytes": 520,
+          "timings_us": [
+            4421,
+            2739,
+            3276,
+            5411,
+            3510,
+            3541,
+            3303,
+            2780,
+            2987
+          ],
+          "peak_rss_bytes": 6782976
+        }
+      },
+      "unchanged_from_regions": false,
+      "unchanged_from_declarations": true,
+      "distractor_overlaps": []
+    },
+    {
+      "case": "refund-single",
+      "repository": "refund",
+      "family": "single",
+      "required": [
+        {
+          "path": "app/Billing/Adjustments.php",
+          "first": 4,
+          "last": 6,
+          "documentation": false
+        }
+      ],
+      "arms": {
+        "original": {
+          "files": [
+            {
+              "path": "app/Billing/Adjustments.php",
+              "complete": false,
+              "bytes": 12263,
+              "overhead": 0,
+              "regions": [
+                [
+                  1,
+                  194
+                ]
+              ]
+            }
+          ],
+          "delivered": [
+            true
+          ],
+          "violations": [],
+          "context_bytes": 12263,
+          "timings_us": [
+            2835,
+            2436,
+            2450,
+            3183,
+            3873,
+            3053,
+            4416,
+            2880,
+            3324
+          ],
+          "peak_rss_bytes": 6811648
+        },
+        "aligned": {
+          "files": [
+            {
+              "path": "app/Billing/Adjustments.php",
+              "complete": false,
+              "bytes": 12263,
+              "overhead": 0,
+              "regions": [
+                [
+                  1,
+                  194
+                ]
+              ]
+            }
+          ],
+          "delivered": [
+            true
+          ],
+          "violations": [],
+          "context_bytes": 12263,
+          "timings_us": [
+            3572,
+            3336,
+            2172,
+            4274,
+            2479,
+            3577,
+            5406,
+            2336,
+            3410
+          ],
+          "peak_rss_bytes": 6819840
+        },
+        "regions": {
+          "files": [
+            {
+              "path": "app/Billing/Adjustments.php",
+              "complete": false,
+              "bytes": 12263,
+              "overhead": 0,
+              "regions": [
+                [
+                  1,
+                  194
+                ]
+              ]
+            }
+          ],
+          "delivered": [
+            true
+          ],
+          "violations": [],
+          "context_bytes": 12263,
+          "timings_us": [
+            3975,
+            2378,
+            4154,
+            5122,
+            4304,
+            4108,
+            4921,
+            3257,
+            4081
+          ],
+          "peak_rss_bytes": 6946816
+        },
+        "declarations": {
+          "files": [
+            {
+              "path": "app/Billing/Adjustments.php",
+              "complete": false,
+              "bytes": 12263,
+              "overhead": 0,
+              "regions": [
+                [
+                  1,
+                  194
+                ]
+              ]
+            }
+          ],
+          "delivered": [
+            true
+          ],
+          "violations": [],
+          "context_bytes": 12263,
+          "timings_us": [
+            4796,
+            2607,
+            4494,
+            6631,
+            4367,
+            3932,
+            3943,
+            5322,
+            4022
+          ],
+          "peak_rss_bytes": 6828032
+        },
+        "reused": {
+          "files": [
+            {
+              "path": "app/Billing/Adjustments.php",
+              "complete": false,
+              "bytes": 12263,
+              "overhead": 0,
+              "regions": [
+                [
+                  1,
+                  194
+                ]
+              ]
+            }
+          ],
+          "delivered": [
+            true
+          ],
+          "violations": [],
+          "context_bytes": 12263,
+          "timings_us": [
+            5175,
+            2286,
+            3245,
+            3344,
+            3921,
+            2932,
+            4701,
+            2704,
+            3746
+          ],
+          "peak_rss_bytes": 6856704
+        }
+      },
+      "unchanged_from_regions": true,
+      "unchanged_from_declarations": true,
+      "distractor_overlaps": []
+    },
+    {
+      "case": "shipping-pair",
+      "repository": "shipping",
+      "family": "distant",
+      "required": [
+        {
+          "path": "app/Shipping/Labels.php",
+          "first": 4,
+          "last": 6,
+          "documentation": false
+        },
+        {
+          "path": "app/Shipping/Labels.php",
+          "first": 471,
+          "last": 473,
+          "documentation": false
+        }
+      ],
+      "arms": {
+        "original": {
+          "files": [
+            {
+              "path": "app/Shipping/Labels.php",
+              "complete": false,
+              "bytes": 12260,
+              "overhead": 0,
+              "regions": [
+                [
+                  1,
+                  194
+                ]
+              ]
+            }
+          ],
+          "delivered": [
+            true,
+            false
+          ],
+          "violations": [],
+          "context_bytes": 12260,
+          "timings_us": [
+            5002,
+            4780,
+            3380,
+            3658,
+            2096,
+            3799,
+            3199,
+            1957,
+            2996
+          ],
+          "peak_rss_bytes": 6746112
+        },
+        "aligned": {
+          "files": [
+            {
+              "path": "app/Shipping/Labels.php",
+              "complete": false,
+              "bytes": 12260,
+              "overhead": 0,
+              "regions": [
+                [
+                  1,
+                  194
+                ]
+              ]
+            }
+          ],
+          "delivered": [
+            true,
+            false
+          ],
+          "violations": [],
+          "context_bytes": 12260,
+          "timings_us": [
+            6077,
+            2540,
+            4564,
+            5025,
+            3287,
+            4966,
+            3596,
+            2514,
+            2542
+          ],
+          "peak_rss_bytes": 6742016
+        },
+        "regions": {
+          "files": [
+            {
+              "path": "app/Shipping/Labels.php",
+              "complete": false,
+              "bytes": 12260,
+              "overhead": 0,
+              "regions": [
+                [
+                  1,
+                  194
+                ]
+              ]
+            }
+          ],
+          "delivered": [
+            true,
+            false
+          ],
+          "violations": [],
+          "context_bytes": 12260,
+          "timings_us": [
+            5082,
+            3574,
+            3118,
+            5066,
+            3281,
+            3010,
+            4252,
+            2671,
+            4039
+          ],
+          "peak_rss_bytes": 6868992
+        },
+        "declarations": {
+          "files": [
+            {
+              "path": "app/Shipping/Labels.php",
+              "complete": false,
+              "bytes": 462,
+              "overhead": 51,
+              "regions": [
+                [
+                  1,
+                  8
+                ],
+                [
+                  467,
+                  474
+                ]
+              ]
+            }
+          ],
+          "delivered": [
+            true,
+            true
+          ],
+          "violations": [],
+          "context_bytes": 513,
+          "timings_us": [
+            10144,
+            7462,
+            6551,
+            5902,
+            5185,
+            4034,
+            5538,
+            3636,
+            3137
+          ],
+          "peak_rss_bytes": 6914048
+        },
+        "reused": {
+          "files": [
+            {
+              "path": "app/Shipping/Labels.php",
+              "complete": false,
+              "bytes": 462,
+              "overhead": 51,
+              "regions": [
+                [
+                  1,
+                  8
+                ],
+                [
+                  467,
+                  474
+                ]
+              ]
+            }
+          ],
+          "delivered": [
+            true,
+            true
+          ],
+          "violations": [],
+          "context_bytes": 513,
+          "timings_us": [
+            9147,
+            5458,
+            6145,
+            5351,
+            4098,
+            4265,
+            4099,
+            2863,
+            3756
+          ],
+          "peak_rss_bytes": 6848512
+        }
+      },
+      "unchanged_from_regions": false,
+      "unchanged_from_declarations": true,
+      "distractor_overlaps": []
+    },
+    {
+      "case": "shipping-single",
+      "repository": "shipping",
+      "family": "single",
+      "required": [
+        {
+          "path": "app/Shipping/Labels.php",
+          "first": 4,
+          "last": 6,
+          "documentation": false
+        }
+      ],
+      "arms": {
+        "original": {
+          "files": [
+            {
+              "path": "app/Shipping/Labels.php",
+              "complete": false,
+              "bytes": 12260,
+              "overhead": 0,
+              "regions": [
+                [
+                  1,
+                  194
+                ]
+              ]
+            }
+          ],
+          "delivered": [
+            true
+          ],
+          "violations": [],
+          "context_bytes": 12260,
+          "timings_us": [
+            4713,
+            4461,
+            2289,
+            6695,
+            4938,
+            4001,
+            5775,
+            4300,
+            3267
+          ],
+          "peak_rss_bytes": 6795264
+        },
+        "aligned": {
+          "files": [
+            {
+              "path": "app/Shipping/Labels.php",
+              "complete": false,
+              "bytes": 12260,
+              "overhead": 0,
+              "regions": [
+                [
+                  1,
+                  194
+                ]
+              ]
+            }
+          ],
+          "delivered": [
+            true
+          ],
+          "violations": [],
+          "context_bytes": 12260,
+          "timings_us": [
+            4391,
+            4334,
+            4485,
+            4887,
+            3650,
+            5388,
+            4717,
+            3130,
+            4811
+          ],
+          "peak_rss_bytes": 6828032
+        },
+        "regions": {
+          "files": [
+            {
+              "path": "app/Shipping/Labels.php",
+              "complete": false,
+              "bytes": 12260,
+              "overhead": 0,
+              "regions": [
+                [
+                  1,
+                  194
+                ]
+              ]
+            }
+          ],
+          "delivered": [
+            true
+          ],
+          "violations": [],
+          "context_bytes": 12260,
+          "timings_us": [
+            6152,
+            3011,
+            6114,
+            6613,
+            6956,
+            5665,
+            6215,
+            5013,
+            4908
+          ],
+          "peak_rss_bytes": 6914048
+        },
+        "declarations": {
+          "files": [
+            {
+              "path": "app/Shipping/Labels.php",
+              "complete": false,
+              "bytes": 12260,
+              "overhead": 0,
+              "regions": [
+                [
+                  1,
+                  194
+                ]
+              ]
+            }
+          ],
+          "delivered": [
+            true
+          ],
+          "violations": [],
+          "context_bytes": 12260,
+          "timings_us": [
+            3903,
+            3824,
+            4888,
+            7597,
+            6386,
+            4118,
+            5065,
+            5586,
+            4249
+          ],
+          "peak_rss_bytes": 6864896
+        },
+        "reused": {
+          "files": [
+            {
+              "path": "app/Shipping/Labels.php",
+              "complete": false,
+              "bytes": 12260,
+              "overhead": 0,
+              "regions": [
+                [
+                  1,
+                  194
+                ]
+              ]
+            }
+          ],
+          "delivered": [
+            true
+          ],
+          "violations": [],
+          "context_bytes": 12260,
+          "timings_us": [
+            4769,
+            2994,
+            3969,
+            5365,
+            4605,
+            5697,
+            5238,
+            7012,
+            4358
+          ],
+          "peak_rss_bytes": 6795264
+        }
+      },
+      "unchanged_from_regions": true,
+      "unchanged_from_declarations": true,
+      "distractor_overlaps": []
+    },
+    {
+      "case": "intake-pair",
+      "repository": "intake",
+      "family": "distant",
+      "required": [
+        {
+          "path": "app/Intake/Queue.php",
+          "first": 4,
+          "last": 6,
+          "documentation": false
+        },
+        {
+          "path": "app/Intake/Queue.php",
+          "first": 725,
+          "last": 727,
+          "documentation": false
+        }
+      ],
+      "arms": {
+        "original": {
+          "files": [
+            {
+              "path": "app/Intake/Queue.php",
+              "complete": false,
+              "bytes": 12258,
+              "overhead": 0,
+              "regions": [
+                [
+                  1,
+                  194
+                ]
+              ]
+            }
+          ],
+          "delivered": [
+            true,
+            false
+          ],
+          "violations": [],
+          "context_bytes": 12258,
+          "timings_us": [
+            5320,
+            3914,
+            3135,
+            3314,
+            4373,
+            2997,
+            4641,
+            3634,
+            3590
+          ],
+          "peak_rss_bytes": 6877184
+        },
+        "aligned": {
+          "files": [
+            {
+              "path": "app/Intake/Queue.php",
+              "complete": false,
+              "bytes": 12258,
+              "overhead": 0,
+              "regions": [
+                [
+                  1,
+                  194
+                ]
+              ]
+            }
+          ],
+          "delivered": [
+            true,
+            false
+          ],
+          "violations": [],
+          "context_bytes": 12258,
+          "timings_us": [
+            6524,
+            5939,
+            4015,
+            6910,
+            5536,
+            3900,
+            4837,
+            2687,
+            3763
+          ],
+          "peak_rss_bytes": 6873088
+        },
+        "regions": {
+          "files": [
+            {
+              "path": "app/Intake/Queue.php",
+              "complete": false,
+              "bytes": 12258,
+              "overhead": 0,
+              "regions": [
+                [
+                  1,
+                  194
+                ]
+              ]
+            }
+          ],
+          "delivered": [
+            true,
+            false
+          ],
+          "violations": [],
+          "context_bytes": 12258,
+          "timings_us": [
+            7919,
+            5539,
+            5837,
+            7043,
+            5164,
+            3986,
+            6385,
+            3905,
+            3940
+          ],
+          "peak_rss_bytes": 6926336
+        },
+        "declarations": {
+          "files": [
+            {
+              "path": "app/Intake/Queue.php",
+              "complete": false,
+              "bytes": 465,
+              "overhead": 51,
+              "regions": [
+                [
+                  1,
+                  8
+                ],
+                [
+                  721,
+                  728
+                ]
+              ]
+            }
+          ],
+          "delivered": [
+            true,
+            true
+          ],
+          "violations": [],
+          "context_bytes": 516,
+          "timings_us": [
+            4102,
+            5559,
+            3648,
+            5299,
+            6516,
+            5348,
+            5708,
+            4635,
+            5254
+          ],
+          "peak_rss_bytes": 6930432
+        },
+        "reused": {
+          "files": [
+            {
+              "path": "app/Intake/Queue.php",
+              "complete": false,
+              "bytes": 465,
+              "overhead": 51,
+              "regions": [
+                [
+                  1,
+                  8
+                ],
+                [
+                  721,
+                  728
+                ]
+              ]
+            }
+          ],
+          "delivered": [
+            true,
+            true
+          ],
+          "violations": [],
+          "context_bytes": 516,
+          "timings_us": [
+            4940,
+            4115,
+            4682,
+            5465,
+            3811,
+            5330,
+            5918,
+            3511,
+            3798
+          ],
+          "peak_rss_bytes": 6877184
+        }
+      },
+      "unchanged_from_regions": false,
+      "unchanged_from_declarations": true,
+      "distractor_overlaps": []
+    },
+    {
+      "case": "intake-single",
+      "repository": "intake",
+      "family": "single",
+      "required": [
+        {
+          "path": "app/Intake/Queue.php",
+          "first": 4,
+          "last": 6,
+          "documentation": false
+        }
+      ],
+      "arms": {
+        "original": {
+          "files": [
+            {
+              "path": "app/Intake/Queue.php",
+              "complete": false,
+              "bytes": 12258,
+              "overhead": 0,
+              "regions": [
+                [
+                  1,
+                  194
+                ]
+              ]
+            }
+          ],
+          "delivered": [
+            true
+          ],
+          "violations": [],
+          "context_bytes": 12258,
+          "timings_us": [
+            4305,
+            2426,
+            3938,
+            3627,
+            4220,
+            2406,
+            3554,
+            4308,
+            2458
+          ],
+          "peak_rss_bytes": 6864896
+        },
+        "aligned": {
+          "files": [
+            {
+              "path": "app/Intake/Queue.php",
+              "complete": false,
+              "bytes": 12258,
+              "overhead": 0,
+              "regions": [
+                [
+                  1,
+                  194
+                ]
+              ]
+            }
+          ],
+          "delivered": [
+            true
+          ],
+          "violations": [],
+          "context_bytes": 12258,
+          "timings_us": [
+            5428,
+            4464,
+            4011,
+            4187,
+            3276,
+            3195,
+            4203,
+            3573,
+            3343
+          ],
+          "peak_rss_bytes": 6828032
+        },
+        "regions": {
+          "files": [
+            {
+              "path": "app/Intake/Queue.php",
+              "complete": false,
+              "bytes": 12258,
+              "overhead": 0,
+              "regions": [
+                [
+                  1,
+                  194
+                ]
+              ]
+            }
+          ],
+          "delivered": [
+            true
+          ],
+          "violations": [],
+          "context_bytes": 12258,
+          "timings_us": [
+            5906,
+            5127,
+            5689,
+            4727,
+            3748,
+            3362,
+            4880,
+            4279,
+            3311
+          ],
+          "peak_rss_bytes": 6918144
+        },
+        "declarations": {
+          "files": [
+            {
+              "path": "app/Intake/Queue.php",
+              "complete": false,
+              "bytes": 12258,
+              "overhead": 0,
+              "regions": [
+                [
+                  1,
+                  194
+                ]
+              ]
+            }
+          ],
+          "delivered": [
+            true
+          ],
+          "violations": [],
+          "context_bytes": 12258,
+          "timings_us": [
+            5949,
+            5258,
+            4503,
+            4752,
+            3936,
+            4306,
+            4998,
+            3095,
+            4320
+          ],
+          "peak_rss_bytes": 6959104
+        },
+        "reused": {
+          "files": [
+            {
+              "path": "app/Intake/Queue.php",
+              "complete": false,
+              "bytes": 12258,
+              "overhead": 0,
+              "regions": [
+                [
+                  1,
+                  194
+                ]
+              ]
+            }
+          ],
+          "delivered": [
+            true
+          ],
+          "violations": [],
+          "context_bytes": 12258,
+          "timings_us": [
+            4681,
+            3918,
+            3236,
+            4708,
+            4282,
+            4101,
+            4913,
+            2903,
+            5750
+          ],
+          "peak_rss_bytes": 6946816
+        }
+      },
+      "unchanged_from_regions": true,
+      "unchanged_from_declarations": true,
+      "distractor_overlaps": []
+    },
+    {
+      "case": "archive-pair",
+      "repository": "archive",
+      "family": "fallback",
+      "required": [
+        {
+          "path": "app/Archive/Transport.php",
+          "first": 4,
+          "last": 6,
+          "documentation": false
+        }
+      ],
+      "arms": {
+        "original": {
+          "files": [
+            {
+              "path": "app/Archive/Transport.php",
+              "complete": false,
+              "bytes": 12260,
+              "overhead": 0,
+              "regions": [
+                [
+                  1,
+                  194
+                ]
+              ]
+            }
+          ],
+          "delivered": [
+            true
+          ],
+          "violations": [],
+          "context_bytes": 12260,
+          "timings_us": [
+            7495,
+            5940,
+            5081,
+            5506,
+            4688,
+            4288,
+            5636,
+            6440,
+            3929
+          ],
+          "peak_rss_bytes": 6725632
+        },
+        "aligned": {
+          "files": [
+            {
+              "path": "app/Archive/Transport.php",
+              "complete": false,
+              "bytes": 12260,
+              "overhead": 0,
+              "regions": [
+                [
+                  1,
+                  194
+                ]
+              ]
+            }
+          ],
+          "delivered": [
+            true
+          ],
+          "violations": [],
+          "context_bytes": 12260,
+          "timings_us": [
+            3730,
+            4657,
+            5252,
+            7535,
+            4393,
+            5438,
+            8027,
+            5154,
+            4020
+          ],
+          "peak_rss_bytes": 6791168
+        },
+        "regions": {
+          "files": [
+            {
+              "path": "app/Archive/Transport.php",
+              "complete": false,
+              "bytes": 12260,
+              "overhead": 0,
+              "regions": [
+                [
+                  1,
+                  194
+                ]
+              ]
+            }
+          ],
+          "delivered": [
+            true
+          ],
+          "violations": [],
+          "context_bytes": 12260,
+          "timings_us": [
+            4627,
+            3622,
+            5436,
+            5996,
+            6537,
+            5341,
+            6571,
+            4926,
+            4353
+          ],
+          "peak_rss_bytes": 6852608
+        },
+        "declarations": {
+          "files": [
+            {
+              "path": "app/Archive/Transport.php",
+              "complete": false,
+              "bytes": 12260,
+              "overhead": 0,
+              "regions": [
+                [
+                  1,
+                  194
+                ]
+              ]
+            }
+          ],
+          "delivered": [
+            true
+          ],
+          "violations": [],
+          "context_bytes": 12260,
+          "timings_us": [
+            6174,
+            3754,
+            4732,
+            4373,
+            4041,
+            3899,
+            4234,
+            4314,
+            4795
+          ],
+          "peak_rss_bytes": 6852608
+        },
+        "reused": {
+          "files": [
+            {
+              "path": "app/Archive/Transport.php",
+              "complete": false,
+              "bytes": 12260,
+              "overhead": 0,
+              "regions": [
+                [
+                  1,
+                  194
+                ]
+              ]
+            }
+          ],
+          "delivered": [
+            true
+          ],
+          "violations": [],
+          "context_bytes": 12260,
+          "timings_us": [
+            10133,
+            5833,
+            5231,
+            6463,
+            4569,
+            5486,
+            7827,
+            6143,
+            6923
+          ],
+          "peak_rss_bytes": 6803456
+        }
+      },
+      "unchanged_from_regions": true,
+      "unchanged_from_declarations": true,
+      "distractor_overlaps": []
+    },
+    {
+      "case": "archive-single",
+      "repository": "archive",
+      "family": "single",
+      "required": [
+        {
+          "path": "app/Archive/Transport.php",
+          "first": 4,
+          "last": 6,
+          "documentation": false
+        }
+      ],
+      "arms": {
+        "original": {
+          "files": [
+            {
+              "path": "app/Archive/Transport.php",
+              "complete": false,
+              "bytes": 12260,
+              "overhead": 0,
+              "regions": [
+                [
+                  1,
+                  194
+                ]
+              ]
+            }
+          ],
+          "delivered": [
+            true
+          ],
+          "violations": [],
+          "context_bytes": 12260,
+          "timings_us": [
+            3248,
+            2017,
+            2047,
+            4948,
+            4442,
+            4684,
+            4341,
+            2732,
+            2623
+          ],
+          "peak_rss_bytes": 6819840
+        },
+        "aligned": {
+          "files": [
+            {
+              "path": "app/Archive/Transport.php",
+              "complete": false,
+              "bytes": 12260,
+              "overhead": 0,
+              "regions": [
+                [
+                  1,
+                  194
+                ]
+              ]
+            }
+          ],
+          "delivered": [
+            true
+          ],
+          "violations": [],
+          "context_bytes": 12260,
+          "timings_us": [
+            3130,
+            2674,
+            3013,
+            3430,
+            2367,
+            3407,
+            4987,
+            2445,
+            2577
+          ],
+          "peak_rss_bytes": 6778880
+        },
+        "regions": {
+          "files": [
+            {
+              "path": "app/Archive/Transport.php",
+              "complete": false,
+              "bytes": 12260,
+              "overhead": 0,
+              "regions": [
+                [
+                  1,
+                  194
+                ]
+              ]
+            }
+          ],
+          "delivered": [
+            true
+          ],
+          "violations": [],
+          "context_bytes": 12260,
+          "timings_us": [
+            4824,
+            3994,
+            4456,
+            4726,
+            4057,
+            2609,
+            4173,
+            2415,
+            2685
+          ],
+          "peak_rss_bytes": 6860800
+        },
+        "declarations": {
+          "files": [
+            {
+              "path": "app/Archive/Transport.php",
+              "complete": false,
+              "bytes": 12260,
+              "overhead": 0,
+              "regions": [
+                [
+                  1,
+                  194
+                ]
+              ]
+            }
+          ],
+          "delivered": [
+            true
+          ],
+          "violations": [],
+          "context_bytes": 12260,
+          "timings_us": [
+            4835,
+            4833,
+            4982,
+            6171,
+            4560,
+            5236,
+            4724,
+            2728,
+            3609
+          ],
+          "peak_rss_bytes": 6930432
+        },
+        "reused": {
+          "files": [
+            {
+              "path": "app/Archive/Transport.php",
+              "complete": false,
+              "bytes": 12260,
+              "overhead": 0,
+              "regions": [
+                [
+                  1,
+                  194
+                ]
+              ]
+            }
+          ],
+          "delivered": [
+            true
+          ],
+          "violations": [],
+          "context_bytes": 12260,
+          "timings_us": [
+            5780,
+            4287,
+            4835,
+            7124,
+            4466,
+            3924,
+            2969,
+            2856,
+            3595
+          ],
+          "peak_rss_bytes": 6782976
+        }
+      },
+      "unchanged_from_regions": true,
+      "unchanged_from_declarations": true,
+      "distractor_overlaps": []
+    },
+    {
+      "case": "telemetry-pair",
+      "repository": "telemetry",
+      "family": "fallback",
+      "required": [
+        {
+          "path": "app/Telemetry/Metric.php",
+          "first": 4,
+          "last": 6,
+          "documentation": false
+        }
+      ],
+      "arms": {
+        "original": {
+          "files": [
+            {
+              "path": "app/Telemetry/Metric.php",
+              "complete": false,
+              "bytes": 12255,
+              "overhead": 0,
+              "regions": [
+                [
+                  1,
+                  194
+                ]
+              ]
+            }
+          ],
+          "delivered": [
+            true
+          ],
+          "violations": [],
+          "context_bytes": 12255,
+          "timings_us": [
+            4149,
+            2658,
+            4790,
+            4735,
+            2639,
+            3142,
+            5016,
+            4938,
+            3880
+          ],
+          "peak_rss_bytes": 6832128
+        },
+        "aligned": {
+          "files": [
+            {
+              "path": "app/Telemetry/Metric.php",
+              "complete": false,
+              "bytes": 12255,
+              "overhead": 0,
+              "regions": [
+                [
+                  1,
+                  194
+                ]
+              ]
+            }
+          ],
+          "delivered": [
+            true
+          ],
+          "violations": [],
+          "context_bytes": 12255,
+          "timings_us": [
+            3301,
+            2260,
+            3019,
+            3449,
+            3483,
+            2709,
+            6754,
+            5390,
+            4203
+          ],
+          "peak_rss_bytes": 6840320
+        },
+        "regions": {
+          "files": [
+            {
+              "path": "app/Telemetry/Metric.php",
+              "complete": false,
+              "bytes": 12255,
+              "overhead": 0,
+              "regions": [
+                [
+                  1,
+                  194
+                ]
+              ]
+            }
+          ],
+          "delivered": [
+            true
+          ],
+          "violations": [],
+          "context_bytes": 12255,
+          "timings_us": [
+            3721,
+            2649,
+            2661,
+            6858,
+            5271,
+            4609,
+            6036,
+            4315,
+            6206
+          ],
+          "peak_rss_bytes": 6979584
+        },
+        "declarations": {
+          "files": [
+            {
+              "path": "app/Telemetry/Metric.php",
+              "complete": false,
+              "bytes": 12255,
+              "overhead": 0,
+              "regions": [
+                [
+                  1,
+                  194
+                ]
+              ]
+            }
+          ],
+          "delivered": [
+            true
+          ],
+          "violations": [],
+          "context_bytes": 12255,
+          "timings_us": [
+            6645,
+            5782,
+            5932,
+            5892,
+            5702,
+            3583,
+            7506,
+            5557,
+            4801
+          ],
+          "peak_rss_bytes": 6881280
+        },
+        "reused": {
+          "files": [
+            {
+              "path": "app/Telemetry/Metric.php",
+              "complete": false,
+              "bytes": 12255,
+              "overhead": 0,
+              "regions": [
+                [
+                  1,
+                  194
+                ]
+              ]
+            }
+          ],
+          "delivered": [
+            true
+          ],
+          "violations": [],
+          "context_bytes": 12255,
+          "timings_us": [
+            9306,
+            6164,
+            10724,
+            3184,
+            2982,
+            2231,
+            6158,
+            2822,
+            4367
+          ],
+          "peak_rss_bytes": 6803456
+        }
+      },
+      "unchanged_from_regions": true,
+      "unchanged_from_declarations": true,
+      "distractor_overlaps": []
+    },
+    {
+      "case": "telemetry-single",
+      "repository": "telemetry",
+      "family": "single",
+      "required": [
+        {
+          "path": "app/Telemetry/Metric.php",
+          "first": 4,
+          "last": 6,
+          "documentation": false
+        }
+      ],
+      "arms": {
+        "original": {
+          "files": [
+            {
+              "path": "app/Telemetry/Metric.php",
+              "complete": false,
+              "bytes": 12255,
+              "overhead": 0,
+              "regions": [
+                [
+                  1,
+                  194
+                ]
+              ]
+            }
+          ],
+          "delivered": [
+            true
+          ],
+          "violations": [],
+          "context_bytes": 12255,
+          "timings_us": [
+            4410,
+            3312,
+            3447,
+            2791,
+            3505,
+            2494,
+            2776,
+            3080,
+            2046
+          ],
+          "peak_rss_bytes": 6733824
+        },
+        "aligned": {
+          "files": [
+            {
+              "path": "app/Telemetry/Metric.php",
+              "complete": false,
+              "bytes": 12255,
+              "overhead": 0,
+              "regions": [
+                [
+                  1,
+                  194
+                ]
+              ]
+            }
+          ],
+          "delivered": [
+            true
+          ],
+          "violations": [],
+          "context_bytes": 12255,
+          "timings_us": [
+            5227,
+            2155,
+            3404,
+            3727,
+            2002,
+            2719,
+            3176,
+            2772,
+            1984
+          ],
+          "peak_rss_bytes": 6737920
+        },
+        "regions": {
+          "files": [
+            {
+              "path": "app/Telemetry/Metric.php",
+              "complete": false,
+              "bytes": 12255,
+              "overhead": 0,
+              "regions": [
+                [
+                  1,
+                  194
+                ]
+              ]
+            }
+          ],
+          "delivered": [
+            true
+          ],
+          "violations": [],
+          "context_bytes": 12255,
+          "timings_us": [
+            4607,
+            2701,
+            4144,
+            3440,
+            2718,
+            2478,
+            5120,
+            5163,
+            2435
+          ],
+          "peak_rss_bytes": 6844416
+        },
+        "declarations": {
+          "files": [
+            {
+              "path": "app/Telemetry/Metric.php",
+              "complete": false,
+              "bytes": 12255,
+              "overhead": 0,
+              "regions": [
+                [
+                  1,
+                  194
+                ]
+              ]
+            }
+          ],
+          "delivered": [
+            true
+          ],
+          "violations": [],
+          "context_bytes": 12255,
+          "timings_us": [
+            4688,
+            3585,
+            3157,
+            4319,
+            2751,
+            3158,
+            5176,
+            2721,
+            3419
+          ],
+          "peak_rss_bytes": 6868992
+        },
+        "reused": {
+          "files": [
+            {
+              "path": "app/Telemetry/Metric.php",
+              "complete": false,
+              "bytes": 12255,
+              "overhead": 0,
+              "regions": [
+                [
+                  1,
+                  194
+                ]
+              ]
+            }
+          ],
+          "delivered": [
+            true
+          ],
+          "violations": [],
+          "context_bytes": 12255,
+          "timings_us": [
+            3885,
+            3081,
+            2499,
+            4274,
+            3251,
+            2271,
+            3416,
+            2475,
+            3007
+          ],
+          "peak_rss_bytes": 6832128
+        }
+      },
+      "unchanged_from_regions": true,
+      "unchanged_from_declarations": true,
+      "distractor_overlaps": []
+    },
+    {
+      "case": "digest-pair",
+      "repository": "digest",
+      "family": "fallback",
+      "required": [
+        {
+          "path": "app/Newsletters/Queue.php",
+          "first": 4,
+          "last": 6,
+          "documentation": false
+        }
+      ],
+      "arms": {
+        "original": {
+          "files": [
+            {
+              "path": "app/Newsletters/Queue.php",
+              "complete": false,
+              "bytes": 12258,
+              "overhead": 0,
+              "regions": [
+                [
+                  1,
+                  194
+                ]
+              ]
+            }
+          ],
+          "delivered": [
+            true
+          ],
+          "violations": [],
+          "context_bytes": 12258,
+          "timings_us": [
+            5520,
+            3963,
+            3246,
+            3581,
+            2396,
+            1851,
+            4668,
+            3197,
+            2406
+          ],
+          "peak_rss_bytes": 6918144
+        },
+        "aligned": {
+          "files": [
+            {
+              "path": "app/Newsletters/Queue.php",
+              "complete": false,
+              "bytes": 12258,
+              "overhead": 0,
+              "regions": [
+                [
+                  1,
+                  194
+                ]
+              ]
+            }
+          ],
+          "delivered": [
+            true
+          ],
+          "violations": [],
+          "context_bytes": 12258,
+          "timings_us": [
+            4081,
+            3936,
+            3789,
+            3360,
+            2355,
+            3061,
+            3285,
+            3471,
+            3639
+          ],
+          "peak_rss_bytes": 6750208
+        },
+        "regions": {
+          "files": [
+            {
+              "path": "app/Newsletters/Queue.php",
+              "complete": false,
+              "bytes": 12258,
+              "overhead": 0,
+              "regions": [
+                [
+                  1,
+                  194
+                ]
+              ]
+            }
+          ],
+          "delivered": [
+            true
+          ],
+          "violations": [],
+          "context_bytes": 12258,
+          "timings_us": [
+            3919,
+            3928,
+            3585,
+            3985,
+            4031,
+            2928,
+            4907,
+            3105,
+            4357
+          ],
+          "peak_rss_bytes": 6848512
+        },
+        "declarations": {
+          "files": [
+            {
+              "path": "app/Newsletters/Queue.php",
+              "complete": false,
+              "bytes": 12258,
+              "overhead": 0,
+              "regions": [
+                [
+                  1,
+                  194
+                ]
+              ]
+            }
+          ],
+          "delivered": [
+            true
+          ],
+          "violations": [],
+          "context_bytes": 12258,
+          "timings_us": [
+            5023,
+            3020,
+            4299,
+            4710,
+            3157,
+            3166,
+            3242,
+            3975,
+            3083
+          ],
+          "peak_rss_bytes": 6860800
+        },
+        "reused": {
+          "files": [
+            {
+              "path": "app/Newsletters/Queue.php",
+              "complete": false,
+              "bytes": 12258,
+              "overhead": 0,
+              "regions": [
+                [
+                  1,
+                  194
+                ]
+              ]
+            }
+          ],
+          "delivered": [
+            true
+          ],
+          "violations": [],
+          "context_bytes": 12258,
+          "timings_us": [
+            4559,
+            2993,
+            3225,
+            3235,
+            3512,
+            2723,
+            5383,
+            3443,
+            3082
+          ],
+          "peak_rss_bytes": 6823936
+        }
+      },
+      "unchanged_from_regions": true,
+      "unchanged_from_declarations": true,
+      "distractor_overlaps": []
+    },
+    {
+      "case": "digest-single",
+      "repository": "digest",
+      "family": "single",
+      "required": [
+        {
+          "path": "app/Newsletters/Queue.php",
+          "first": 4,
+          "last": 6,
+          "documentation": false
+        }
+      ],
+      "arms": {
+        "original": {
+          "files": [
+            {
+              "path": "app/Newsletters/Queue.php",
+              "complete": false,
+              "bytes": 12258,
+              "overhead": 0,
+              "regions": [
+                [
+                  1,
+                  194
+                ]
+              ]
+            }
+          ],
+          "delivered": [
+            true
+          ],
+          "violations": [],
+          "context_bytes": 12258,
+          "timings_us": [
+            3777,
+            2126,
+            2878,
+            3908,
+            1888,
+            1946,
+            3168,
+            2163,
+            1824
+          ],
+          "peak_rss_bytes": 6733824
+        },
+        "aligned": {
+          "files": [
+            {
+              "path": "app/Newsletters/Queue.php",
+              "complete": false,
+              "bytes": 12258,
+              "overhead": 0,
+              "regions": [
+                [
+                  1,
+                  194
+                ]
+              ]
+            }
+          ],
+          "delivered": [
+            true
+          ],
+          "violations": [],
+          "context_bytes": 12258,
+          "timings_us": [
+            3619,
+            3346,
+            2906,
+            2849,
+            2799,
+            1937,
+            2749,
+            2802,
+            2950
+          ],
+          "peak_rss_bytes": 6750208
+        },
+        "regions": {
+          "files": [
+            {
+              "path": "app/Newsletters/Queue.php",
+              "complete": false,
+              "bytes": 12258,
+              "overhead": 0,
+              "regions": [
+                [
+                  1,
+                  194
+                ]
+              ]
+            }
+          ],
+          "delivered": [
+            true
+          ],
+          "violations": [],
+          "context_bytes": 12258,
+          "timings_us": [
+            5154,
+            2655,
+            3668,
+            3857,
+            2511,
+            2906,
+            6049,
+            5820,
+            4593
+          ],
+          "peak_rss_bytes": 6844416
+        },
+        "declarations": {
+          "files": [
+            {
+              "path": "app/Newsletters/Queue.php",
+              "complete": false,
+              "bytes": 12258,
+              "overhead": 0,
+              "regions": [
+                [
+                  1,
+                  194
+                ]
+              ]
+            }
+          ],
+          "delivered": [
+            true
+          ],
+          "violations": [],
+          "context_bytes": 12258,
+          "timings_us": [
+            4135,
+            3432,
+            5310,
+            3601,
+            2559,
+            3114,
+            3129,
+            3029,
+            2371
+          ],
+          "peak_rss_bytes": 6848512
+        },
+        "reused": {
+          "files": [
+            {
+              "path": "app/Newsletters/Queue.php",
+              "complete": false,
+              "bytes": 12258,
+              "overhead": 0,
+              "regions": [
+                [
+                  1,
+                  194
+                ]
+              ]
+            }
+          ],
+          "delivered": [
+            true
+          ],
+          "violations": [],
+          "context_bytes": 12258,
+          "timings_us": [
+            4032,
+            3247,
+            2890,
+            4009,
+            2315,
+            2260,
+            3041,
+            4139,
+            2156
+          ],
+          "peak_rss_bytes": 6803456
+        }
+      },
+      "unchanged_from_regions": true,
+      "unchanged_from_declarations": true,
+      "distractor_overlaps": []
+    }
+  ],
+  "fixture_sha256": "12e102fc8d9e8b63587d634e535bfecbcd1ccd164aecdbbf32480799ba3a8dc4",
+  "order_offset": 0,
+  "median_overhead_vs_regions_pct": 4.678505817513767,
+  "median_savings_vs_declarations_pct": 3.6414881623449857
+}

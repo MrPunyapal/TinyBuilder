@@ -1,11 +1,11 @@
 //! Bounded lexical context retrieval. No persistent index or model calls.
-use crate::project::{Project, ReadResult};
+use crate::project::{ContextExcerpt, Project, ReadResult};
 use anyhow::{ensure, Result};
 use std::{borrow::Cow, collections::{BTreeMap, BTreeSet}};
 use std::path::Path;
 
 mod multi_region;
-pub use multi_region::{region_overhead, retrieve_lab_declarations, retrieve_lab_regions, LabRegion};
+pub use multi_region::{region_overhead, retrieve_lab_declarations, retrieve_lab_regions, retrieve_lab_regions_reusing_source, LabRegion};
 
 const FILE_LIMIT: usize = 4;
 const FILE_BYTES: usize = 12 * 1024;
@@ -74,7 +74,7 @@ fn collect_paths(project: &Project, paths: Vec<String>, words: &[String], incomp
 
 fn collect_excerpts(
     paths: Vec<String>, mut incomplete: bool,
-    excerpt_for: impl Fn(&str) -> Result<crate::project::ContextExcerpt>,
+    mut excerpt_for: impl FnMut(&str) -> Result<ContextExcerpt>,
 ) -> Result<Context> {
     incomplete |= paths.len() > FILE_LIMIT;
     let mut files = Vec::new();
@@ -108,16 +108,19 @@ pub enum LabRetrieval {
 }
 
 pub fn retrieve_lab(project: &Project, task: &str, arm: LabRetrieval) -> Result<Context> {
-    retrieve_lab_with_excerpt(project, task, arm, None)
+    retrieve_lab_with_excerpt(project, task, arm, None, None)
 }
 
 /// Compare excerpt alignment with the frozen normalized file ranking.
 pub fn retrieve_lab_aligned(project: &Project, task: &str, prefer_code: bool) -> Result<Context> {
-    retrieve_lab_with_excerpt(project, task, LabRetrieval::Normalized, Some(prefer_code))
+    retrieve_lab_with_excerpt(project, task, LabRetrieval::Normalized, Some(prefer_code), None)
 }
+
+type ExcerptObserver<'a> = dyn FnMut(&ContextExcerpt, Option<&str>) + 'a;
 
 fn retrieve_lab_with_excerpt(
     project: &Project, task: &str, arm: LabRetrieval, alignment: Option<bool>,
+    mut observe: Option<&mut ExcerptObserver<'_>>,
 ) -> Result<Context> {
     match arm {
         LabRetrieval::Baseline => return retrieve_selective(project, task),
@@ -162,18 +165,23 @@ fn retrieve_lab_with_excerpt(
     let terms: BTreeMap<_, _> = words.iter().enumerate()
         .map(|(i, term)| (term.as_str(), 1u32 << i)).collect();
     collect_excerpts(paths, incomplete, |path| {
-        project.excerpt_with(path, FILE_BYTES, |line| {
+        let score = |line: &str| {
             let mut found = 0;
             visit_identifier_terms(line, |term, _| found |= terms.get(term).copied().unwrap_or(0));
             let matches = found.count_ones() as usize;
             if prefer_code && !is_line_comment(line) { matches * 4 } else { matches }
-        }, |line| {
+        };
+        let anchor = |line: &str| {
             let mut first = None;
             visit_identifier_terms(line, |term, offset| {
                 if first.is_none() && terms.contains_key(term) { first = Some(offset); }
             });
             first.unwrap_or(0)
-        })
+        };
+        match observe.as_deref_mut() {
+            Some(observer) => project.excerpt_with_source(path, FILE_BYTES, score, anchor, observer),
+            None => project.excerpt_with(path, FILE_BYTES, score, anchor),
+        }
     })
 }
 

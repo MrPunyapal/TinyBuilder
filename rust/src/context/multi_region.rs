@@ -1,6 +1,6 @@
 //! Lab-only read evidence. Split regions are never exposed as an edit snapshot.
-use super::{normalized_words, retrieve_lab_aligned, visit_identifier_terms, Context, FILE_BYTES};
-use crate::project::Project;
+use super::{normalized_words, retrieve_lab_aligned, retrieve_lab_with_excerpt, visit_identifier_terms, Context, LabRetrieval, FILE_BYTES};
+use crate::project::{ContextExcerpt, Project};
 use anyhow::Result;
 use std::collections::BTreeMap;
 
@@ -28,23 +28,50 @@ struct Window {
 pub fn retrieve_lab_regions(
     project: &Project, task: &str, limit: usize,
 ) -> Result<(Context, Vec<Option<Vec<LabRegion>>>)> {
-    retrieve_regions(project, task, limit, None)
+    retrieve_regions(project, task, limit, None, false)
 }
 
 /// Lab-only opt-in for explicit requests for two PHP declarations.
 pub fn retrieve_lab_declarations(
     project: &Project, task: &str, limit: usize,
 ) -> Result<(Context, Vec<Option<Vec<LabRegion>>>)> {
-    retrieve_regions(project, task, limit, declarations::requested_symbol(task))
+    retrieve_regions(project, task, limit, declarations::requested_symbol(task), false)
+}
+
+/// Compare reuse of the validated excerpt source with the frozen reread path.
+pub fn retrieve_lab_regions_reusing_source(
+    project: &Project, task: &str, limit: usize, declaration_pairs: bool,
+) -> Result<(Context, Vec<Option<Vec<LabRegion>>>)> {
+    let symbol = declaration_pairs.then(|| declarations::requested_symbol(task)).flatten();
+    retrieve_regions(project, task, limit, symbol, true)
 }
 
 fn retrieve_regions(
-    project: &Project, task: &str, limit: usize, symbol: Option<&str>,
+    project: &Project, task: &str, limit: usize, symbol: Option<&str>, reuse_source: bool,
 ) -> Result<(Context, Vec<Option<Vec<LabRegion>>>)> {
     anyhow::ensure!((1..=3).contains(&limit), "Invalid lab region limit");
-    let baseline = retrieve_lab_aligned(project, task, false)?;
+    anyhow::ensure!(!task.trim().is_empty() && task.len() <= 8192, "Invalid task");
+    let baseline = if reuse_source { None } else { Some(retrieve_lab_aligned(project, task, false)?) };
     let words = normalized_words(task);
     let masks: BTreeMap<_, _> = words.iter().enumerate().map(|(i,w)| (w.as_str(), 1u32 << i)).collect();
+    let split = |source: &str, path: &str, text: &str, range| {
+        let pair = symbol.filter(|_| limit >= 2 && path.ends_with(".php"))
+            .and_then(|symbol| declarations::php_pair(source, symbol));
+        select_regions(source, text, range, &masks, limit, pair)
+    };
+
+    let Some(baseline) = baseline else {
+        let mut replacements = Vec::new();
+        let mut observe = |excerpt: &ContextExcerpt, source: Option<&str>| {
+            replacements.push(source.and_then(|source| split(
+                source, &excerpt.read.path, &excerpt.read.text, (excerpt.first_line, excerpt.last_line),
+            )));
+        };
+        let context = retrieve_lab_with_excerpt(
+            project, task, LabRetrieval::Normalized, Some(false), Some(&mut observe),
+        )?;
+        return Ok((context, replacements));
+    };
     let mut replacements = Vec::with_capacity(baseline.files.len());
     for (file, &(first, last)) in baseline.files.iter().zip(&baseline.ranges) {
         // A one-region diagnostic uses the same candidate pipeline and
@@ -54,11 +81,7 @@ fn retrieve_regions(
             // contiguous snapshot instead of reporting new partial ranges.
             project.excerpt_source(&file.path).ok()
                 .filter(|(_, _, scan_truncated)| !scan_truncated)
-                .and_then(|(_, source, _)| {
-                    let pair = symbol.filter(|_| limit >= 2 && file.path.ends_with(".php"))
-                        .and_then(|symbol| declarations::php_pair(&source, symbol));
-                    select_regions(&source, &file.text, (first, last), &masks, limit, pair)
-                })
+                .and_then(|(_, source, _)| split(&source, &file.path, &file.text, (first, last)))
         } else { None };
         replacements.push(regions);
     }
@@ -182,5 +205,33 @@ mod tests {
         let body = format!("interlock\n{}interlock\n", "// gap\n".repeat(2600));
         let words = BTreeMap::from([("interlock", 1)]);
         assert!(select_regions(&body, "interlock\n", (1, 1), &words, 3, None).is_none());
+    }
+
+    #[test]
+    fn reused_snapshot_keeps_short_and_scan_capped_files_out_of_region_selection() {
+        let dir = tempfile::tempdir().unwrap();
+        let pair = format!(
+            "<?php\nclass A {{\npublic function openValve() {{\n}}\n}}\n{}class B {{\npublic function openValve() {{\n}}\n}}\n",
+            "// archived status and routing record\n".repeat(500),
+        );
+        std::fs::write(dir.path().join("pair.php"), &pair).unwrap();
+        std::fs::write(
+            dir.path().join("capped.php"),
+            format!("{pair}{}", "// padding\n".repeat(24_000)),
+        ).unwrap();
+        std::fs::write(dir.path().join("short.php"), "<?php\n// openValve\n").unwrap();
+        let project = Project::new(dir.path()).unwrap();
+        let task = "Find both definitions of openValve.";
+        let (context, replacements) = retrieve_lab_regions_reusing_source(&project, task, 3, true).unwrap();
+        assert_eq!(context.files.len(), 3);
+        assert_eq!(context.files.len(), replacements.len());
+        for (file, regions) in context.files.iter().zip(replacements) {
+            match file.path.as_str() {
+                "pair.php" => assert_eq!(regions.unwrap().len(), 2),
+                "capped.php" => assert!(file.truncated && regions.is_none()),
+                "short.php" => assert!(!file.truncated && regions.is_none()),
+                _ => panic!("Unexpected fixture file"),
+            }
+        }
     }
 }

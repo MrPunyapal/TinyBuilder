@@ -24,7 +24,12 @@ tasks remained incomplete. All three sweeps exceeded the 20% latency gate
 against the original selector. Keep the prototype opt-in in the lab.
 The [failure diagnosis](research/2026-11-28-multi-region-diagnosis.md)
 separates repeated-symbol and mixed-intent window selection from the
-compact-identifier ranking miss.
+compact-identifier ranking miss. The
+[PHP declaration-pair experiment](research/2026-11-28-declaration-retrieval-results.md)
+recovered all three development pairs and preserved nine controls. Using
+the checked source snapshot reduced median latency in three paired
+sweeps, but two still exceeded the original 20% gate. Keep both
+experimental options in the retrieval lab.
 Review the
 [memory and runtime reuse plan](research/2026-11-28-inference-memory-review-plan.md)
 before live inference. Semantic qualification still requires a separately

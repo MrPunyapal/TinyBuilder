@@ -83,3 +83,8 @@ When profiling a frozen retriever, compare the instrumented evidence
 against the original before interpreting timers. Separate path/read
 costs from excerpt computation. Keep profiling results separate from
 the frozen latency gate.
+
+For explicit repeated-symbol queries, distinguish declared symbols from
+comments, literals and calls. Score unsupported and single-instance
+controls against the frozen comparator. For source reuse, require
+the same exact evidence and exercise truncated scans separately.

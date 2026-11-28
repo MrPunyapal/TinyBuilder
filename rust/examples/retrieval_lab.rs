@@ -3,7 +3,7 @@ use anyhow::{ensure, Result};
 use clap::Parser;
 use serde_json::json;
 use std::{path::PathBuf, time::Instant};
-use tinybuilder::{context::{region_overhead, retrieve_lab, retrieve_lab_aligned, retrieve_lab_declarations, retrieve_lab_regions, LabRetrieval}, project::Project};
+use tinybuilder::{context::{region_overhead, retrieve_lab, retrieve_lab_aligned, retrieve_lab_declarations, retrieve_lab_regions, retrieve_lab_regions_reusing_source, LabRetrieval}, project::Project};
 
 #[derive(Parser)]
 struct Args {
@@ -22,6 +22,9 @@ struct Args {
     /// Experiment with explicitly requested pairs of PHP declarations.
     #[arg(long, requires = "region_limit")]
     declaration_pairs: bool,
+    /// Compare reusing the source already used for the aligned excerpt.
+    #[arg(long, requires = "region_limit")]
+    reuse_source: bool,
     /// Include source bytes for scoring disposable public fixtures.
     #[arg(long)]
     include_evidence: bool,
@@ -39,8 +42,14 @@ fn main() -> Result<()> {
     for _ in 0..3 {
         let start = Instant::now();
         let result = if let Some(limit) = args.region_limit {
-            let retrieve = if args.declaration_pairs { retrieve_lab_declarations } else { retrieve_lab_regions };
-            retrieve(&project, &args.task, limit).map(|(context, regions)| (context, Some(regions)))
+            let split = if args.reuse_source {
+                retrieve_lab_regions_reusing_source(&project, &args.task, limit, args.declaration_pairs)
+            } else if args.declaration_pairs {
+                retrieve_lab_declarations(&project, &args.task, limit)
+            } else {
+                retrieve_lab_regions(&project, &args.task, limit)
+            };
+            split.map(|(context, regions)| (context, Some(regions)))
         } else if args.align_excerpts {
             retrieve_lab_aligned(&project, &args.task, args.prefer_code_anchors).map(|context| (context, None))
         } else {

@@ -210,14 +210,28 @@ impl Project {
         &self, relative: &str, budget: usize,
         score_line: impl Fn(&str) -> usize, anchor_byte: impl Fn(&str) -> usize,
     ) -> Result<ContextExcerpt> {
+        self.excerpt_with_source(relative, budget, score_line, anchor_byte, |_, _| {})
+    }
+
+    /// Use the same checked source snapshot for lab read-only evidence.
+    /// Complete excerpts and capped scans need no additional source view.
+    pub(crate) fn excerpt_with_source(
+        &self, relative: &str, budget: usize,
+        score_line: impl Fn(&str) -> usize, anchor_byte: impl Fn(&str) -> usize,
+        observe: impl FnOnce(&ContextExcerpt, Option<&str>),
+    ) -> Result<ContextExcerpt> {
         ensure!((256..=12*1024).contains(&budget), "Invalid excerpt budget");
         let (canonical, content, scan_truncated) = self.excerpt_source(relative)?;
         if !scan_truncated && content.len()<=budget {
             let last_line=content.lines().count();
-            return Ok(ContextExcerpt{read:ReadResult{path:canonical,text:content,truncated:false},
-                first_line:1,last_line});
+            let excerpt = ContextExcerpt{read:ReadResult{path:canonical,text:content,truncated:false},
+                first_line:1,last_line};
+            observe(&excerpt, None);
+            return Ok(excerpt);
         }
-        Self::excerpt_lines(canonical, &content, budget, score_line, anchor_byte)
+        let excerpt = Self::excerpt_lines(canonical, &content, budget, score_line, anchor_byte)?;
+        observe(&excerpt, (!scan_truncated).then_some(content.as_str()));
+        Ok(excerpt)
     }
 
     pub(crate) fn excerpt_source(&self, relative: &str) -> Result<(String, String, bool)> {
