@@ -3,7 +3,7 @@ use anyhow::{ensure, Result};
 use clap::Parser;
 use serde_json::json;
 use std::{path::PathBuf, time::Instant};
-use tinybuilder::{context::{region_overhead, retrieve_lab, retrieve_lab_aligned, retrieve_lab_declarations, retrieve_lab_regions, retrieve_lab_regions_reusing_source, retrieve_lab_regions_sharing_masks, retrieve_lab_php_windows, retrieve_lab_php_namespace, LabRetrieval, PhpWindows}, project::Project};
+use tinybuilder::{context::{region_overhead, retrieve_lab, retrieve_lab_aligned, retrieve_lab_declarations, retrieve_lab_regions, retrieve_lab_regions_reusing_source, retrieve_lab_regions_sharing_masks, retrieve_lab_php_windows, retrieve_lab_php_namespace, retrieve_lab_php_namespace_ranked, LabRetrieval, PhpWindows}, project::Project};
 
 #[derive(Parser)]
 struct Args {
@@ -34,6 +34,9 @@ struct Args {
     /// Compare namespace-qualified lookup within checked PHP files.
     #[arg(long, requires = "scoped_php")]
     namespace_php: bool,
+    /// Rank verified literal PHP owners ahead of lexical distractors.
+    #[arg(long, requires = "namespace_php")]
+    rank_php_owner: bool,
     /// Include a matching method's closing brace when a split window clips it.
     #[arg(long, requires = "reuse_source", conflicts_with = "share_line_masks")]
     complete_php_edge: bool,
@@ -55,7 +58,12 @@ fn main() -> Result<()> {
         let start = Instant::now();
         let mut resolution = None;
         let result = if args.namespace_php {
-            retrieve_lab_php_namespace(&project, &args.task, args.region_limit.unwrap(),
+            let retrieve = if args.rank_php_owner {
+                retrieve_lab_php_namespace_ranked
+            } else {
+                retrieve_lab_php_namespace
+            };
+            retrieve(&project, &args.task, args.region_limit.unwrap(),
                 args.declaration_pairs, args.complete_php_edge).map(|lookup| {
                 resolution = lookup.candidates.map(|items| {
                     let status = match items.len() {

@@ -3,7 +3,7 @@ use super::{
     structural::{namespace_subject, namespaced_method},
     Context, LabRegion, LabRetrieval, PhpWindows, FILE_BYTES,
 };
-use crate::project::{ContextExcerpt, Project};
+use crate::project::{ContextExcerpt, Project, RankBonus};
 use anyhow::{ensure, Result};
 
 #[derive(Debug)]
@@ -28,6 +28,35 @@ pub fn retrieve_lab_php_namespace(
     limit: usize,
     declaration_pairs: bool,
     complete_edge: bool,
+) -> Result<NamespaceLookup> {
+    retrieve_namespace(
+        project,
+        task,
+        limit,
+        declaration_pairs,
+        complete_edge,
+        false,
+    )
+}
+
+/// Apply the lab ranking bonus only to literal namespace-qualified requests.
+pub fn retrieve_lab_php_namespace_ranked(
+    project: &Project,
+    task: &str,
+    limit: usize,
+    declaration_pairs: bool,
+    complete_edge: bool,
+) -> Result<NamespaceLookup> {
+    retrieve_namespace(project, task, limit, declaration_pairs, complete_edge, true)
+}
+
+fn retrieve_namespace(
+    project: &Project,
+    task: &str,
+    limit: usize,
+    declaration_pairs: bool,
+    complete_edge: bool,
+    boost_exact_owner: bool,
 ) -> Result<NamespaceLookup> {
     ensure!((1..=3).contains(&limit), "Invalid lab region limit");
     let Some(subject) = namespace_subject(task) else {
@@ -76,12 +105,30 @@ pub fn retrieve_lab_php_namespace(
         locations.push(candidate);
     };
 
+    // The maximum lexical score is 582. A verified direct owner ranks above it.
+    let exact_bonus = |path: &str, source: &str| {
+        if path.ends_with(".php")
+            && source.contains(subject.owner)
+            && source.contains(subject.method)
+            && subject
+                .namespace
+                .is_some_and(|namespace| source.contains(namespace))
+            && namespaced_method(source, &subject).is_some()
+        {
+            1000
+        } else {
+            0
+        }
+    };
+    let rank_bonus: Option<&RankBonus<'_>> =
+        (boost_exact_owner && subject.namespace.is_some()).then_some(&exact_bonus);
     let context = retrieve_lab_with_excerpt(
         project,
         task,
         LabRetrieval::Normalized,
         Some(false),
         Some((&mut observe, false)),
+        rank_bonus,
     )?;
     let mut candidates = Vec::new();
     let mut ranges = Vec::new();
@@ -227,5 +274,39 @@ mod tests {
         assert_eq!(lookup.context.files.len(), 1);
         assert_eq!(lookup.context.files[0].path, "short.php");
         assert!(lookup.context.incomplete);
+    }
+
+    #[test]
+    fn qualified_rank_bonus_beats_comment_decoys_without_boosting_unqualified_search() {
+        let home = tempfile::tempdir().unwrap();
+        std::fs::write(
+            home.path().join("Binding.php"),
+            "<?php\nnamespace App\\Tasks;\nclass Worker {\npublic function dispatch() {\nreturn 7;\n}\n}\n",
+        ).unwrap();
+        for suffix in ["Alpha", "Beta", "Gamma", "Delta", "Epsilon"] {
+            std::fs::write(
+                home.path().join(format!("WorkerDispatch{suffix}.php")),
+                "<?php\n/* definition\nnamespace App\\Tasks;\nclass Worker {\npublic function dispatch() {\nreturn 999;\n}\n}\n*/\n",
+            ).unwrap();
+        }
+        let project = Project::new(home.path()).unwrap();
+        let qualified = "Find the definition of App\\Tasks\\Worker::dispatch.";
+        let original = retrieve_lab_php_namespace(&project, qualified, 3, true, true).unwrap();
+        assert!(original.candidates.unwrap().is_empty());
+        let ranked = retrieve_lab_php_namespace_ranked(&project, qualified, 3, true, true).unwrap();
+        let candidates = ranked.candidates.unwrap();
+        assert_eq!(candidates.len(), 1);
+        assert_eq!(candidates[0].path, "Binding.php");
+        assert!(candidates[0].evidence_included);
+        assert_eq!(ranked.context.files.len(), 1);
+        let unqualified = retrieve_lab_php_namespace_ranked(
+            &project,
+            "Find the definition of Worker::dispatch.",
+            3,
+            true,
+            true,
+        )
+        .unwrap();
+        assert!(unqualified.candidates.unwrap().is_empty());
     }
 }

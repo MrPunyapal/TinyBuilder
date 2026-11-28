@@ -1,11 +1,11 @@
 //! Bounded lexical context retrieval. No persistent index or model calls.
-use crate::project::{ContextExcerpt, Project, ReadResult};
+use crate::project::{ContextExcerpt, Project, RankBonus, ReadResult};
 use anyhow::{ensure, Result};
 use std::{borrow::Cow, collections::{BTreeMap, BTreeSet}};
 use std::path::Path;
 
 mod multi_region;
-pub use multi_region::{region_overhead, retrieve_lab_declarations, retrieve_lab_regions, retrieve_lab_regions_reusing_source, retrieve_lab_regions_sharing_masks, retrieve_lab_php_windows, retrieve_lab_php_namespace, NamespaceLookup, PhpOwnerCandidate, LabRegion, PhpWindows};
+pub use multi_region::{region_overhead, retrieve_lab_declarations, retrieve_lab_regions, retrieve_lab_regions_reusing_source, retrieve_lab_regions_sharing_masks, retrieve_lab_php_windows, retrieve_lab_php_namespace, retrieve_lab_php_namespace_ranked, NamespaceLookup, PhpOwnerCandidate, LabRegion, PhpWindows};
 
 const FILE_LIMIT: usize = 4;
 const FILE_BYTES: usize = 12 * 1024;
@@ -108,12 +108,12 @@ pub enum LabRetrieval {
 }
 
 pub fn retrieve_lab(project: &Project, task: &str, arm: LabRetrieval) -> Result<Context> {
-    retrieve_lab_with_excerpt(project, task, arm, None, None)
+    retrieve_lab_with_excerpt(project, task, arm, None, None, None)
 }
 
 /// Compare excerpt alignment with the frozen normalized file ranking.
 pub fn retrieve_lab_aligned(project: &Project, task: &str, prefer_code: bool) -> Result<Context> {
-    retrieve_lab_with_excerpt(project, task, LabRetrieval::Normalized, Some(prefer_code), None)
+    retrieve_lab_with_excerpt(project, task, LabRetrieval::Normalized, Some(prefer_code), None, None)
 }
 
 type ExcerptObserver<'a> = dyn FnMut(&ContextExcerpt, Option<&str>, Option<&[u32]>) + 'a;
@@ -127,6 +127,7 @@ fn term_mask(line: &str, terms: &BTreeMap<&str, u32>) -> u32 {
 fn retrieve_lab_with_excerpt(
     project: &Project, task: &str, arm: LabRetrieval, alignment: Option<bool>,
     mut observe: Option<(&mut ExcerptObserver<'_>, bool)>,
+    rank_bonus: Option<&RankBonus<'_>>,
 ) -> Result<Context> {
     match arm {
         LabRetrieval::Baseline => return retrieve_selective(project, task),
@@ -157,7 +158,7 @@ fn retrieve_lab_with_excerpt(
         } else {
             words.iter().filter(|word| text.contains(word.as_str())).count()
         }
-    })?;
+    }, rank_bonus)?;
     let mut paths = ranked_paths(project, task, ranked, 5);
     if matches!(arm, LabRetrieval::Dependencies | LabRetrieval::Fallback) && !paths.is_empty() {
         paths = expand_dependencies(project, paths, &words)?;

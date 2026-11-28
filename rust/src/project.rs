@@ -11,6 +11,8 @@ use std::{
 };
 use tempfile::NamedTempFile;
 
+pub(crate) type RankBonus<'a> = dyn Fn(&str, &str) -> u32 + Sync + 'a;
+
 const READ_MAX: usize = 32 * 1024;
 const PATCH_MAX: usize = 256 * 1024;
 const SEARCH_MAX: usize = 256 * 1024;
@@ -333,13 +335,14 @@ impl Project {
             let lower = path.to_ascii_lowercase();
             terms.iter().filter(|term| lower.contains(&term.to_ascii_lowercase())).count()
         },
-            |text, terms| terms.iter().filter(|term| text.contains(term.as_str())).count())
+            |text, terms| terms.iter().filter(|term| text.contains(term.as_str())).count(), None)
     }
 
     pub(crate) fn rank_with(
         &self, terms: &[String], task: &str, term_limit: usize,
         path_hits: impl Fn(&str, &[String]) -> usize + Sync,
         content_hits: impl Fn(&str, &[String]) -> usize + Sync,
+        bonus: Option<&RankBonus<'_>>,
     ) -> Result<(Vec<(String,u32)>, bool)> {
         ensure!(term_limit <= 32 && terms.len()<=term_limit && terms.iter().all(|t|!t.is_empty() && t.len()<=80), "Invalid ranking terms");
         let (files, limited) = self.candidates(".")?;
@@ -357,7 +360,8 @@ impl Project {
                 let (bytes,truncated)=read_bounded(&path,SEARCH_MAX)?;
                 let text=utf8(&bytes,truncated)?;
                 let hits=content_hits(&text, terms);
-                Ok((hits as u32*5,truncated))
+                let extra = if truncated { 0 } else { bonus.map_or(0, |score| score(rel, &text)) };
+                Ok((hits as u32 * 5 + extra, truncated))
             })();
             let (hits,partial)=scan.unwrap_or((0,true));
             (rel.clone(),score+hits,partial)
@@ -555,4 +559,26 @@ mod tests {
         std::os::unix::fs::symlink(outside.path(), root.path().join("link")).unwrap();
         assert!(Project::new(root.path()).unwrap().read("link/a.txt").is_err());
     }
+
+    #[test]
+    fn ranking_bonus_observes_only_checked_complete_sources() {
+        let home = tempfile::tempdir().unwrap();
+        std::fs::write(home.path().join("complete.php"), "term complete").unwrap();
+        std::fs::write(home.path().join("partial.php"), "term ".repeat(80_000)).unwrap();
+        std::fs::write(home.path().join(".env"), "term secret").unwrap();
+        let project = Project::new(home.path()).unwrap();
+        let bonus = |path: &str, source: &str| {
+            assert_eq!(path, "complete.php");
+            assert_eq!(source, "term complete");
+            100
+        };
+        let (ranked, incomplete) = project.rank_with(
+            &["term".to_owned()], "Find term", 4, |_, _| 0,
+            |source, _| usize::from(source.contains("term")), Some(&bonus),
+        ).unwrap();
+        assert!(incomplete);
+        assert_eq!(ranked.into_iter().collect::<std::collections::BTreeMap<_, _>>(),
+                   std::collections::BTreeMap::from([("complete.php".to_owned(), 105), ("partial.php".to_owned(), 5)]));
+    }
+
 }
