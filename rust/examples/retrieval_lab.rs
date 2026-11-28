@@ -3,7 +3,7 @@ use anyhow::{ensure, Result};
 use clap::Parser;
 use serde_json::json;
 use std::{path::PathBuf, time::Instant};
-use tinybuilder::{context::{region_overhead, retrieve_lab, retrieve_lab_aligned, retrieve_lab_declarations, retrieve_lab_regions, retrieve_lab_regions_reusing_source, retrieve_lab_regions_sharing_masks, retrieve_lab_php_windows, LabRetrieval, PhpWindows}, project::Project};
+use tinybuilder::{context::{region_overhead, retrieve_lab, retrieve_lab_aligned, retrieve_lab_declarations, retrieve_lab_regions, retrieve_lab_regions_reusing_source, retrieve_lab_regions_sharing_masks, retrieve_lab_php_windows, retrieve_lab_php_namespace, LabRetrieval, PhpWindows}, project::Project};
 
 #[derive(Parser)]
 struct Args {
@@ -31,6 +31,9 @@ struct Args {
     /// Resolve explicitly qualified PHP names in a checked long file.
     #[arg(long, requires = "reuse_source", conflicts_with = "share_line_masks")]
     scoped_php: bool,
+    /// Compare namespace-qualified lookup within checked PHP files.
+    #[arg(long, requires = "scoped_php")]
+    namespace_php: bool,
     /// Include a matching method's closing brace when a split window clips it.
     #[arg(long, requires = "reuse_source", conflicts_with = "share_line_masks")]
     complete_php_edge: bool,
@@ -50,7 +53,23 @@ fn main() -> Result<()> {
     let mut rows = Vec::new();
     for _ in 0..3 {
         let start = Instant::now();
-        let result = if let Some(limit) = args.region_limit {
+        let mut resolution = None;
+        let result = if args.namespace_php {
+            retrieve_lab_php_namespace(&project, &args.task, args.region_limit.unwrap(),
+                args.declaration_pairs, args.complete_php_edge).map(|lookup| {
+                resolution = lookup.candidates.map(|items| {
+                    let status = match items.len() {
+                        0 => "unresolved",
+                        1 => "single_in_context",
+                        _ => "ambiguous",
+                    };
+                    json!({"status": status, "scope": "ranked_checked_files", "candidates": items.into_iter().map(|item|
+                        json!({"path": item.path, "owner": item.owner, "method": item.method, "evidence_included": item.evidence_included})
+                    ).collect::<Vec<_>>()})
+                });
+                (lookup.context, Some(lookup.regions))
+            })
+        } else if let Some(limit) = args.region_limit {
             let split = if args.scoped_php || args.complete_php_edge {
                 retrieve_lab_php_windows(
                     &project, &args.task, limit, args.declaration_pairs,
@@ -96,6 +115,9 @@ fn main() -> Result<()> {
             }),
             Err(_) => json!({"status": "no_context", "elapsed_us": elapsed_us, "files": []}),
         };
+        if let Some(resolution) = resolution {
+            observation["php_resolution"] = resolution;
+        }
         observation["peak_rss_bytes"] = json!(peak_rss_bytes());
         rows.push(observation);
     }

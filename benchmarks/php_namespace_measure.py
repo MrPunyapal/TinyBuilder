@@ -63,10 +63,12 @@ def main():
                     passed = not resolution and arms["namespace"]["sha256"] == arms["scoped"]["sha256"]
                 else:
                     passed = (resolution.get("status") == case.resolution and
+                              resolution.get("scope") == "ranked_checked_files" and
                               sorted(candidates) == sorted(case.candidates) and
                               all(arms["namespace"]["delivered"]))
                     if candidates:
                         passed &= candidate_files == tuple(path for path, _ in candidates)
+                        passed &= all(x.get("evidence_included") is True for x in resolution["candidates"])
                         passed &= all(x["method"] == case.prompt.rstrip(".?").split("::")[-1]
                                       for x in resolution["candidates"])
                 rows.append({"case": case.name, "family": case.family, "passed": passed,

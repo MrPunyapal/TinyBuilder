@@ -1,7 +1,6 @@
 use super::declarations::{method_name, scan_line, Mode};
 
-/// A narrow single-subject query, expressed using two literal PHP identifiers.
-pub(super) fn qualified_subject(task: &str) -> Option<(&str, &str)> {
+fn qualified_literal(task: &str) -> Option<&str> {
     let parts: Vec<_> = task.split_ascii_whitespace().collect();
     let (verb, noun, of, symbol) = match parts.as_slice() {
         [verb, "the", noun, of, symbol] | [verb, noun, of, symbol] => (*verb, *noun, *of, *symbol),
@@ -16,16 +15,43 @@ pub(super) fn qualified_subject(task: &str) -> Option<(&str, &str)> {
         return None;
     }
     let symbol = symbol.trim_end_matches(['.', '?']).trim_matches('`');
-    let (owner, method) = symbol.split_once("::")?;
-    let valid = |name: &str| {
-        let mut bytes = name.bytes();
-        name.len() <= 80
-            && bytes
-                .next()
-                .is_some_and(|b| b.is_ascii_alphabetic() || b == b'_')
-            && bytes.all(|b| b.is_ascii_alphanumeric() || b == b'_')
+    Some(symbol)
+}
+
+fn identifier(name: &str) -> bool {
+    let mut bytes = name.bytes();
+    name.len() <= 80
+        && bytes
+            .next()
+            .is_some_and(|b| b.is_ascii_alphabetic() || b == b'_')
+        && bytes.all(|b| b.is_ascii_alphanumeric() || b == b'_')
+}
+
+/// A narrow single-subject query, expressed using two literal PHP identifiers.
+pub(super) fn qualified_subject(task: &str) -> Option<(&str, &str)> {
+    let (owner, method) = qualified_literal(task)?.split_once("::")?;
+    (identifier(owner) && identifier(method)).then_some((owner, method))
+}
+
+pub(super) struct NamespaceSubject<'a> {
+    pub namespace: Option<&'a str>,
+    pub owner: &'a str,
+    pub method: &'a str,
+}
+
+pub(super) fn namespace_subject(task: &str) -> Option<NamespaceSubject<'_>> {
+    let (name, method) = qualified_literal(task)?.split_once("::")?;
+    let path = name.strip_prefix('\\').unwrap_or(name);
+    let (namespace, owner) = match path.rsplit_once('\\') {
+        Some((prefix, owner)) if prefix.split('\\').all(identifier) => (Some(prefix), owner),
+        Some(_) => return None,
+        None => (name.starts_with('\\').then_some(""), path),
     };
-    (valid(owner) && valid(method)).then_some((owner, method))
+    (identifier(owner) && identifier(method)).then_some(NamespaceSubject {
+        namespace,
+        owner,
+        method,
+    })
 }
 
 fn php_source(source: &str) -> bool {
@@ -51,6 +77,26 @@ fn class_name(line: &str) -> Option<&str> {
 /// One zero-based, half-open method span under the unique root-level class.
 /// Scope detection is deliberately limited to named PHP class bodies.
 pub(super) fn scoped_method(source: &str, owner: &str, method: &str) -> Option<(usize, usize)> {
+    locate_method(source, owner, method, false).map(|(_, span)| span)
+}
+
+pub(super) fn namespaced_method<'a>(
+    source: &'a str,
+    subject: &NamespaceSubject<'_>,
+) -> Option<(&'a str, (usize, usize))> {
+    let (namespace, span) = locate_method(source, subject.owner, subject.method, true)?;
+    subject
+        .namespace
+        .is_none_or(|wanted| wanted == namespace)
+        .then_some((namespace, span))
+}
+
+fn locate_method<'a>(
+    source: &'a str,
+    owner: &str,
+    method: &str,
+    namespace_aware: bool,
+) -> Option<(&'a str, (usize, usize))> {
     if !php_source(source) {
         return None;
     }
@@ -62,7 +108,17 @@ pub(super) fn scoped_method(source: &str, owner: &str, method: &str) -> Option<(
     let mut opening = None;
     let mut entered = false;
     let mut found = None;
+    let mut namespace = None;
     while let Some((index, line)) = lines.next() {
+        if namespace_aware && depth == 0 && mode == Mode::Code {
+            let trimmed = line.trim();
+            if let Some(("namespace", rest)) = trimmed.split_once(char::is_whitespace) {
+                let name = rest.trim().strip_suffix(';')?.trim();
+                if !name.split('\\').all(identifier) || namespace.replace(name).is_some() {
+                    return None;
+                }
+            }
+        }
         let class = depth == 0 && mode == Mode::Code && class_name(line) == Some(owner);
         let header = owns && depth == 1 && mode == Mode::Code && method_name(line) == Some(method);
         let before = depth;
@@ -116,6 +172,7 @@ pub(super) fn scoped_method(source: &str, owner: &str, method: &str) -> Option<(
     (mode == Mode::Code && depth == 0 && opening.is_none())
         .then_some(found)
         .flatten()
+        .map(|span| (namespace.unwrap_or(""), span))
 }
 
 /// Extend by one standalone brace only for a simple matched method tail.

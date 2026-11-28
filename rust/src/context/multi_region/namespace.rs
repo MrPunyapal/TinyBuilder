@@ -1,0 +1,231 @@
+use super::{
+    region_overhead, retrieve_lab_php_windows, retrieve_lab_with_excerpt,
+    structural::{namespace_subject, namespaced_method},
+    Context, LabRegion, LabRetrieval, PhpWindows, FILE_BYTES,
+};
+use crate::project::{ContextExcerpt, Project};
+use anyhow::{ensure, Result};
+
+#[derive(Debug)]
+pub struct PhpOwnerCandidate {
+    pub path: String,
+    pub owner: String,
+    pub method: String,
+    pub evidence_included: bool,
+}
+
+pub struct NamespaceLookup {
+    pub context: Context,
+    pub regions: Vec<Option<Vec<LabRegion>>>,
+    /// None means the request was outside the experimental grammar.
+    pub candidates: Option<Vec<PhpOwnerCandidate>>,
+}
+
+/// Resolve named methods among the existing checked PHP snapshots.
+pub fn retrieve_lab_php_namespace(
+    project: &Project,
+    task: &str,
+    limit: usize,
+    declaration_pairs: bool,
+    complete_edge: bool,
+) -> Result<NamespaceLookup> {
+    ensure!((1..=3).contains(&limit), "Invalid lab region limit");
+    let Some(subject) = namespace_subject(task) else {
+        let (context, regions) = retrieve_lab_php_windows(
+            project,
+            task,
+            limit,
+            declaration_pairs,
+            PhpWindows {
+                scope: true,
+                complete_edge,
+            },
+        )?;
+        return Ok(NamespaceLookup {
+            context,
+            regions,
+            candidates: None,
+        });
+    };
+
+    let mut locations = Vec::new();
+    let mut observe = |excerpt: &ContextExcerpt, source: Option<&str>, _: Option<&[u32]>| {
+        let candidate = (|| {
+            if !excerpt.read.path.ends_with(".php") {
+                return None;
+            }
+            let source = source
+                .or_else(|| (!excerpt.read.truncated).then_some(excerpt.read.text.as_str()))?;
+            let (namespace, (start, end)) = namespaced_method(source, &subject)?;
+            let region = method_region(source, start, end);
+            let owner = if namespace.is_empty() {
+                subject.owner.to_owned()
+            } else {
+                format!("{namespace}\\{}", subject.owner)
+            };
+            Some((
+                PhpOwnerCandidate {
+                    path: excerpt.read.path.clone(),
+                    owner,
+                    method: subject.method.to_owned(),
+                    evidence_included: region.is_some(),
+                },
+                region,
+            ))
+        })();
+        locations.push(candidate);
+    };
+
+    let context = retrieve_lab_with_excerpt(
+        project,
+        task,
+        LabRetrieval::Normalized,
+        Some(false),
+        Some((&mut observe, false)),
+    )?;
+    let mut candidates = Vec::new();
+    let mut ranges = Vec::new();
+    let mut regions = Vec::new();
+    for (range, location) in context.ranges.iter().zip(locations) {
+        if let Some((candidate, region)) = location {
+            candidates.push(candidate);
+            if let Some(region) = region {
+                ranges.push(*range);
+                regions.push(Some(vec![region]));
+            }
+        }
+    }
+    if candidates.is_empty() {
+        return Ok(NamespaceLookup {
+            regions: (0..context.files.len()).map(|_| None).collect(),
+            context,
+            candidates: Some(candidates),
+        });
+    }
+    let mut context = context;
+    // Path membership is bounded by the four already-checked excerpts.
+    context.files.retain(|file| {
+        candidates
+            .iter()
+            .any(|candidate| candidate.evidence_included && candidate.path == file.path)
+    });
+    context.ranges = ranges;
+    context.incomplete = true;
+    Ok(NamespaceLookup {
+        context,
+        regions,
+        candidates: Some(candidates),
+    })
+}
+
+fn method_region(source: &str, start: usize, end: usize) -> Option<LabRegion> {
+    if end - start > 16 {
+        return None;
+    }
+    let mut lines = source.split_inclusive('\n');
+    let start_byte = lines.by_ref().take(start).map(str::len).sum::<usize>();
+    let size = lines.take(end - start).map(str::len).sum::<usize>();
+    if size == 0 || size + region_overhead(start + 1, end, false) > FILE_BYTES {
+        return None;
+    }
+    Some(LabRegion {
+        first_line: start + 1,
+        last_line: end,
+        start_byte,
+        end_byte: start_byte + size,
+        text: source[start_byte..start_byte + size].to_owned(),
+    })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn owner_candidates_remain_bounded_to_checked_files() {
+        let home = tempfile::tempdir().unwrap();
+        for index in 0..5 {
+            let source = format!(
+                "<?php\nnamespace Group{index};\nclass Worker {{\n    public function dispatch() {{\n        return {index};\n    }}\n}}\n"
+            );
+            std::fs::write(home.path().join(format!("group{index}.php")), source).unwrap();
+        }
+        std::fs::write(home.path().join(".env"), "<?php\nclass Worker {}\n").unwrap();
+        let project = Project::new(home.path()).unwrap();
+        let lookup = retrieve_lab_php_namespace(
+            &project,
+            "Find the definition of Worker::dispatch.",
+            3,
+            true,
+            true,
+        )
+        .unwrap();
+        let candidates = lookup.candidates.unwrap();
+        assert_eq!(candidates.len(), 4);
+        assert_eq!(lookup.context.files.len(), 4);
+        assert_eq!(lookup.regions.len(), 4);
+        assert!(lookup.context.incomplete);
+        for (candidate, file) in candidates.iter().zip(lookup.context.files) {
+            assert_eq!(candidate.path, file.path);
+            assert_ne!(candidate.path, ".env");
+        }
+    }
+
+    #[test]
+    fn candidates_outside_context_do_not_turn_local_uniqueness_into_global_proof() {
+        let home = tempfile::tempdir().unwrap();
+        let source = "<?php\nnamespace App;\nclass Worker {\n    public function dispatch() {\n        return 1;\n    }\n}\n";
+        std::fs::write(home.path().join("Worker.php"), source).unwrap();
+        std::fs::write(home.path().join("Hidden.php"), source).unwrap();
+        for suffix in ["Alpha", "Beta", "Gamma"] {
+            let decoy = "<?php\n// App worker dispatch definition archived listing\n";
+            std::fs::write(
+                home.path().join(format!("WorkerDispatch{suffix}.php")),
+                decoy,
+            )
+            .unwrap();
+        }
+        let project = Project::new(home.path()).unwrap();
+        let lookup = retrieve_lab_php_namespace(
+            &project,
+            "Find the definition of App\\Worker::dispatch.",
+            3,
+            true,
+            true,
+        )
+        .unwrap();
+        let candidates = lookup.candidates.unwrap();
+        assert_eq!(candidates.len(), 1);
+        assert_eq!(candidates[0].path, "Worker.php");
+        assert!(lookup.context.incomplete);
+    }
+
+    #[test]
+    fn detected_candidate_remains_ambiguous_when_its_evidence_exceeds_limit() {
+        let home = tempfile::tempdir().unwrap();
+        for (filename, padding) in [("short.php", 0), ("long.php", 20)] {
+            let source = format!(
+                "<?php\nnamespace App;\nclass Worker {{\n    public function dispatch() {{\n{}        return 1;\n    }}\n}}\n",
+                "        // additional source line\n".repeat(padding),
+            );
+            std::fs::write(home.path().join(filename), source).unwrap();
+        }
+        let project = Project::new(home.path()).unwrap();
+        let lookup = retrieve_lab_php_namespace(
+            &project,
+            "Find the definition of App\\Worker::dispatch.",
+            3,
+            true,
+            true,
+        )
+        .unwrap();
+        let candidates = lookup.candidates.unwrap();
+        assert_eq!(candidates.len(), 2);
+        assert!(candidates
+            .iter()
+            .any(|item| item.path == "long.php" && !item.evidence_included));
+        assert_eq!(lookup.context.files.len(), 1);
+        assert_eq!(lookup.context.files[0].path, "short.php");
+        assert!(lookup.context.incomplete);
+    }
+}

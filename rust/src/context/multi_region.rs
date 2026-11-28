@@ -6,6 +6,8 @@ use std::{borrow::Cow, collections::BTreeMap};
 
 mod declarations;
 mod structural;
+mod namespace;
+pub use namespace::{retrieve_lab_php_namespace, NamespaceLookup, PhpOwnerCandidate};
 
 const MAX_CANDIDATES: usize = 64;
 const NEARBY_LINES: usize = 4;
