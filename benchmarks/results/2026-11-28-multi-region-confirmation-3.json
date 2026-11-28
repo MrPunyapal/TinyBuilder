@@ -1,0 +1,3543 @@
+{
+  "lab_sha256": "26d2c3f71cc1b40642d5328649b346fc9c2cfdb3b814274f694f3fe69a0add97",
+  "summary": {
+    "original": {
+      "complete_tasks": 11,
+      "tasks": 24,
+      "required_spans_delivered": 25,
+      "required_spans": 45,
+      "documentation_spans_delivered": 11,
+      "documentation_spans": 12,
+      "context_bytes": 257886,
+      "truncated_excerpts": 21,
+      "median_us": 2672.5,
+      "p95_us": 3276,
+      "peak_rss_bytes": 6946816,
+      "violations": 0
+    },
+    "aligned": {
+      "complete_tasks": 11,
+      "tasks": 24,
+      "required_spans_delivered": 26,
+      "required_spans": 45,
+      "documentation_spans_delivered": 12,
+      "documentation_spans": 12,
+      "context_bytes": 258021,
+      "truncated_excerpts": 21,
+      "median_us": 2977.5,
+      "p95_us": 3389,
+      "peak_rss_bytes": 6938624,
+      "violations": 0
+    },
+    "regions": {
+      "complete_tasks": 16,
+      "tasks": 24,
+      "required_spans_delivered": 37,
+      "required_spans": 45,
+      "documentation_spans_delivered": 12,
+      "documentation_spans": 12,
+      "context_bytes": 194478,
+      "truncated_excerpts": 21,
+      "median_us": 3480.5,
+      "p95_us": 4009,
+      "peak_rss_bytes": 7016448,
+      "violations": 0
+    }
+  },
+  "distant_complete_tasks": {
+    "original": 0,
+    "aligned": 0,
+    "regions": 5
+  },
+  "median_overhead_pct": 30.233863423760532,
+  "regressions": [],
+  "gate": {
+    "recall": false,
+    "distant_improved": true,
+    "controls_preserved": true,
+    "latency": false,
+    "scope_budgets_and_stability": true,
+    "complete_task_recall": false
+  },
+  "source_unchanged": true,
+  "cases": [
+    {
+      "case": "clinic-distinct",
+      "repository": "clinic",
+      "family": "distant",
+      "required": [
+        {
+          "path": "app/Services/IntakeWorkflow.php",
+          "first": 33,
+          "last": 35,
+          "documentation": false
+        },
+        {
+          "path": "app/Services/IntakeWorkflow.php",
+          "first": 478,
+          "last": 480,
+          "documentation": false
+        },
+        {
+          "path": "app/Services/IntakeWorkflow.php",
+          "first": 243,
+          "last": 243,
+          "documentation": true
+        },
+        {
+          "path": "src/clinic_config.php",
+          "first": 1,
+          "last": 1,
+          "documentation": false
+        }
+      ],
+      "arms": {
+        "original": {
+          "files": [
+            {
+              "path": "app/Services/IntakeWorkflow.php",
+              "complete": false,
+              "bytes": 12281,
+              "overhead": 0,
+              "regions": [
+                [
+                  168,
+                  317
+                ]
+              ]
+            },
+            {
+              "path": "src/clinic_config.php",
+              "complete": true,
+              "bytes": 32,
+              "overhead": 0,
+              "regions": [
+                [
+                  1,
+                  1
+                ]
+              ]
+            }
+          ],
+          "delivered": [
+            false,
+            false,
+            true,
+            true
+          ],
+          "violations": [],
+          "context_bytes": 12313,
+          "timings_us": [
+            3139,
+            2438,
+            2135,
+            3517,
+            2522,
+            2369,
+            2950,
+            2294,
+            2430
+          ],
+          "peak_rss_bytes": 6828032
+        },
+        "aligned": {
+          "files": [
+            {
+              "path": "app/Services/IntakeWorkflow.php",
+              "complete": false,
+              "bytes": 12281,
+              "overhead": 0,
+              "regions": [
+                [
+                  168,
+                  317
+                ]
+              ]
+            },
+            {
+              "path": "src/clinic_config.php",
+              "complete": true,
+              "bytes": 32,
+              "overhead": 0,
+              "regions": [
+                [
+                  1,
+                  1
+                ]
+              ]
+            }
+          ],
+          "delivered": [
+            false,
+            false,
+            true,
+            true
+          ],
+          "violations": [],
+          "context_bytes": 12313,
+          "timings_us": [
+            3579,
+            2912,
+            2620,
+            4343,
+            3590,
+            3113,
+            3606,
+            2602,
+            2474
+          ],
+          "peak_rss_bytes": 6811648
+        },
+        "regions": {
+          "files": [
+            {
+              "path": "app/Services/IntakeWorkflow.php",
+              "complete": false,
+              "bytes": 1707,
+              "overhead": 89,
+              "regions": [
+                [
+                  29,
+                  37
+                ],
+                [
+                  239,
+                  247
+                ],
+                [
+                  474,
+                  480
+                ]
+              ]
+            },
+            {
+              "path": "src/clinic_config.php",
+              "complete": true,
+              "bytes": 32,
+              "overhead": 0,
+              "regions": [
+                [
+                  1,
+                  1
+                ]
+              ]
+            }
+          ],
+          "delivered": [
+            true,
+            true,
+            true,
+            true
+          ],
+          "violations": [],
+          "context_bytes": 1828,
+          "timings_us": [
+            4245,
+            3677,
+            3432,
+            4431,
+            3556,
+            3445,
+            4302,
+            3449,
+            3269
+          ],
+          "peak_rss_bytes": 6909952
+        }
+      }
+    },
+    {
+      "case": "clinic-repeat",
+      "repository": "clinic",
+      "family": "distant",
+      "required": [
+        {
+          "path": "app/Services/IntakeWorkflow.php",
+          "first": 33,
+          "last": 35,
+          "documentation": false
+        },
+        {
+          "path": "app/Services/IntakeWorkflow.php",
+          "first": 478,
+          "last": 480,
+          "documentation": false
+        }
+      ],
+      "arms": {
+        "original": {
+          "files": [
+            {
+              "path": "app/Services/IntakeWorkflow.php",
+              "complete": false,
+              "bytes": 12216,
+              "overhead": 0,
+              "regions": [
+                [
+                  1,
+                  151
+                ]
+              ]
+            }
+          ],
+          "delivered": [
+            true,
+            false
+          ],
+          "violations": [],
+          "context_bytes": 12216,
+          "timings_us": [
+            3073,
+            2441,
+            2108,
+            2943,
+            2359,
+            2538,
+            2773,
+            2399,
+            2385
+          ],
+          "peak_rss_bytes": 6811648
+        },
+        "aligned": {
+          "files": [
+            {
+              "path": "app/Services/IntakeWorkflow.php",
+              "complete": false,
+              "bytes": 12216,
+              "overhead": 0,
+              "regions": [
+                [
+                  1,
+                  151
+                ]
+              ]
+            }
+          ],
+          "delivered": [
+            true,
+            false
+          ],
+          "violations": [],
+          "context_bytes": 12216,
+          "timings_us": [
+            3055,
+            2487,
+            2365,
+            3551,
+            3508,
+            2607,
+            3241,
+            2604,
+            2428
+          ],
+          "peak_rss_bytes": 6877184
+        },
+        "regions": {
+          "files": [
+            {
+              "path": "app/Services/IntakeWorkflow.php",
+              "complete": false,
+              "bytes": 12216,
+              "overhead": 0,
+              "regions": [
+                [
+                  1,
+                  151
+                ]
+              ]
+            }
+          ],
+          "delivered": [
+            true,
+            false
+          ],
+          "violations": [],
+          "context_bytes": 12216,
+          "timings_us": [
+            4303,
+            3283,
+            3300,
+            3916,
+            3475,
+            3073,
+            3763,
+            3104,
+            2944
+          ],
+          "peak_rss_bytes": 6909952
+        }
+      }
+    },
+    {
+      "case": "clinic-rule",
+      "repository": "clinic",
+      "family": "single",
+      "required": [
+        {
+          "path": "app/Services/IntakeWorkflow.php",
+          "first": 243,
+          "last": 243,
+          "documentation": true
+        }
+      ],
+      "arms": {
+        "original": {
+          "files": [
+            {
+              "path": "app/Services/IntakeWorkflow.php",
+              "complete": false,
+              "bytes": 12281,
+              "overhead": 0,
+              "regions": [
+                [
+                  168,
+                  317
+                ]
+              ]
+            },
+            {
+              "path": "src/clinic_config.php",
+              "complete": true,
+              "bytes": 32,
+              "overhead": 0,
+              "regions": [
+                [
+                  1,
+                  1
+                ]
+              ]
+            }
+          ],
+          "delivered": [
+            true
+          ],
+          "violations": [],
+          "context_bytes": 12313,
+          "timings_us": [
+            3379,
+            2510,
+            2391,
+            3256,
+            2239,
+            2288,
+            2986,
+            2771,
+            2413
+          ],
+          "peak_rss_bytes": 6914048
+        },
+        "aligned": {
+          "files": [
+            {
+              "path": "app/Services/IntakeWorkflow.php",
+              "complete": false,
+              "bytes": 12281,
+              "overhead": 0,
+              "regions": [
+                [
+                  168,
+                  317
+                ]
+              ]
+            },
+            {
+              "path": "src/clinic_config.php",
+              "complete": true,
+              "bytes": 32,
+              "overhead": 0,
+              "regions": [
+                [
+                  1,
+                  1
+                ]
+              ]
+            }
+          ],
+          "delivered": [
+            true
+          ],
+          "violations": [],
+          "context_bytes": 12313,
+          "timings_us": [
+            3550,
+            2716,
+            2681,
+            3195,
+            2607,
+            2598,
+            3500,
+            2577,
+            2642
+          ],
+          "peak_rss_bytes": 6881280
+        },
+        "regions": {
+          "files": [
+            {
+              "path": "app/Services/IntakeWorkflow.php",
+              "complete": false,
+              "bytes": 12281,
+              "overhead": 0,
+              "regions": [
+                [
+                  168,
+                  317
+                ]
+              ]
+            },
+            {
+              "path": "src/clinic_config.php",
+              "complete": true,
+              "bytes": 32,
+              "overhead": 0,
+              "regions": [
+                [
+                  1,
+                  1
+                ]
+              ]
+            }
+          ],
+          "delivered": [
+            true
+          ],
+          "violations": [],
+          "context_bytes": 12313,
+          "timings_us": [
+            4053,
+            3337,
+            3354,
+            3942,
+            3424,
+            3288,
+            3665,
+            3215,
+            2950
+          ],
+          "peak_rss_bytes": 6930432
+        }
+      }
+    },
+    {
+      "case": "clinic-short",
+      "repository": "clinic",
+      "family": "short",
+      "required": [
+        {
+          "path": "src/clinic_config.php",
+          "first": 1,
+          "last": 1,
+          "documentation": false
+        }
+      ],
+      "arms": {
+        "original": {
+          "files": [
+            {
+              "path": "app/Services/IntakeWorkflow.php",
+              "complete": false,
+              "bytes": 12216,
+              "overhead": 0,
+              "regions": [
+                [
+                  1,
+                  151
+                ]
+              ]
+            },
+            {
+              "path": "src/clinic_config.php",
+              "complete": true,
+              "bytes": 32,
+              "overhead": 0,
+              "regions": [
+                [
+                  1,
+                  1
+                ]
+              ]
+            }
+          ],
+          "delivered": [
+            true
+          ],
+          "violations": [],
+          "context_bytes": 12248,
+          "timings_us": [
+            3443,
+            2284,
+            2372,
+            3057,
+            2341,
+            2497,
+            2916,
+            2673,
+            2186
+          ],
+          "peak_rss_bytes": 6860800
+        },
+        "aligned": {
+          "files": [
+            {
+              "path": "app/Services/IntakeWorkflow.php",
+              "complete": false,
+              "bytes": 12281,
+              "overhead": 0,
+              "regions": [
+                [
+                  168,
+                  317
+                ]
+              ]
+            },
+            {
+              "path": "src/clinic_config.php",
+              "complete": true,
+              "bytes": 32,
+              "overhead": 0,
+              "regions": [
+                [
+                  1,
+                  1
+                ]
+              ]
+            }
+          ],
+          "delivered": [
+            true
+          ],
+          "violations": [],
+          "context_bytes": 12313,
+          "timings_us": [
+            3513,
+            2651,
+            2679,
+            3114,
+            2754,
+            2548,
+            3118,
+            2705,
+            2462
+          ],
+          "peak_rss_bytes": 6864896
+        },
+        "regions": {
+          "files": [
+            {
+              "path": "app/Services/IntakeWorkflow.php",
+              "complete": false,
+              "bytes": 12281,
+              "overhead": 0,
+              "regions": [
+                [
+                  168,
+                  317
+                ]
+              ]
+            },
+            {
+              "path": "src/clinic_config.php",
+              "complete": true,
+              "bytes": 32,
+              "overhead": 0,
+              "regions": [
+                [
+                  1,
+                  1
+                ]
+              ]
+            }
+          ],
+          "delivered": [
+            true
+          ],
+          "violations": [],
+          "context_bytes": 12313,
+          "timings_us": [
+            3645,
+            2968,
+            3132,
+            3791,
+            3006,
+            3110,
+            3827,
+            2962,
+            2992
+          ],
+          "peak_rss_bytes": 6950912
+        }
+      }
+    },
+    {
+      "case": "tide-distinct",
+      "repository": "tide",
+      "family": "distant",
+      "required": [
+        {
+          "path": "internal/stream/filter.go",
+          "first": 493,
+          "last": 495,
+          "documentation": false
+        },
+        {
+          "path": "internal/stream/filter.go",
+          "first": 252,
+          "last": 254,
+          "documentation": false
+        },
+        {
+          "path": "internal/stream/filter.go",
+          "first": 40,
+          "last": 40,
+          "documentation": true
+        }
+      ],
+      "arms": {
+        "original": {
+          "files": [
+            {
+              "path": "internal/stream/filter.go",
+              "complete": false,
+              "bytes": 12210,
+              "overhead": 0,
+              "regions": [
+                [
+                  1,
+                  149
+                ]
+              ]
+            }
+          ],
+          "delivered": [
+            false,
+            false,
+            true
+          ],
+          "violations": [],
+          "context_bytes": 12210,
+          "timings_us": [
+            2928,
+            2718,
+            2185,
+            2891,
+            2467,
+            2358,
+            2961,
+            2907,
+            2355
+          ],
+          "peak_rss_bytes": 6852608
+        },
+        "aligned": {
+          "files": [
+            {
+              "path": "internal/stream/filter.go",
+              "complete": false,
+              "bytes": 12210,
+              "overhead": 0,
+              "regions": [
+                [
+                  1,
+                  149
+                ]
+              ]
+            }
+          ],
+          "delivered": [
+            false,
+            false,
+            true
+          ],
+          "violations": [],
+          "context_bytes": 12210,
+          "timings_us": [
+            3245,
+            2950,
+            2548,
+            3798,
+            2534,
+            2793,
+            3701,
+            2617,
+            3295
+          ],
+          "peak_rss_bytes": 6791168
+        },
+        "regions": {
+          "files": [
+            {
+              "path": "internal/stream/filter.go",
+              "complete": false,
+              "bytes": 1698,
+              "overhead": 89,
+              "regions": [
+                [
+                  36,
+                  44
+                ],
+                [
+                  248,
+                  256
+                ],
+                [
+                  489,
+                  495
+                ]
+              ]
+            }
+          ],
+          "delivered": [
+            true,
+            true,
+            true
+          ],
+          "violations": [],
+          "context_bytes": 1787,
+          "timings_us": [
+            3741,
+            3471,
+            3181,
+            3795,
+            3593,
+            3178,
+            3798,
+            3402,
+            3636
+          ],
+          "peak_rss_bytes": 6885376
+        }
+      }
+    },
+    {
+      "case": "tide-repeat",
+      "repository": "tide",
+      "family": "distant",
+      "required": [
+        {
+          "path": "internal/stream/filter.go",
+          "first": 493,
+          "last": 495,
+          "documentation": false
+        },
+        {
+          "path": "internal/stream/filter.go",
+          "first": 252,
+          "last": 254,
+          "documentation": false
+        }
+      ],
+      "arms": {
+        "original": {
+          "files": [
+            {
+              "path": "internal/stream/filter.go",
+              "complete": false,
+              "bytes": 12210,
+              "overhead": 0,
+              "regions": [
+                [
+                  1,
+                  149
+                ]
+              ]
+            }
+          ],
+          "delivered": [
+            false,
+            false
+          ],
+          "violations": [],
+          "context_bytes": 12210,
+          "timings_us": [
+            3183,
+            2324,
+            2243,
+            2844,
+            2729,
+            2546,
+            2892,
+            2578,
+            2307
+          ],
+          "peak_rss_bytes": 6844416
+        },
+        "aligned": {
+          "files": [
+            {
+              "path": "internal/stream/filter.go",
+              "complete": false,
+              "bytes": 12209,
+              "overhead": 0,
+              "regions": [
+                [
+                  177,
+                  327
+                ]
+              ]
+            }
+          ],
+          "delivered": [
+            false,
+            true
+          ],
+          "violations": [],
+          "context_bytes": 12209,
+          "timings_us": [
+            3201,
+            3148,
+            2624,
+            3392,
+            3029,
+            2700,
+            3040,
+            3199,
+            2654
+          ],
+          "peak_rss_bytes": 6864896
+        },
+        "regions": {
+          "files": [
+            {
+              "path": "internal/stream/filter.go",
+              "complete": false,
+              "bytes": 12209,
+              "overhead": 0,
+              "regions": [
+                [
+                  177,
+                  327
+                ]
+              ]
+            }
+          ],
+          "delivered": [
+            false,
+            true
+          ],
+          "violations": [],
+          "context_bytes": 12209,
+          "timings_us": [
+            3400,
+            3557,
+            2852,
+            3611,
+            3748,
+            3052,
+            3489,
+            3656,
+            2805
+          ],
+          "peak_rss_bytes": 6926336
+        }
+      }
+    },
+    {
+      "case": "tide-rule",
+      "repository": "tide",
+      "family": "single",
+      "required": [
+        {
+          "path": "internal/stream/filter.go",
+          "first": 40,
+          "last": 40,
+          "documentation": true
+        }
+      ],
+      "arms": {
+        "original": {
+          "files": [
+            {
+              "path": "internal/stream/filter.go",
+              "complete": false,
+              "bytes": 12210,
+              "overhead": 0,
+              "regions": [
+                [
+                  1,
+                  149
+                ]
+              ]
+            }
+          ],
+          "delivered": [
+            true
+          ],
+          "violations": [],
+          "context_bytes": 12210,
+          "timings_us": [
+            3635,
+            2310,
+            2660,
+            3061,
+            2947,
+            2732,
+            3432,
+            2456,
+            2347
+          ],
+          "peak_rss_bytes": 6848512
+        },
+        "aligned": {
+          "files": [
+            {
+              "path": "internal/stream/filter.go",
+              "complete": false,
+              "bytes": 12210,
+              "overhead": 0,
+              "regions": [
+                [
+                  1,
+                  149
+                ]
+              ]
+            }
+          ],
+          "delivered": [
+            true
+          ],
+          "violations": [],
+          "context_bytes": 12210,
+          "timings_us": [
+            3398,
+            3107,
+            2622,
+            3680,
+            2703,
+            3297,
+            3261,
+            3003,
+            2635
+          ],
+          "peak_rss_bytes": 6840320
+        },
+        "regions": {
+          "files": [
+            {
+              "path": "internal/stream/filter.go",
+              "complete": false,
+              "bytes": 12210,
+              "overhead": 0,
+              "regions": [
+                [
+                  1,
+                  149
+                ]
+              ]
+            }
+          ],
+          "delivered": [
+            true
+          ],
+          "violations": [],
+          "context_bytes": 12210,
+          "timings_us": [
+            4912,
+            3633,
+            3038,
+            3924,
+            4394,
+            3275,
+            4333,
+            3162,
+            3711
+          ],
+          "peak_rss_bytes": 6942720
+        }
+      }
+    },
+    {
+      "case": "tide-short",
+      "repository": "tide",
+      "family": "short",
+      "required": [
+        {
+          "path": "internal/config.go",
+          "first": 1,
+          "last": 1,
+          "documentation": false
+        }
+      ],
+      "arms": {
+        "original": {
+          "files": [],
+          "delivered": [
+            false
+          ],
+          "violations": [],
+          "context_bytes": 0,
+          "timings_us": [
+            3136,
+            2276,
+            2315,
+            3115,
+            2350,
+            2325,
+            2768,
+            2636,
+            1785
+          ],
+          "peak_rss_bytes": 6602752
+        },
+        "aligned": {
+          "files": [],
+          "delivered": [
+            false
+          ],
+          "violations": [],
+          "context_bytes": 0,
+          "timings_us": [
+            3027,
+            2085,
+            2028,
+            2404,
+            2339,
+            2375,
+            2667,
+            2679,
+            2051
+          ],
+          "peak_rss_bytes": 6623232
+        },
+        "regions": {
+          "files": [],
+          "delivered": [
+            false
+          ],
+          "violations": [],
+          "context_bytes": 0,
+          "timings_us": [
+            3106,
+            2079,
+            2015,
+            3318,
+            2375,
+            2604,
+            2600,
+            2216,
+            2252
+          ],
+          "peak_rss_bytes": 6631424
+        }
+      }
+    },
+    {
+      "case": "parcel-distinct",
+      "repository": "parcel",
+      "family": "distant",
+      "required": [
+        {
+          "path": "app/Domain/Parcel/Manifest.php",
+          "first": 47,
+          "last": 49,
+          "documentation": false
+        },
+        {
+          "path": "app/Domain/Parcel/Manifest.php",
+          "first": 508,
+          "last": 510,
+          "documentation": false
+        },
+        {
+          "path": "app/Domain/Parcel/Manifest.php",
+          "first": 265,
+          "last": 265,
+          "documentation": true
+        },
+        {
+          "path": "config/parcel.php",
+          "first": 1,
+          "last": 1,
+          "documentation": false
+        }
+      ],
+      "arms": {
+        "original": {
+          "files": [
+            {
+              "path": "app/Domain/Parcel/Manifest.php",
+              "complete": false,
+              "bytes": 12288,
+              "overhead": 0,
+              "regions": [
+                [
+                  190,
+                  339
+                ]
+              ]
+            },
+            {
+              "path": "config/parcel.php",
+              "complete": true,
+              "bytes": 30,
+              "overhead": 0,
+              "regions": [
+                [
+                  1,
+                  1
+                ]
+              ]
+            },
+            {
+              "path": "archive/parcel_index.php",
+              "complete": true,
+              "bytes": 48,
+              "overhead": 0,
+              "regions": [
+                [
+                  1,
+                  1
+                ]
+              ]
+            }
+          ],
+          "delivered": [
+            false,
+            false,
+            true,
+            true
+          ],
+          "violations": [],
+          "context_bytes": 12366,
+          "timings_us": [
+            5702,
+            3940,
+            3023,
+            3203,
+            3396,
+            2578,
+            3097,
+            2859,
+            2490
+          ],
+          "peak_rss_bytes": 6893568
+        },
+        "aligned": {
+          "files": [
+            {
+              "path": "app/Domain/Parcel/Manifest.php",
+              "complete": false,
+              "bytes": 12288,
+              "overhead": 0,
+              "regions": [
+                [
+                  190,
+                  339
+                ]
+              ]
+            },
+            {
+              "path": "config/parcel.php",
+              "complete": true,
+              "bytes": 30,
+              "overhead": 0,
+              "regions": [
+                [
+                  1,
+                  1
+                ]
+              ]
+            },
+            {
+              "path": "archive/parcel_index.php",
+              "complete": true,
+              "bytes": 48,
+              "overhead": 0,
+              "regions": [
+                [
+                  1,
+                  1
+                ]
+              ]
+            }
+          ],
+          "delivered": [
+            false,
+            false,
+            true,
+            true
+          ],
+          "violations": [],
+          "context_bytes": 12366,
+          "timings_us": [
+            5807,
+            5781,
+            4872,
+            3650,
+            3072,
+            3297,
+            4442,
+            2781,
+            3105
+          ],
+          "peak_rss_bytes": 6930432
+        },
+        "regions": {
+          "files": [
+            {
+              "path": "app/Domain/Parcel/Manifest.php",
+              "complete": false,
+              "bytes": 1637,
+              "overhead": 89,
+              "regions": [
+                [
+                  44,
+                  52
+                ],
+                [
+                  261,
+                  269
+                ],
+                [
+                  505,
+                  510
+                ]
+              ]
+            },
+            {
+              "path": "config/parcel.php",
+              "complete": true,
+              "bytes": 30,
+              "overhead": 0,
+              "regions": [
+                [
+                  1,
+                  1
+                ]
+              ]
+            },
+            {
+              "path": "archive/parcel_index.php",
+              "complete": true,
+              "bytes": 48,
+              "overhead": 0,
+              "regions": [
+                [
+                  1,
+                  1
+                ]
+              ]
+            }
+          ],
+          "delivered": [
+            true,
+            true,
+            true,
+            true
+          ],
+          "violations": [],
+          "context_bytes": 1804,
+          "timings_us": [
+            5082,
+            4194,
+            3932,
+            5175,
+            3598,
+            3770,
+            4093,
+            4009,
+            3972
+          ],
+          "peak_rss_bytes": 6963200
+        }
+      }
+    },
+    {
+      "case": "parcel-repeat",
+      "repository": "parcel",
+      "family": "distant",
+      "required": [
+        {
+          "path": "app/Domain/Parcel/Manifest.php",
+          "first": 47,
+          "last": 49,
+          "documentation": false
+        },
+        {
+          "path": "app/Domain/Parcel/Manifest.php",
+          "first": 508,
+          "last": 510,
+          "documentation": false
+        }
+      ],
+      "arms": {
+        "original": {
+          "files": [
+            {
+              "path": "app/Domain/Parcel/Manifest.php",
+              "complete": false,
+              "bytes": 12220,
+              "overhead": 0,
+              "regions": [
+                [
+                  1,
+                  151
+                ]
+              ]
+            }
+          ],
+          "delivered": [
+            true,
+            false
+          ],
+          "violations": [],
+          "context_bytes": 12220,
+          "timings_us": [
+            4957,
+            2345,
+            2508,
+            2916,
+            2707,
+            2409,
+            4296,
+            2349,
+            2446
+          ],
+          "peak_rss_bytes": 6828032
+        },
+        "aligned": {
+          "files": [
+            {
+              "path": "app/Domain/Parcel/Manifest.php",
+              "complete": false,
+              "bytes": 12220,
+              "overhead": 0,
+              "regions": [
+                [
+                  1,
+                  151
+                ]
+              ]
+            }
+          ],
+          "delivered": [
+            true,
+            false
+          ],
+          "violations": [],
+          "context_bytes": 12220,
+          "timings_us": [
+            3411,
+            2555,
+            2453,
+            4108,
+            2709,
+            3274,
+            3931,
+            2553,
+            2273
+          ],
+          "peak_rss_bytes": 6905856
+        },
+        "regions": {
+          "files": [
+            {
+              "path": "app/Domain/Parcel/Manifest.php",
+              "complete": false,
+              "bytes": 12220,
+              "overhead": 0,
+              "regions": [
+                [
+                  1,
+                  151
+                ]
+              ]
+            }
+          ],
+          "delivered": [
+            true,
+            false
+          ],
+          "violations": [],
+          "context_bytes": 12220,
+          "timings_us": [
+            4673,
+            3021,
+            3515,
+            4144,
+            3055,
+            3472,
+            3878,
+            3441,
+            3450
+          ],
+          "peak_rss_bytes": 6897664
+        }
+      }
+    },
+    {
+      "case": "parcel-rule",
+      "repository": "parcel",
+      "family": "single",
+      "required": [
+        {
+          "path": "app/Domain/Parcel/Manifest.php",
+          "first": 265,
+          "last": 265,
+          "documentation": true
+        }
+      ],
+      "arms": {
+        "original": {
+          "files": [
+            {
+              "path": "app/Domain/Parcel/Manifest.php",
+              "complete": false,
+              "bytes": 12288,
+              "overhead": 0,
+              "regions": [
+                [
+                  190,
+                  339
+                ]
+              ]
+            }
+          ],
+          "delivered": [
+            true
+          ],
+          "violations": [],
+          "context_bytes": 12288,
+          "timings_us": [
+            3517,
+            2282,
+            2361,
+            3982,
+            2448,
+            2217,
+            3444,
+            3128,
+            2240
+          ],
+          "peak_rss_bytes": 6856704
+        },
+        "aligned": {
+          "files": [
+            {
+              "path": "app/Domain/Parcel/Manifest.php",
+              "complete": false,
+              "bytes": 12288,
+              "overhead": 0,
+              "regions": [
+                [
+                  190,
+                  339
+                ]
+              ]
+            }
+          ],
+          "delivered": [
+            true
+          ],
+          "violations": [],
+          "context_bytes": 12288,
+          "timings_us": [
+            3834,
+            2606,
+            3088,
+            3079,
+            3034,
+            2471,
+            4151,
+            2621,
+            3335
+          ],
+          "peak_rss_bytes": 6832128
+        },
+        "regions": {
+          "files": [
+            {
+              "path": "app/Domain/Parcel/Manifest.php",
+              "complete": false,
+              "bytes": 12288,
+              "overhead": 0,
+              "regions": [
+                [
+                  190,
+                  339
+                ]
+              ]
+            }
+          ],
+          "delivered": [
+            true
+          ],
+          "violations": [],
+          "context_bytes": 12288,
+          "timings_us": [
+            4488,
+            3079,
+            3568,
+            4505,
+            3142,
+            3889,
+            3798,
+            3698,
+            2997
+          ],
+          "peak_rss_bytes": 6950912
+        }
+      }
+    },
+    {
+      "case": "parcel-short",
+      "repository": "parcel",
+      "family": "short",
+      "required": [
+        {
+          "path": "config/parcel.php",
+          "first": 1,
+          "last": 1,
+          "documentation": false
+        }
+      ],
+      "arms": {
+        "original": {
+          "files": [
+            {
+              "path": "config/parcel.php",
+              "complete": true,
+              "bytes": 30,
+              "overhead": 0,
+              "regions": [
+                [
+                  1,
+                  1
+                ]
+              ]
+            },
+            {
+              "path": "archive/parcel_index.php",
+              "complete": true,
+              "bytes": 48,
+              "overhead": 0,
+              "regions": [
+                [
+                  1,
+                  1
+                ]
+              ]
+            }
+          ],
+          "delivered": [
+            true
+          ],
+          "violations": [],
+          "context_bytes": 78,
+          "timings_us": [
+            3052,
+            3240,
+            2384,
+            2931,
+            2664,
+            2411,
+            2954,
+            2375,
+            2776
+          ],
+          "peak_rss_bytes": 6619136
+        },
+        "aligned": {
+          "files": [
+            {
+              "path": "config/parcel.php",
+              "complete": true,
+              "bytes": 30,
+              "overhead": 0,
+              "regions": [
+                [
+                  1,
+                  1
+                ]
+              ]
+            },
+            {
+              "path": "archive/parcel_index.php",
+              "complete": true,
+              "bytes": 48,
+              "overhead": 0,
+              "regions": [
+                [
+                  1,
+                  1
+                ]
+              ]
+            }
+          ],
+          "delivered": [
+            true
+          ],
+          "violations": [],
+          "context_bytes": 78,
+          "timings_us": [
+            3586,
+            3229,
+            2330,
+            3337,
+            2677,
+            2193,
+            2869,
+            2483,
+            2537
+          ],
+          "peak_rss_bytes": 6639616
+        },
+        "regions": {
+          "files": [
+            {
+              "path": "config/parcel.php",
+              "complete": true,
+              "bytes": 30,
+              "overhead": 0,
+              "regions": [
+                [
+                  1,
+                  1
+                ]
+              ]
+            },
+            {
+              "path": "archive/parcel_index.php",
+              "complete": true,
+              "bytes": 48,
+              "overhead": 0,
+              "regions": [
+                [
+                  1,
+                  1
+                ]
+              ]
+            }
+          ],
+          "delivered": [
+            true
+          ],
+          "violations": [],
+          "context_bytes": 78,
+          "timings_us": [
+            2810,
+            3279,
+            2438,
+            3435,
+            2155,
+            2876,
+            2959,
+            3269,
+            2257
+          ],
+          "peak_rss_bytes": 6762496
+        }
+      }
+    },
+    {
+      "case": "observatory-distinct",
+      "repository": "observatory",
+      "family": "distant",
+      "required": [
+        {
+          "path": "observatory/array/receiver.py",
+          "first": 522,
+          "last": 523,
+          "documentation": false
+        },
+        {
+          "path": "observatory/array/receiver.py",
+          "first": 274,
+          "last": 275,
+          "documentation": false
+        },
+        {
+          "path": "observatory/array/receiver.py",
+          "first": 54,
+          "last": 54,
+          "documentation": true
+        }
+      ],
+      "arms": {
+        "original": {
+          "files": [
+            {
+              "path": "observatory/array/receiver.py",
+              "complete": false,
+              "bytes": 12286,
+              "overhead": 0,
+              "regions": [
+                [
+                  1,
+                  152
+                ]
+              ]
+            },
+            {
+              "path": "observatory/options.py",
+              "complete": true,
+              "bytes": 26,
+              "overhead": 0,
+              "regions": [
+                [
+                  1,
+                  1
+                ]
+              ]
+            }
+          ],
+          "delivered": [
+            false,
+            false,
+            true
+          ],
+          "violations": [],
+          "context_bytes": 12312,
+          "timings_us": [
+            3965,
+            2411,
+            2228,
+            2980,
+            3330,
+            2231,
+            3505,
+            2328,
+            2406
+          ],
+          "peak_rss_bytes": 6856704
+        },
+        "aligned": {
+          "files": [
+            {
+              "path": "observatory/array/receiver.py",
+              "complete": false,
+              "bytes": 12286,
+              "overhead": 0,
+              "regions": [
+                [
+                  1,
+                  152
+                ]
+              ]
+            },
+            {
+              "path": "observatory/options.py",
+              "complete": true,
+              "bytes": 26,
+              "overhead": 0,
+              "regions": [
+                [
+                  1,
+                  1
+                ]
+              ]
+            }
+          ],
+          "delivered": [
+            false,
+            false,
+            true
+          ],
+          "violations": [],
+          "context_bytes": 12312,
+          "timings_us": [
+            3670,
+            3788,
+            2657,
+            4242,
+            3117,
+            3112,
+            3241,
+            3514,
+            2735
+          ],
+          "peak_rss_bytes": 6856704
+        },
+        "regions": {
+          "files": [
+            {
+              "path": "observatory/array/receiver.py",
+              "complete": false,
+              "bytes": 1646,
+              "overhead": 89,
+              "regions": [
+                [
+                  50,
+                  58
+                ],
+                [
+                  271,
+                  279
+                ],
+                [
+                  519,
+                  523
+                ]
+              ]
+            },
+            {
+              "path": "observatory/options.py",
+              "complete": true,
+              "bytes": 26,
+              "overhead": 0,
+              "regions": [
+                [
+                  1,
+                  1
+                ]
+              ]
+            }
+          ],
+          "delivered": [
+            true,
+            true,
+            true
+          ],
+          "violations": [],
+          "context_bytes": 1761,
+          "timings_us": [
+            4646,
+            3315,
+            3988,
+            4082,
+            3612,
+            3036,
+            4689,
+            3656,
+            3310
+          ],
+          "peak_rss_bytes": 6983680
+        }
+      }
+    },
+    {
+      "case": "observatory-repeat",
+      "repository": "observatory",
+      "family": "distant",
+      "required": [
+        {
+          "path": "observatory/array/receiver.py",
+          "first": 522,
+          "last": 523,
+          "documentation": false
+        },
+        {
+          "path": "observatory/array/receiver.py",
+          "first": 274,
+          "last": 275,
+          "documentation": false
+        }
+      ],
+      "arms": {
+        "original": {
+          "files": [
+            {
+              "path": "observatory/array/receiver.py",
+              "complete": false,
+              "bytes": 12212,
+              "overhead": 0,
+              "regions": [
+                [
+                  198,
+                  349
+                ]
+              ]
+            }
+          ],
+          "delivered": [
+            false,
+            true
+          ],
+          "violations": [],
+          "context_bytes": 12212,
+          "timings_us": [
+            4370,
+            2904,
+            2455,
+            3419,
+            2022,
+            2210,
+            3610,
+            2436,
+            2710
+          ],
+          "peak_rss_bytes": 6881280
+        },
+        "aligned": {
+          "files": [
+            {
+              "path": "observatory/array/receiver.py",
+              "complete": false,
+              "bytes": 12212,
+              "overhead": 0,
+              "regions": [
+                [
+                  198,
+                  349
+                ]
+              ]
+            }
+          ],
+          "delivered": [
+            false,
+            true
+          ],
+          "violations": [],
+          "context_bytes": 12212,
+          "timings_us": [
+            5774,
+            2432,
+            2620,
+            3604,
+            2343,
+            2329,
+            3152,
+            2479,
+            2630
+          ],
+          "peak_rss_bytes": 6860800
+        },
+        "regions": {
+          "files": [
+            {
+              "path": "observatory/array/receiver.py",
+              "complete": false,
+              "bytes": 12212,
+              "overhead": 0,
+              "regions": [
+                [
+                  198,
+                  349
+                ]
+              ]
+            }
+          ],
+          "delivered": [
+            false,
+            true
+          ],
+          "violations": [],
+          "context_bytes": 12212,
+          "timings_us": [
+            5791,
+            2914,
+            3409,
+            3603,
+            3371,
+            2737,
+            3667,
+            3391,
+            2885
+          ],
+          "peak_rss_bytes": 6897664
+        }
+      }
+    },
+    {
+      "case": "observatory-rule",
+      "repository": "observatory",
+      "family": "single",
+      "required": [
+        {
+          "path": "observatory/array/receiver.py",
+          "first": 54,
+          "last": 54,
+          "documentation": true
+        }
+      ],
+      "arms": {
+        "original": {
+          "files": [
+            {
+              "path": "observatory/array/receiver.py",
+              "complete": false,
+              "bytes": 12286,
+              "overhead": 0,
+              "regions": [
+                [
+                  1,
+                  152
+                ]
+              ]
+            },
+            {
+              "path": "observatory/options.py",
+              "complete": true,
+              "bytes": 26,
+              "overhead": 0,
+              "regions": [
+                [
+                  1,
+                  1
+                ]
+              ]
+            }
+          ],
+          "delivered": [
+            true
+          ],
+          "violations": [],
+          "context_bytes": 12312,
+          "timings_us": [
+            5000,
+            2258,
+            2348,
+            3895,
+            2325,
+            2696,
+            3195,
+            2431,
+            2150
+          ],
+          "peak_rss_bytes": 6799360
+        },
+        "aligned": {
+          "files": [
+            {
+              "path": "observatory/array/receiver.py",
+              "complete": false,
+              "bytes": 12286,
+              "overhead": 0,
+              "regions": [
+                [
+                  1,
+                  152
+                ]
+              ]
+            },
+            {
+              "path": "observatory/options.py",
+              "complete": true,
+              "bytes": 26,
+              "overhead": 0,
+              "regions": [
+                [
+                  1,
+                  1
+                ]
+              ]
+            }
+          ],
+          "delivered": [
+            true
+          ],
+          "violations": [],
+          "context_bytes": 12312,
+          "timings_us": [
+            4489,
+            2397,
+            2711,
+            3401,
+            2616,
+            2451,
+            5559,
+            2578,
+            2639
+          ],
+          "peak_rss_bytes": 6930432
+        },
+        "regions": {
+          "files": [
+            {
+              "path": "observatory/array/receiver.py",
+              "complete": false,
+              "bytes": 12286,
+              "overhead": 0,
+              "regions": [
+                [
+                  1,
+                  152
+                ]
+              ]
+            },
+            {
+              "path": "observatory/options.py",
+              "complete": true,
+              "bytes": 26,
+              "overhead": 0,
+              "regions": [
+                [
+                  1,
+                  1
+                ]
+              ]
+            }
+          ],
+          "delivered": [
+            true
+          ],
+          "violations": [],
+          "context_bytes": 12312,
+          "timings_us": [
+            5466,
+            3008,
+            3295,
+            4037,
+            3077,
+            3138,
+            4507,
+            3425,
+            3647
+          ],
+          "peak_rss_bytes": 6971392
+        }
+      }
+    },
+    {
+      "case": "observatory-short",
+      "repository": "observatory",
+      "family": "short",
+      "required": [
+        {
+          "path": "observatory/options.py",
+          "first": 1,
+          "last": 1,
+          "documentation": false
+        }
+      ],
+      "arms": {
+        "original": {
+          "files": [
+            {
+              "path": "observatory/options.py",
+              "complete": true,
+              "bytes": 26,
+              "overhead": 0,
+              "regions": [
+                [
+                  1,
+                  1
+                ]
+              ]
+            },
+            {
+              "path": "observatory/array/receiver.py",
+              "complete": false,
+              "bytes": 12286,
+              "overhead": 0,
+              "regions": [
+                [
+                  1,
+                  152
+                ]
+              ]
+            }
+          ],
+          "delivered": [
+            true
+          ],
+          "violations": [],
+          "context_bytes": 12312,
+          "timings_us": [
+            3095,
+            2665,
+            2428,
+            2920,
+            2370,
+            2585,
+            2926,
+            2638,
+            2503
+          ],
+          "peak_rss_bytes": 6873088
+        },
+        "aligned": {
+          "files": [
+            {
+              "path": "observatory/options.py",
+              "complete": true,
+              "bytes": 26,
+              "overhead": 0,
+              "regions": [
+                [
+                  1,
+                  1
+                ]
+              ]
+            },
+            {
+              "path": "observatory/array/receiver.py",
+              "complete": false,
+              "bytes": 12286,
+              "overhead": 0,
+              "regions": [
+                [
+                  1,
+                  152
+                ]
+              ]
+            }
+          ],
+          "delivered": [
+            true
+          ],
+          "violations": [],
+          "context_bytes": 12312,
+          "timings_us": [
+            4495,
+            2521,
+            2976,
+            3005,
+            3147,
+            2374,
+            3258,
+            3093,
+            2425
+          ],
+          "peak_rss_bytes": 6840320
+        },
+        "regions": {
+          "files": [
+            {
+              "path": "observatory/options.py",
+              "complete": true,
+              "bytes": 26,
+              "overhead": 0,
+              "regions": [
+                [
+                  1,
+                  1
+                ]
+              ]
+            },
+            {
+              "path": "observatory/array/receiver.py",
+              "complete": false,
+              "bytes": 12286,
+              "overhead": 0,
+              "regions": [
+                [
+                  1,
+                  152
+                ]
+              ]
+            }
+          ],
+          "delivered": [
+            true
+          ],
+          "violations": [],
+          "context_bytes": 12312,
+          "timings_us": [
+            3676,
+            3466,
+            2981,
+            3631,
+            3532,
+            3024,
+            4053,
+            3349,
+            3311
+          ],
+          "peak_rss_bytes": 6914048
+        }
+      }
+    },
+    {
+      "case": "invoice-distinct",
+      "repository": "invoice",
+      "family": "distant",
+      "required": [
+        {
+          "path": "app/Billing/Adjustment.ts",
+          "first": 61,
+          "last": 63,
+          "documentation": false
+        },
+        {
+          "path": "app/Billing/Adjustment.ts",
+          "first": 538,
+          "last": 540,
+          "documentation": false
+        },
+        {
+          "path": "app/Billing/Adjustment.ts",
+          "first": 287,
+          "last": 287,
+          "documentation": true
+        },
+        {
+          "path": "app/Billing/config.ts",
+          "first": 1,
+          "last": 1,
+          "documentation": false
+        }
+      ],
+      "arms": {
+        "original": {
+          "files": [
+            {
+              "path": "app/Billing/Adjustment.ts",
+              "complete": false,
+              "bytes": 12287,
+              "overhead": 0,
+              "regions": [
+                [
+                  212,
+                  361
+                ]
+              ]
+            },
+            {
+              "path": "app/Billing/config.ts",
+              "complete": true,
+              "bytes": 38,
+              "overhead": 0,
+              "regions": [
+                [
+                  1,
+                  1
+                ]
+              ]
+            },
+            {
+              "path": "archive/invoice_index.ts",
+              "complete": true,
+              "bytes": 49,
+              "overhead": 0,
+              "regions": [
+                [
+                  1,
+                  1
+                ]
+              ]
+            }
+          ],
+          "delivered": [
+            false,
+            false,
+            true,
+            true
+          ],
+          "violations": [],
+          "context_bytes": 12374,
+          "timings_us": [
+            3759,
+            3147,
+            2340,
+            3313,
+            2320,
+            2912,
+            3128,
+            2966,
+            2489
+          ],
+          "peak_rss_bytes": 6905856
+        },
+        "aligned": {
+          "files": [
+            {
+              "path": "app/Billing/Adjustment.ts",
+              "complete": false,
+              "bytes": 12287,
+              "overhead": 0,
+              "regions": [
+                [
+                  212,
+                  361
+                ]
+              ]
+            },
+            {
+              "path": "app/Billing/config.ts",
+              "complete": true,
+              "bytes": 38,
+              "overhead": 0,
+              "regions": [
+                [
+                  1,
+                  1
+                ]
+              ]
+            },
+            {
+              "path": "archive/invoice_index.ts",
+              "complete": true,
+              "bytes": 49,
+              "overhead": 0,
+              "regions": [
+                [
+                  1,
+                  1
+                ]
+              ]
+            }
+          ],
+          "delivered": [
+            false,
+            false,
+            true,
+            true
+          ],
+          "violations": [],
+          "context_bytes": 12374,
+          "timings_us": [
+            4091,
+            2821,
+            3360,
+            3935,
+            2736,
+            2529,
+            4466,
+            3011,
+            2514
+          ],
+          "peak_rss_bytes": 6836224
+        },
+        "regions": {
+          "files": [
+            {
+              "path": "app/Billing/Adjustment.ts",
+              "complete": false,
+              "bytes": 1294,
+              "overhead": 53,
+              "regions": [
+                [
+                  57,
+                  65
+                ],
+                [
+                  283,
+                  291
+                ]
+              ]
+            },
+            {
+              "path": "app/Billing/config.ts",
+              "complete": true,
+              "bytes": 38,
+              "overhead": 0,
+              "regions": [
+                [
+                  1,
+                  1
+                ]
+              ]
+            },
+            {
+              "path": "archive/invoice_index.ts",
+              "complete": true,
+              "bytes": 49,
+              "overhead": 0,
+              "regions": [
+                [
+                  1,
+                  1
+                ]
+              ]
+            }
+          ],
+          "delivered": [
+            true,
+            false,
+            true,
+            true
+          ],
+          "violations": [],
+          "context_bytes": 1434,
+          "timings_us": [
+            4306,
+            3872,
+            3906,
+            4288,
+            3663,
+            3243,
+            4752,
+            3471,
+            3829
+          ],
+          "peak_rss_bytes": 6926336
+        }
+      }
+    },
+    {
+      "case": "invoice-repeat",
+      "repository": "invoice",
+      "family": "distant",
+      "required": [
+        {
+          "path": "app/Billing/Adjustment.ts",
+          "first": 61,
+          "last": 63,
+          "documentation": false
+        },
+        {
+          "path": "app/Billing/Adjustment.ts",
+          "first": 538,
+          "last": 540,
+          "documentation": false
+        }
+      ],
+      "arms": {
+        "original": {
+          "files": [
+            {
+              "path": "app/Billing/Adjustment.ts",
+              "complete": false,
+              "bytes": 12213,
+              "overhead": 0,
+              "regions": [
+                [
+                  1,
+                  151
+                ]
+              ]
+            }
+          ],
+          "delivered": [
+            true,
+            false
+          ],
+          "violations": [],
+          "context_bytes": 12213,
+          "timings_us": [
+            2966,
+            2740,
+            2013,
+            3959,
+            2940,
+            2048,
+            3018,
+            2550,
+            2380
+          ],
+          "peak_rss_bytes": 6860800
+        },
+        "aligned": {
+          "files": [
+            {
+              "path": "app/Billing/Adjustment.ts",
+              "complete": false,
+              "bytes": 12213,
+              "overhead": 0,
+              "regions": [
+                [
+                  1,
+                  151
+                ]
+              ]
+            }
+          ],
+          "delivered": [
+            true,
+            false
+          ],
+          "violations": [],
+          "context_bytes": 12213,
+          "timings_us": [
+            3165,
+            3030,
+            2261,
+            5684,
+            2755,
+            3486,
+            3005,
+            3001,
+            2529
+          ],
+          "peak_rss_bytes": 6918144
+        },
+        "regions": {
+          "files": [
+            {
+              "path": "app/Billing/Adjustment.ts",
+              "complete": false,
+              "bytes": 12213,
+              "overhead": 0,
+              "regions": [
+                [
+                  1,
+                  151
+                ]
+              ]
+            }
+          ],
+          "delivered": [
+            true,
+            false
+          ],
+          "violations": [],
+          "context_bytes": 12213,
+          "timings_us": [
+            4417,
+            3327,
+            3489,
+            4475,
+            3048,
+            3183,
+            4912,
+            3270,
+            3329
+          ],
+          "peak_rss_bytes": 6938624
+        }
+      }
+    },
+    {
+      "case": "invoice-rule",
+      "repository": "invoice",
+      "family": "single",
+      "required": [
+        {
+          "path": "app/Billing/Adjustment.ts",
+          "first": 287,
+          "last": 287,
+          "documentation": true
+        }
+      ],
+      "arms": {
+        "original": {
+          "files": [
+            {
+              "path": "app/Billing/Adjustment.ts",
+              "complete": false,
+              "bytes": 12287,
+              "overhead": 0,
+              "regions": [
+                [
+                  212,
+                  361
+                ]
+              ]
+            }
+          ],
+          "delivered": [
+            true
+          ],
+          "violations": [],
+          "context_bytes": 12287,
+          "timings_us": [
+            4132,
+            2535,
+            2226,
+            3003,
+            3011,
+            2337,
+            2750,
+            2707,
+            2084
+          ],
+          "peak_rss_bytes": 6946816
+        },
+        "aligned": {
+          "files": [
+            {
+              "path": "app/Billing/Adjustment.ts",
+              "complete": false,
+              "bytes": 12287,
+              "overhead": 0,
+              "regions": [
+                [
+                  212,
+                  361
+                ]
+              ]
+            }
+          ],
+          "delivered": [
+            true
+          ],
+          "violations": [],
+          "context_bytes": 12287,
+          "timings_us": [
+            3375,
+            2885,
+            2691,
+            3297,
+            3007,
+            2405,
+            4004,
+            2634,
+            2658
+          ],
+          "peak_rss_bytes": 6901760
+        },
+        "regions": {
+          "files": [
+            {
+              "path": "app/Billing/Adjustment.ts",
+              "complete": false,
+              "bytes": 12287,
+              "overhead": 0,
+              "regions": [
+                [
+                  212,
+                  361
+                ]
+              ]
+            }
+          ],
+          "delivered": [
+            true
+          ],
+          "violations": [],
+          "context_bytes": 12287,
+          "timings_us": [
+            3976,
+            3306,
+            3324,
+            3912,
+            3366,
+            3430,
+            6494,
+            4364,
+            3396
+          ],
+          "peak_rss_bytes": 6909952
+        }
+      }
+    },
+    {
+      "case": "invoice-short",
+      "repository": "invoice",
+      "family": "short",
+      "required": [
+        {
+          "path": "app/Billing/config.ts",
+          "first": 1,
+          "last": 1,
+          "documentation": false
+        }
+      ],
+      "arms": {
+        "original": {
+          "files": [
+            {
+              "path": "app/Billing/config.ts",
+              "complete": true,
+              "bytes": 38,
+              "overhead": 0,
+              "regions": [
+                [
+                  1,
+                  1
+                ]
+              ]
+            },
+            {
+              "path": "archive/invoice_index.ts",
+              "complete": true,
+              "bytes": 49,
+              "overhead": 0,
+              "regions": [
+                [
+                  1,
+                  1
+                ]
+              ]
+            }
+          ],
+          "delivered": [
+            true
+          ],
+          "violations": [],
+          "context_bytes": 87,
+          "timings_us": [
+            3426,
+            2084,
+            2246,
+            4683,
+            2519,
+            2219,
+            5754,
+            2498,
+            2379
+          ],
+          "peak_rss_bytes": 6656000
+        },
+        "aligned": {
+          "files": [
+            {
+              "path": "app/Billing/config.ts",
+              "complete": true,
+              "bytes": 38,
+              "overhead": 0,
+              "regions": [
+                [
+                  1,
+                  1
+                ]
+              ]
+            },
+            {
+              "path": "archive/invoice_index.ts",
+              "complete": true,
+              "bytes": 49,
+              "overhead": 0,
+              "regions": [
+                [
+                  1,
+                  1
+                ]
+              ]
+            }
+          ],
+          "delivered": [
+            true
+          ],
+          "violations": [],
+          "context_bytes": 87,
+          "timings_us": [
+            3028,
+            2378,
+            2434,
+            5927,
+            2793,
+            2335,
+            2907,
+            2323,
+            3144
+          ],
+          "peak_rss_bytes": 6635520
+        },
+        "regions": {
+          "files": [
+            {
+              "path": "app/Billing/config.ts",
+              "complete": true,
+              "bytes": 38,
+              "overhead": 0,
+              "regions": [
+                [
+                  1,
+                  1
+                ]
+              ]
+            },
+            {
+              "path": "archive/invoice_index.ts",
+              "complete": true,
+              "bytes": 49,
+              "overhead": 0,
+              "regions": [
+                [
+                  1,
+                  1
+                ]
+              ]
+            }
+          ],
+          "delivered": [
+            true
+          ],
+          "violations": [],
+          "context_bytes": 87,
+          "timings_us": [
+            3091,
+            2678,
+            2035,
+            3393,
+            2179,
+            2191,
+            3398,
+            2373,
+            2302
+          ],
+          "peak_rss_bytes": 6721536
+        }
+      }
+    },
+    {
+      "case": "forest-distinct",
+      "repository": "forest",
+      "family": "distant",
+      "required": [
+        {
+          "path": "crates/survey/src/plots.rs",
+          "first": 553,
+          "last": 555,
+          "documentation": false
+        },
+        {
+          "path": "crates/survey/src/plots.rs",
+          "first": 296,
+          "last": 298,
+          "documentation": false
+        },
+        {
+          "path": "crates/survey/src/plots.rs",
+          "first": 68,
+          "last": 68,
+          "documentation": true
+        }
+      ],
+      "arms": {
+        "original": {
+          "files": [
+            {
+              "path": "crates/survey/src/plots.rs",
+              "complete": false,
+              "bytes": 12213,
+              "overhead": 0,
+              "regions": [
+                [
+                  222,
+                  372
+                ]
+              ]
+            },
+            {
+              "path": "crates/survey/src/options.rs",
+              "complete": true,
+              "bytes": 37,
+              "overhead": 0,
+              "regions": [
+                [
+                  1,
+                  1
+                ]
+              ]
+            }
+          ],
+          "delivered": [
+            false,
+            true,
+            false
+          ],
+          "violations": [],
+          "context_bytes": 12250,
+          "timings_us": [
+            3940,
+            2675,
+            2498,
+            3997,
+            3635,
+            2809,
+            3978,
+            2814,
+            3309
+          ],
+          "peak_rss_bytes": 6787072
+        },
+        "aligned": {
+          "files": [
+            {
+              "path": "crates/survey/src/plots.rs",
+              "complete": false,
+              "bytes": 12284,
+              "overhead": 0,
+              "regions": [
+                [
+                  1,
+                  150
+                ]
+              ]
+            },
+            {
+              "path": "crates/survey/src/options.rs",
+              "complete": true,
+              "bytes": 37,
+              "overhead": 0,
+              "regions": [
+                [
+                  1,
+                  1
+                ]
+              ]
+            }
+          ],
+          "delivered": [
+            false,
+            false,
+            true
+          ],
+          "violations": [],
+          "context_bytes": 12321,
+          "timings_us": [
+            6035,
+            3201,
+            3086,
+            4019,
+            3315,
+            3326,
+            3838,
+            3108,
+            3521
+          ],
+          "peak_rss_bytes": 6856704
+        },
+        "regions": {
+          "files": [
+            {
+              "path": "crates/survey/src/plots.rs",
+              "complete": false,
+              "bytes": 1613,
+              "overhead": 89,
+              "regions": [
+                [
+                  64,
+                  72
+                ],
+                [
+                  292,
+                  300
+                ],
+                [
+                  550,
+                  555
+                ]
+              ]
+            },
+            {
+              "path": "crates/survey/src/options.rs",
+              "complete": true,
+              "bytes": 37,
+              "overhead": 0,
+              "regions": [
+                [
+                  1,
+                  1
+                ]
+              ]
+            }
+          ],
+          "delivered": [
+            true,
+            true,
+            true
+          ],
+          "violations": [],
+          "context_bytes": 1739,
+          "timings_us": [
+            4229,
+            4095,
+            3513,
+            4888,
+            4090,
+            3500,
+            4670,
+            3662,
+            4024
+          ],
+          "peak_rss_bytes": 6877184
+        }
+      }
+    },
+    {
+      "case": "forest-repeat",
+      "repository": "forest",
+      "family": "distant",
+      "required": [
+        {
+          "path": "crates/survey/src/plots.rs",
+          "first": 553,
+          "last": 555,
+          "documentation": false
+        },
+        {
+          "path": "crates/survey/src/plots.rs",
+          "first": 296,
+          "last": 298,
+          "documentation": false
+        }
+      ],
+      "arms": {
+        "original": {
+          "files": [
+            {
+              "path": "crates/survey/src/plots.rs",
+              "complete": false,
+              "bytes": 12213,
+              "overhead": 0,
+              "regions": [
+                [
+                  221,
+                  371
+                ]
+              ]
+            }
+          ],
+          "delivered": [
+            false,
+            true
+          ],
+          "violations": [],
+          "context_bytes": 12213,
+          "timings_us": [
+            3475,
+            3080,
+            2715,
+            3330,
+            3244,
+            2394,
+            4922,
+            2487,
+            3209
+          ],
+          "peak_rss_bytes": 6856704
+        },
+        "aligned": {
+          "files": [
+            {
+              "path": "crates/survey/src/plots.rs",
+              "complete": false,
+              "bytes": 12213,
+              "overhead": 0,
+              "regions": [
+                [
+                  221,
+                  371
+                ]
+              ]
+            }
+          ],
+          "delivered": [
+            false,
+            true
+          ],
+          "violations": [],
+          "context_bytes": 12213,
+          "timings_us": [
+            3624,
+            2856,
+            2572,
+            3452,
+            3810,
+            2519,
+            6267,
+            2848,
+            2783
+          ],
+          "peak_rss_bytes": 6860800
+        },
+        "regions": {
+          "files": [
+            {
+              "path": "crates/survey/src/plots.rs",
+              "complete": false,
+              "bytes": 12213,
+              "overhead": 0,
+              "regions": [
+                [
+                  221,
+                  371
+                ]
+              ]
+            }
+          ],
+          "delivered": [
+            false,
+            true
+          ],
+          "violations": [],
+          "context_bytes": 12213,
+          "timings_us": [
+            4682,
+            3469,
+            3763,
+            4202,
+            3404,
+            3772,
+            4636,
+            3875,
+            3468
+          ],
+          "peak_rss_bytes": 6918144
+        }
+      }
+    },
+    {
+      "case": "forest-rule",
+      "repository": "forest",
+      "family": "single",
+      "required": [
+        {
+          "path": "crates/survey/src/plots.rs",
+          "first": 68,
+          "last": 68,
+          "documentation": true
+        }
+      ],
+      "arms": {
+        "original": {
+          "files": [
+            {
+              "path": "crates/survey/src/plots.rs",
+              "complete": false,
+              "bytes": 12284,
+              "overhead": 0,
+              "regions": [
+                [
+                  1,
+                  150
+                ]
+              ]
+            },
+            {
+              "path": "crates/survey/src/options.rs",
+              "complete": true,
+              "bytes": 37,
+              "overhead": 0,
+              "regions": [
+                [
+                  1,
+                  1
+                ]
+              ]
+            }
+          ],
+          "delivered": [
+            true
+          ],
+          "violations": [],
+          "context_bytes": 12321,
+          "timings_us": [
+            3510,
+            3375,
+            2599,
+            3276,
+            2847,
+            2729,
+            3371,
+            3708,
+            2493
+          ],
+          "peak_rss_bytes": 6832128
+        },
+        "aligned": {
+          "files": [
+            {
+              "path": "crates/survey/src/plots.rs",
+              "complete": false,
+              "bytes": 12284,
+              "overhead": 0,
+              "regions": [
+                [
+                  1,
+                  150
+                ]
+              ]
+            },
+            {
+              "path": "crates/survey/src/options.rs",
+              "complete": true,
+              "bytes": 37,
+              "overhead": 0,
+              "regions": [
+                [
+                  1,
+                  1
+                ]
+              ]
+            }
+          ],
+          "delivered": [
+            true
+          ],
+          "violations": [],
+          "context_bytes": 12321,
+          "timings_us": [
+            3955,
+            2951,
+            3386,
+            4562,
+            2943,
+            3176,
+            3949,
+            3082,
+            3878
+          ],
+          "peak_rss_bytes": 6938624
+        },
+        "regions": {
+          "files": [
+            {
+              "path": "crates/survey/src/plots.rs",
+              "complete": false,
+              "bytes": 12284,
+              "overhead": 0,
+              "regions": [
+                [
+                  1,
+                  150
+                ]
+              ]
+            },
+            {
+              "path": "crates/survey/src/options.rs",
+              "complete": true,
+              "bytes": 37,
+              "overhead": 0,
+              "regions": [
+                [
+                  1,
+                  1
+                ]
+              ]
+            }
+          ],
+          "delivered": [
+            true
+          ],
+          "violations": [],
+          "context_bytes": 12321,
+          "timings_us": [
+            4422,
+            3632,
+            3921,
+            4208,
+            3696,
+            3701,
+            5357,
+            3635,
+            3247
+          ],
+          "peak_rss_bytes": 7016448
+        }
+      }
+    },
+    {
+      "case": "forest-short",
+      "repository": "forest",
+      "family": "short",
+      "required": [
+        {
+          "path": "crates/survey/src/options.rs",
+          "first": 1,
+          "last": 1,
+          "documentation": false
+        }
+      ],
+      "arms": {
+        "original": {
+          "files": [
+            {
+              "path": "crates/survey/src/options.rs",
+              "complete": true,
+              "bytes": 37,
+              "overhead": 0,
+              "regions": [
+                [
+                  1,
+                  1
+                ]
+              ]
+            },
+            {
+              "path": "crates/survey/src/plots.rs",
+              "complete": false,
+              "bytes": 12284,
+              "overhead": 0,
+              "regions": [
+                [
+                  1,
+                  150
+                ]
+              ]
+            }
+          ],
+          "delivered": [
+            true
+          ],
+          "violations": [],
+          "context_bytes": 12321,
+          "timings_us": [
+            6204,
+            3619,
+            2946,
+            3860,
+            2578,
+            2960,
+            3464,
+            3062,
+            2429
+          ],
+          "peak_rss_bytes": 6848512
+        },
+        "aligned": {
+          "files": [
+            {
+              "path": "crates/survey/src/options.rs",
+              "complete": true,
+              "bytes": 37,
+              "overhead": 0,
+              "regions": [
+                [
+                  1,
+                  1
+                ]
+              ]
+            },
+            {
+              "path": "crates/survey/src/plots.rs",
+              "complete": false,
+              "bytes": 12284,
+              "overhead": 0,
+              "regions": [
+                [
+                  1,
+                  150
+                ]
+              ]
+            }
+          ],
+          "delivered": [
+            true
+          ],
+          "violations": [],
+          "context_bytes": 12321,
+          "timings_us": [
+            3938,
+            2985,
+            3575,
+            3603,
+            3379,
+            2768,
+            3389,
+            3541,
+            2724
+          ],
+          "peak_rss_bytes": 6864896
+        },
+        "regions": {
+          "files": [
+            {
+              "path": "crates/survey/src/options.rs",
+              "complete": true,
+              "bytes": 37,
+              "overhead": 0,
+              "regions": [
+                [
+                  1,
+                  1
+                ]
+              ]
+            },
+            {
+              "path": "crates/survey/src/plots.rs",
+              "complete": false,
+              "bytes": 12284,
+              "overhead": 0,
+              "regions": [
+                [
+                  1,
+                  150
+                ]
+              ]
+            }
+          ],
+          "delivered": [
+            true
+          ],
+          "violations": [],
+          "context_bytes": 12321,
+          "timings_us": [
+            5870,
+            5002,
+            3412,
+            4667,
+            4352,
+            3784,
+            3794,
+            3800,
+            3187
+          ],
+          "peak_rss_bytes": 6909952
+        }
+      }
+    }
+  ],
+  "fixture_sha256": "716d0836199e538c7fd30bfc4695461e77d07fc7ae5b1465d80113ca72b9d279",
+  "order_offset": 2,
+  "median_overhead_vs_aligned_pct": 16.89336691855583,
+  "repeated_identifier_complete": {
+    "original": 0,
+    "aligned": 0,
+    "regions": 0
+  }
+}

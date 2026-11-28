@@ -74,3 +74,7 @@ For split-source evidence, use `benchmarks.multi_region_measure`.
 Compare exact source bytes and coordinate unions, and charge region
 labels and omitted gaps within the file budget. Keep a one-region
 diagnostic and preserve partial-file edit ineligibility.
+
+For split-source confirmation, freeze repeated-identifier controls and
+repeat full paired sweeps with rotated process starts. Declare the
+latency gate's comparator before measurement and retain each sweep.

@@ -17,9 +17,11 @@ multi-edit infrastructure. The [excerpt alignment confirmation](research/2026-11
 found that neither new selector met the span or documentation gate.
 Identifier alignment stays experimental at 25/28 spans with one
 documentation regression. The [multi-region lab prototype](research/2026-11-28-multi-region-results.md)
-recovered three distant-evidence tasks in development. Latency crossed
-the proposed threshold across runs, so keep the prototype internal and
-retain the existing baseline for comparison.
+recovered three distant-evidence tasks in development. Its
+[independent confirmation](research/2026-11-28-multi-region-confirmation.md)
+delivered 16/24 complete tasks and 37/45 spans. All six repeated-identifier
+tasks remained incomplete. All three sweeps exceeded the 20% latency gate
+against the original selector. Keep the prototype opt-in in the lab.
 Review the
 [memory and runtime reuse plan](research/2026-11-28-inference-memory-review-plan.md)
 before live inference. Semantic qualification still requires a separately
