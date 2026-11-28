@@ -96,7 +96,7 @@ def main():
     buckets = {family: [r for r in rows if r["family"] == family]
                for family in sorted({r["family"] for r in rows})}
     outcomes = {family: [sum(r["passed"] for r in group), len(group)] for family, group in buckets.items()}
-    positive = buckets["single_in_context"] + buckets["ambiguous"]
+    positive = buckets.get("single_in_context", []) + buckets.get("ambiguous", [])
     for arm, metrics in summary.items():
         metrics.pop("complete_tasks")
         metrics["positive_tasks_with_all_spans"] = sum(all(r["arms"][arm]["delivered"]) for r in positive)
