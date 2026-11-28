@@ -10,7 +10,7 @@ from tempfile import TemporaryDirectory
 
 from .excerpt_confirmation_measure import FILE_BYTE_LIMIT, FILE_LIMIT, snapshot, summarise
 from .identity import sha256_file
-from .multi_region_cases import fixtures
+from . import multi_region_cases, multi_region_confirmation_cases
 
 
 ARMS = {"original": (), "aligned": ("--align-excerpts",), "regions": ("--region-limit", "3")}
@@ -73,12 +73,15 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--lab", type=Path, required=True)
     parser.add_argument("--output", type=Path, required=True)
+    parser.add_argument("--confirmation", action="store_true")
+    parser.add_argument("--order-offset", type=int, choices=range(len(ARMS)), default=0)
     args = parser.parse_args()
+    corpus = multi_region_confirmation_cases if args.confirmation else multi_region_cases
     lab = args.lab.resolve(strict=True)
     reports = []
     source_unchanged = True
     with TemporaryDirectory() as temporary:
-        for repo, sources, cases in fixtures():
+        for repo, sources, cases in corpus.fixtures():
             root = Path(temporary) / repo
             for path, source in sources.items():
                 dest = root / path
@@ -89,7 +92,7 @@ def main():
                 order = tuple(ARMS)
                 samples = {arm: [] for arm in order}
                 for repeat in range(3):
-                    rotate = (len(reports) + repeat) % len(order)
+                    rotate = (args.order_offset + len(reports) + repeat) % len(order)
                     for arm in order[rotate:] + order[:rotate]:
                         samples[arm] += probe(lab, root, case.prompt, ARMS[arm])
                 reference = check(probe(lab, root, case.prompt, ("--region-limit", "1"))[0], case, sources)
@@ -133,6 +136,15 @@ def main():
     report = {"lab_sha256": sha256_file(lab), "summary": summary, "distant_complete_tasks": distant,
               "median_overhead_pct": overhead, "regressions": losses, "gate": gates,
               "source_unchanged": source_unchanged, "cases": reports}
+    if args.confirmation:
+        gates["complete_task_recall"] = 10 * candidate["complete_tasks"] >= 9 * candidate["tasks"]
+        report.update(
+            fixture_sha256=sha256_file(Path(corpus.__file__)), order_offset=args.order_offset,
+            median_overhead_vs_aligned_pct=100 * (candidate["median_us"] / summary["aligned"]["median_us"] - 1),
+            repeated_identifier_complete={arm: sum(all(r["arms"][arm]["delivered"])
+                                                 for r in reports if r["case"].endswith("-repeat"))
+                                          for arm in ARMS},
+        )
     with args.output.open("x", encoding="utf-8") as output:
         json.dump(report, output, indent=2)
         output.write("\n")
