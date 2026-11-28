@@ -5,7 +5,7 @@ use std::{borrow::Cow, collections::{BTreeMap, BTreeSet}};
 use std::path::Path;
 
 mod multi_region;
-pub use multi_region::{region_overhead, retrieve_lab_regions, LabRegion};
+pub use multi_region::{region_overhead, retrieve_lab_declarations, retrieve_lab_regions, LabRegion};
 
 const FILE_LIMIT: usize = 4;
 const FILE_BYTES: usize = 12 * 1024;
