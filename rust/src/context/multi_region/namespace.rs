@@ -309,4 +309,52 @@ mod tests {
         .unwrap();
         assert!(unqualified.candidates.unwrap().is_empty());
     }
+
+    #[test]
+    fn ranking_and_evidence_checks_do_not_share_stale_owner_matches() {
+        let home = tempfile::tempdir().unwrap();
+        let path = home.path().join("Worker.php");
+        let matching = "<?php\nnamespace App;\nclass Worker {\npublic function dispatch() {\nreturn 1;\n}\n}\n";
+        let different = matching.replace("dispatch", "register");
+        assert_eq!(matching.len(), different.len());
+        let task = "Find the definition of App\\Worker::dispatch.";
+        let subject = namespace_subject(task).unwrap();
+        let project = Project::new(home.path()).unwrap();
+        for matched_during_ranking in [true, false] {
+            let (old, new) = if matched_during_ranking {
+                (matching, different.as_str())
+            } else {
+                (different.as_str(), matching)
+            };
+            std::fs::write(&path, old).unwrap();
+            let bonus = |_: &str, source: &str| {
+                let matched = namespaced_method(source, &subject).is_some();
+                assert_eq!(matched, matched_during_ranking);
+                std::fs::write(&path, new).unwrap();
+                if matched {
+                    1000
+                } else {
+                    0
+                }
+            };
+            let mut seen = None;
+            let mut observe =
+                |excerpt: &ContextExcerpt, snapshot: Option<&str>, _: Option<&[u32]>| {
+                    let source = snapshot.unwrap_or(&excerpt.read.text);
+                    seen = Some(namespaced_method(source, &subject).is_some());
+                };
+            let output = retrieve_lab_with_excerpt(
+                &project,
+                task,
+                LabRetrieval::Normalized,
+                Some(false),
+                Some((&mut observe, false)),
+                Some(&bonus),
+            )
+            .unwrap();
+            assert_eq!(output.files.len(), 1);
+            assert_eq!(output.files[0].text, new);
+            assert_eq!(seen, Some(!matched_during_ranking));
+        }
+    }
 }

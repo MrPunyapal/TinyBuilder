@@ -102,3 +102,8 @@ For bounded symbol lookup, distinguish exact ownership from span recall.
 Report ambiguity, unresolved grammar and inspection limits separately.
 Test duplicate owners beyond the ranking cap and retain detected
 candidates in diagnostics when evidence cannot fit.
+
+For ranking changes, keep the retrieval cap fixed and score delivered
+spans and exact owners against the prior ranking. Separate verified
+ranking input from the selected source snapshot. Include stale-source,
+comment-decoy and capped-scan controls.

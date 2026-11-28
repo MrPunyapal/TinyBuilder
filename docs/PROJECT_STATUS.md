@@ -43,7 +43,11 @@ independent confirmation. The
 [namespace lookup lab](research/2026-11-29-php-namespace-results.md)
 identified the expected owners or ambiguity on all 11 positive tasks.
 It keeps unsupported aliases and inherited methods unresolved. Its
-results are explicitly scoped to the checked ranked files.
+results are explicitly scoped to the checked ranked files. The
+[exact-owner ranking experiment](research/2026-11-29-php-owner-ranking-results.md)
+recovered all 12 targeted confirmation tasks and 13 spans previously
+buried by lexical distractors. It met the 20% timing limit on the
+synthetic inventories and remains opt-in.
 Review the
 [memory and runtime reuse plan](research/2026-11-28-inference-memory-review-plan.md)
 before live inference. Semantic qualification still requires a separately
