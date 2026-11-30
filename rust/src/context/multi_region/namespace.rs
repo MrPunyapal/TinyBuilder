@@ -415,4 +415,21 @@ mod tests {
         padding.push('x');
         assert!(method_region(&format!("{prefix}{}", body(&padding)), start, end, None).is_none());
     }
+
+    #[test]
+    fn byte_budget_does_not_combine_methods_in_unsupported_multi_namespace_source() {
+        let home = tempfile::tempdir().unwrap();
+        let body = "<?php\nnamespace Lab;\nclass Invoice {\n public function close() {\n return 1;\n }\n}\nnamespace Archive;\nclass Invoice {\n public function close() {\n return 2;\n }\n}\n";
+        std::fs::write(home.path().join("invoice.php"), body).unwrap();
+        let project = Project::new(home.path()).unwrap();
+        let task = "Find the definition of Lab\\Invoice::close.";
+        let baseline = retrieve_lab_php_namespace(&project, task, 3, true, true).unwrap();
+        let measured =
+            retrieve_lab_php_namespace_byte_budgeted(&project, task, 3, true, true).unwrap();
+        assert!(baseline.candidates.unwrap().is_empty());
+        assert!(measured.candidates.unwrap().is_empty());
+        assert_eq!(measured.regions, baseline.regions);
+        assert_eq!(measured.context.ranges, baseline.context.ranges);
+        assert_eq!(measured.context.files[0].text, body);
+    }
 }

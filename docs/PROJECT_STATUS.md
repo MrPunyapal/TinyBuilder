@@ -1,6 +1,6 @@
 # TinyBuilder project status
 
-Dated snapshot: 2026-11-29. Verified remotely at authoring, not live status.
+Dated snapshot: 2026-11-30. Verified remotely at authoring, not live status.
 Before acting, recheck [main](https://github.com/MrPunyapal/TinyBuilder/tree/main),
 [open PRs](https://github.com/MrPunyapal/TinyBuilder/pulls) and exact-head CI.
 Only local Codex can inspect its uncommitted work. Update this page when a
@@ -50,9 +50,12 @@ buried by lexical distractors. It met the 20% timing limit on the
 synthetic inventories and remains opt-in. The
 [upstream ranking comparison](research/2026-11-29-php-upstream-ranking-results.md)
 found identical namespace payloads with and without the boost. Both
-completed 23/30 tasks. Six verified methods were omitted by the 16-line
-limit, so the next evidence experiment should test the byte budget on
-longer methods.
+completed 23/30 tasks. The
+[byte-budget replay](research/2026-11-30-php-method-bytes-results.md)
+recovered all six methods omitted by the 16-line cutoff and reached
+29/30 tasks in all three sweeps. Illuminate Collections exceeded the
+per-project latency limit in every sweep. Keep the byte-budget arm
+opt-in and require a new independent corpus for promotion.
 Review the
 [memory and runtime reuse plan](research/2026-11-28-inference-memory-review-plan.md)
 before live inference. Semantic qualification still requires a separately

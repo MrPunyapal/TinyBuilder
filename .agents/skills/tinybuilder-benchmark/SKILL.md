@@ -112,3 +112,9 @@ For upstream retrieval confirmation, pin and hash inert source trees.
 Separate exact owner discovery from evidence delivery. Check related
 repositories for overlap and report latency per repository alongside
 the aggregate median. Keep upstream files outside the repository.
+
+For complete evidence under a byte cap, charge exact UTF-8 bytes
+including CRLF and range labels. Test the limit and one byte over.
+Report over-budget evidence explicitly and retain verified candidates.
+Treat a corpus used for diagnosis as a recovery replay. Retain both
+aggregate and per-project latency outcomes.
