@@ -63,7 +63,12 @@ missed the Collections latency limit in all three sweeps. The
 [line scoring experiment](research/2026-12-01-php-line-score-results.md)
 reduced isolated scoring time while preserving 90/90 replay payloads.
 Collections still exceeded the 20% project limit in all three runs.
-The optimization remains an experiment.
+The optimization remains an experiment. The
+[fresh upstream PHP confirmation](research/2026-12-01-php-fresh-confirmation-results.md)
+completed 14/24 tasks and delivered 20/24 spans. Timing passed all four
+project gates. A single inline strict-types header diagnostic recovered
+seven exact methods and remained below 22/24. Keep the byte-budget
+option experimental.
 Review the
 [memory and runtime reuse plan](research/2026-11-28-inference-memory-review-plan.md)
 before live inference. Semantic qualification still requires a separately
