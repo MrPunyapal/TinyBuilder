@@ -7,7 +7,7 @@ use std::{borrow::Cow, collections::BTreeMap};
 mod declarations;
 mod structural;
 mod namespace;
-pub use namespace::{retrieve_lab_php_namespace, retrieve_lab_php_namespace_ranked, NamespaceLookup, PhpOwnerCandidate};
+pub use namespace::{retrieve_lab_php_namespace, retrieve_lab_php_namespace_byte_budgeted, retrieve_lab_php_namespace_ranked, NamespaceLookup, PhpOwnerCandidate};
 
 const MAX_CANDIDATES: usize = 64;
 const NEARBY_LINES: usize = 4;

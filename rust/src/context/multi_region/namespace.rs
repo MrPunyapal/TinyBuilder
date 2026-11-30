@@ -36,6 +36,7 @@ pub fn retrieve_lab_php_namespace(
         declaration_pairs,
         complete_edge,
         false,
+        Some(16),
     )
 }
 
@@ -47,7 +48,34 @@ pub fn retrieve_lab_php_namespace_ranked(
     declaration_pairs: bool,
     complete_edge: bool,
 ) -> Result<NamespaceLookup> {
-    retrieve_namespace(project, task, limit, declaration_pairs, complete_edge, true)
+    retrieve_namespace(
+        project,
+        task,
+        limit,
+        declaration_pairs,
+        complete_edge,
+        true,
+        Some(16),
+    )
+}
+
+/// Deliver a complete verified method when it fits the existing file-byte budget.
+pub fn retrieve_lab_php_namespace_byte_budgeted(
+    project: &Project,
+    task: &str,
+    limit: usize,
+    declaration_pairs: bool,
+    complete_edge: bool,
+) -> Result<NamespaceLookup> {
+    retrieve_namespace(
+        project,
+        task,
+        limit,
+        declaration_pairs,
+        complete_edge,
+        false,
+        None,
+    )
 }
 
 fn retrieve_namespace(
@@ -57,6 +85,7 @@ fn retrieve_namespace(
     declaration_pairs: bool,
     complete_edge: bool,
     boost_exact_owner: bool,
+    method_line_limit: Option<usize>,
 ) -> Result<NamespaceLookup> {
     ensure!((1..=3).contains(&limit), "Invalid lab region limit");
     let Some(subject) = namespace_subject(task) else {
@@ -86,7 +115,7 @@ fn retrieve_namespace(
             let source = source
                 .or_else(|| (!excerpt.read.truncated).then_some(excerpt.read.text.as_str()))?;
             let (namespace, (start, end)) = namespaced_method(source, &subject)?;
-            let region = method_region(source, start, end);
+            let region = method_region(source, start, end, method_line_limit);
             let owner = if namespace.is_empty() {
                 subject.owner.to_owned()
             } else {
@@ -165,8 +194,13 @@ fn retrieve_namespace(
     })
 }
 
-fn method_region(source: &str, start: usize, end: usize) -> Option<LabRegion> {
-    if end - start > 16 {
+fn method_region(
+    source: &str,
+    start: usize,
+    end: usize,
+    line_limit: Option<usize>,
+) -> Option<LabRegion> {
+    if line_limit.is_some_and(|limit| end - start > limit) {
         return None;
     }
     let mut lines = source.split_inclusive('\n');
@@ -356,5 +390,29 @@ mod tests {
             assert_eq!(output.files[0].text, new);
             assert_eq!(seen, Some(!matched_during_ranking));
         }
+    }
+
+    #[test]
+    fn method_budget_charges_utf8_bytes_crlf_and_labels() {
+        let prefix = "// prefix\r\n";
+        let start = 1;
+        let end = 4;
+        let body =
+            |padding: &str| format!("function close() {{\r\n    return '{padding}';\r\n}}\r\n");
+        let available = FILE_BYTES - region_overhead(start + 1, end, false) - body("").len();
+        let mut padding = "é".repeat(available / 2);
+        if available % 2 != 0 {
+            padding.push('x');
+        }
+        let source = format!("{prefix}{}", body(&padding));
+        let exact = method_region(&source, start, end, None).unwrap();
+        assert_eq!(exact.start_byte, prefix.len());
+        assert_eq!(exact.end_byte, source.len());
+        assert_eq!(
+            exact.text.len() + region_overhead(start + 1, end, false),
+            FILE_BYTES
+        );
+        padding.push('x');
+        assert!(method_region(&format!("{prefix}{}", body(&padding)), start, end, None).is_none());
     }
 }

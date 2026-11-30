@@ -3,7 +3,7 @@ use anyhow::{ensure, Result};
 use clap::Parser;
 use serde_json::json;
 use std::{path::PathBuf, time::Instant};
-use tinybuilder::{context::{region_overhead, retrieve_lab, retrieve_lab_aligned, retrieve_lab_declarations, retrieve_lab_regions, retrieve_lab_regions_reusing_source, retrieve_lab_regions_sharing_masks, retrieve_lab_php_windows, retrieve_lab_php_namespace, retrieve_lab_php_namespace_ranked, LabRetrieval, PhpWindows}, project::Project};
+use tinybuilder::{context::{region_overhead, retrieve_lab, retrieve_lab_aligned, retrieve_lab_declarations, retrieve_lab_regions, retrieve_lab_regions_reusing_source, retrieve_lab_regions_sharing_masks, retrieve_lab_php_windows, retrieve_lab_php_namespace, retrieve_lab_php_namespace_byte_budgeted, retrieve_lab_php_namespace_ranked, LabRetrieval, PhpWindows}, project::Project};
 
 #[derive(Parser)]
 struct Args {
@@ -37,6 +37,9 @@ struct Args {
     /// Rank verified literal PHP owners ahead of lexical distractors.
     #[arg(long, requires = "namespace_php")]
     rank_php_owner: bool,
+    /// Use the file-byte budget for complete verified PHP methods.
+    #[arg(long, requires = "namespace_php", conflicts_with = "rank_php_owner")]
+    byte_budget_php: bool,
     /// Include a matching method's closing brace when a split window clips it.
     #[arg(long, requires = "reuse_source", conflicts_with = "share_line_masks")]
     complete_php_edge: bool,
@@ -58,7 +61,9 @@ fn main() -> Result<()> {
         let start = Instant::now();
         let mut resolution = None;
         let result = if args.namespace_php {
-            let retrieve = if args.rank_php_owner {
+            let retrieve = if args.byte_budget_php {
+                retrieve_lab_php_namespace_byte_budgeted
+            } else if args.rank_php_owner {
                 retrieve_lab_php_namespace_ranked
             } else {
                 retrieve_lab_php_namespace
@@ -71,9 +76,14 @@ fn main() -> Result<()> {
                         1 => "single_in_context",
                         _ => "ambiguous",
                     };
-                    json!({"status": status, "scope": "ranked_checked_files", "candidates": items.into_iter().map(|item|
-                        json!({"path": item.path, "owner": item.owner, "method": item.method, "evidence_included": item.evidence_included})
-                    ).collect::<Vec<_>>()})
+                    json!({"status": status, "scope": "ranked_checked_files", "candidates": items.into_iter().map(|item| {
+                        let mut candidate = json!({"path": item.path, "owner": item.owner,
+                            "method": item.method, "evidence_included": item.evidence_included});
+                        if args.byte_budget_php && !item.evidence_included {
+                            candidate["evidence_omission"] = json!("byte_budget");
+                        }
+                        candidate
+                    }).collect::<Vec<_>>()})
                 });
                 (lookup.context, Some(lookup.regions))
             })
