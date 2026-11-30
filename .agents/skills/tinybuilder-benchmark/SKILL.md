@@ -118,3 +118,7 @@ including CRLF and range labels. Test the limit and one byte over.
 Report over-budget evidence explicitly and retain verified candidates.
 Treat a corpus used for diagnosis as a recovery replay. Retain both
 aggregate and per-project latency outcomes.
+
+Use unique scorer keys when task names or exact method names repeat.
+Verify archive key counts before comparing payloads and retain the
+source-path component on the scorer side.

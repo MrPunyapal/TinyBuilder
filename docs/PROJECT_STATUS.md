@@ -1,6 +1,6 @@
 # TinyBuilder project status
 
-Dated snapshot: 2026-11-30. Verified remotely at authoring, not live status.
+Dated snapshot: 2026-12-01. Verified remotely at authoring, not live status.
 Before acting, recheck [main](https://github.com/MrPunyapal/TinyBuilder/tree/main),
 [open PRs](https://github.com/MrPunyapal/TinyBuilder/pulls) and exact-head CI.
 Only local Codex can inspect its uncommitted work. Update this page when a
@@ -36,7 +36,7 @@ on this corpus. Shared masks had inconsistent median savings, and recall
 remained 20/24 tasks and 27/32 spans. Focus lab follow-up on scoped
 retrieval and excerpt boundaries. The
 [scoped PHP and boundary confirmation](research/2026-11-29-php-scoped-retrieval-results.md)
-completed 24/24 focused synthetic tasks and 32/32 spans with 8.9–10.3%
+completed 24/24 focused synthetic tasks and 32/32 spans with 8.9â€“10.3%
 median overhead. A replay on the earlier broader corpus recovered two
 of four misses. Keep both flags in the lab pending structurally more
 independent confirmation. The
@@ -55,7 +55,11 @@ completed 23/30 tasks. The
 recovered all six methods omitted by the 16-line cutoff and reached
 29/30 tasks in all three sweeps. Illuminate Collections exceeded the
 per-project latency limit in every sweep. Keep the byte-budget arm
-opt-in and require a new independent corpus for promotion.
+opt-in and require a new independent corpus for promotion. The
+[latency diagnosis](research/2026-12-01-php-latency-diagnosis.md)
+identified additional aligned excerpt computation and PHP window
+selection. Sharing line masks preserved 90/90 payloads and still
+missed the Collections latency limit in all three sweeps.
 Review the
 [memory and runtime reuse plan](research/2026-11-28-inference-memory-review-plan.md)
 before live inference. Semantic qualification still requires a separately
