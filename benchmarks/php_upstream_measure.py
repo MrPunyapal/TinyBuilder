@@ -5,6 +5,7 @@ from dataclasses import asdict
 from hashlib import sha256
 import json
 from pathlib import Path
+from statistics import median
 
 from .excerpt_confirmation_measure import snapshot, summarise
 from .identity import sha256_file
@@ -51,7 +52,10 @@ def measure(args):
     lab = args.lab.resolve(strict=True)
     rows, identities = [], {}
     immutable = True
-    order = tuple(ARMS)
+    arms_to_run = ARMS | ({"byte_methods": (*ARMS["namespace"], "--byte-budget-php")}
+                          if args.byte_methods else {})
+    candidate_name = "byte_methods" if args.byte_methods else "owner_rank"
+    order = tuple(arms_to_run)
     for name, (repo, commit, license_id) in PINS.items():
         root = (args.source_root / name).resolve(strict=True)
         before = snapshot(root)
@@ -68,7 +72,7 @@ def measure(args):
             for repeat in range(3):
                 shift = (args.order_offset + len(rows) + repeat) % len(order)
                 for arm in order[shift:] + order[:shift]:
-                    series[arm].extend(probe(lab, root, case.prompt, ARMS[arm]))
+                    series[arm].extend(probe(lab, root, case.prompt, arms_to_run[arm]))
             arms = {}
             for arm, samples in series.items():
                 if len(samples) != 9:
@@ -106,29 +110,39 @@ def measure(args):
                                for name in ("exact_owner", "evidence_omitted", "unresolved", "wrong_owner")},
             "median_overhead_pct": 100 * (hits["median_us"] / summary["original"]["median_us"] - 1),
         }
-    candidate = summary["owner_rank"]
-    details = quality["owner_rank"]
+    candidate = summary[candidate_name]
+    details = quality[candidate_name]
     complete = details["owner_tasks_complete"] + details["ordinary_tasks_complete"]
     gates = {
         "task_recall": 10 * complete >= 9 * len(rows),
         "required_span_recall": 10 * candidate["required_spans_delivered"] >= 9 * candidate["required_spans"],
         "wrong_owner": details["owner_outcomes"]["wrong_owner"] == 0,
         "latency": details["median_overhead_pct"] <= 20,
-        "controls_preserved": all(r["arms"]["owner_rank"]["payload_sha256"] == r["arms"]["namespace"]["payload_sha256"]
+        "controls_preserved": all(r["arms"][candidate_name]["payload_sha256"] == r["arms"]["namespace"]["payload_sha256"]
                                   for r in ordinary),
         "retained_reference_spans": all(not before or after for r in rows
                                         for before, after in zip(r["arms"]["namespace"]["delivered"],
-                                                                 r["arms"]["owner_rank"]["delivered"])),
+                                                                 r["arms"][candidate_name]["delivered"])),
         "scope_budgets_and_stability": immutable and all(not arm["violations"] for arm in summary.values()),
     }
-    return {"lab_sha256": sha256_file(lab), "order_offset": args.order_offset, "sources": identities,
-            "source_unchanged": immutable, "summary": summary, "quality": quality, "gate": gates, "cases": rows}
+    report = {"lab_sha256": sha256_file(lab), "order_offset": args.order_offset, "sources": identities,
+              "source_unchanged": immutable, "summary": summary, "quality": quality, "gate": gates, "cases": rows}
+    if args.byte_methods:
+        per_project = {}
+        for name in PINS:
+            cases = [r for r in rows if r["repository"] == name]
+            timings = {arm: median(median(r["arms"][arm]["timings_us"]) for r in cases) for arm in order}
+            per_project[name] = {"median_us": timings, "overhead_pct": 100 * (timings[candidate_name] / timings["original"] - 1)}
+        report.update(candidate=candidate_name, per_project=per_project)
+        gates["per_project_latency"] = all(p["overhead_pct"] <= 20 for p in per_project.values())
+    return report
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--source-root", type=Path, required=True)
     parser.add_argument("--prepare-only", action="store_true")
+    parser.add_argument("--byte-methods", action="store_true")
     parser.add_argument("--lab", type=Path)
     parser.add_argument("--output", type=Path)
     parser.add_argument("--order-offset", type=int, choices=(0, 1, 2), default=0)
