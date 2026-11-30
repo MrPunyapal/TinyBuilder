@@ -48,7 +48,7 @@ def owner_outcome(case, target, resolution):
     return "exact_owner", False
 
 
-def measure(args):
+def measure(args, *, pins=PINS, tree_sha256=TREE_SHA256, task_cases=tasks):
     lab = args.lab.resolve(strict=True)
     rows, identities = [], {}
     immutable = True
@@ -56,16 +56,16 @@ def measure(args):
                           if args.byte_methods else {})
     candidate_name = "byte_methods" if args.byte_methods else "owner_rank"
     order = tuple(arms_to_run)
-    for name, (repo, commit, license_id) in PINS.items():
+    for name, (repo, commit, license_id) in pins.items():
         root = (args.source_root / name).resolve(strict=True)
         before = snapshot(root)
         digest = inventory_digest(before)
-        if digest != TREE_SHA256[name]:
+        if digest != tree_sha256[name]:
             raise ValueError(f"Pinned source tree differs for {repo}")
         sources = read_sources(root, before)
         identities[name] = {"repository": repo, "commit": commit, "license": license_id,
                             "files": len(before), "tree_sha256": digest}
-        for case, target in tasks(name):
+        for case, target in task_cases(name):
             if any(s.path not in sources or len(sources[s.path].splitlines()) < s.last for s in case.required):
                 raise ValueError(f"Missing source span for {case.name}")
             series = {arm: [] for arm in order}
@@ -129,7 +129,7 @@ def measure(args):
               "source_unchanged": immutable, "summary": summary, "quality": quality, "gate": gates, "cases": rows}
     if args.byte_methods:
         per_project = {}
-        for name in PINS:
+        for name in pins:
             cases = [r for r in rows if r["repository"] == name]
             timings = {arm: median(median(r["arms"][arm]["timings_us"]) for r in cases) for arm in order}
             per_project[name] = {"median_us": timings, "overhead_pct": 100 * (timings[candidate_name] / timings["original"] - 1)}
@@ -142,17 +142,33 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--source-root", type=Path, required=True)
     parser.add_argument("--prepare-only", action="store_true")
+    parser.add_argument("--fresh-confirmation", action="store_true",
+                        help="Use the separately pinned PHP confirmation corpus")
     parser.add_argument("--byte-methods", action="store_true")
     parser.add_argument("--lab", type=Path)
     parser.add_argument("--output", type=Path)
     parser.add_argument("--order-offset", type=int, choices=(0, 1, 2), default=0)
     args = parser.parse_args()
+    if args.fresh_confirmation:
+        from . import php_independent_cases as fresh
+
+        pins, tree_sha256, task_cases = fresh.PINS, fresh.TREE_SHA256, fresh.tasks
+    else:
+        pins, tree_sha256, task_cases = PINS, TREE_SHA256, tasks
     if args.prepare_only:
-        acquire_all(args.source_root)
+        acquire_all(args.source_root, pins)
         return 0
     if not (args.lab and args.output):
         parser.error("measurement requires --lab and --output")
-    report = measure(args)
+    if args.fresh_confirmation and not args.byte_methods:
+        parser.error("fresh confirmation requires --byte-methods")
+    report = measure(args, pins=pins, tree_sha256=tree_sha256, task_cases=task_cases)
+    if args.fresh_confirmation:
+        report["gate"]["ordinary_original_spans_retained"] = all(
+            not original or byte_methods for row in report["cases"] if row["family"] == "ordinary"
+            for original, byte_methods in zip(row["arms"]["original"]["delivered"],
+                                             row["arms"]["byte_methods"]["delivered"])
+        )
     with args.output.open("x", encoding="utf-8") as output:
         header = json.dumps({k: v for k, v in report.items() if k != "cases"}, indent=2).removesuffix("\n}")
         output.write(header + ',\n  "cases": [\n')

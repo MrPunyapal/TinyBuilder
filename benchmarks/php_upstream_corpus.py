@@ -35,8 +35,8 @@ def safe_part(part):
             and not re.fullmatch(r"(CON|PRN|AUX|NUL|COM[1-9]|LPT[1-9])", part.split(".")[0], re.I))
 
 
-def acquire(root, name):
-    repo, commit, _license = PINS[name]
+def acquire(root, name, pins=PINS):
+    repo, commit, _license = pins[name]
     url = f"https://codeload.github.com/{repo}/zip/{commit}"
     with urlopen(url, timeout=30) as response:
         data = response.read(8_000_001)
@@ -65,7 +65,7 @@ def acquire(root, name):
                 stream.write(archive.read(entry))
 
 
-def acquire_all(root):
+def acquire_all(root, pins=PINS):
     root.mkdir(parents=True, exist_ok=False)
     with ThreadPoolExecutor(max_workers=3) as workers:
-        list(workers.map(lambda name: acquire(root, name), PINS))
+        list(workers.map(lambda name: acquire(root, name, pins), pins))
