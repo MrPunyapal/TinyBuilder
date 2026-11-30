@@ -59,7 +59,11 @@ opt-in and require a new independent corpus for promotion. The
 [latency diagnosis](research/2026-12-01-php-latency-diagnosis.md)
 identified additional aligned excerpt computation and PHP window
 selection. Sharing line masks preserved 90/90 payloads and still
-missed the Collections latency limit in all three sweeps.
+missed the Collections latency limit in all three sweeps. The
+[line scoring experiment](research/2026-12-01-php-line-score-results.md)
+reduced isolated scoring time while preserving 90/90 replay payloads.
+Collections still exceeded the 20% project limit in all three runs.
+The optimization remains an experiment.
 Review the
 [memory and runtime reuse plan](research/2026-11-28-inference-memory-review-plan.md)
 before live inference. Semantic qualification still requires a separately
