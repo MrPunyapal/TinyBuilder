@@ -108,12 +108,12 @@ pub enum LabRetrieval {
 }
 
 pub fn retrieve_lab(project: &Project, task: &str, arm: LabRetrieval) -> Result<Context> {
-    retrieve_lab_with_excerpt(project, task, arm, None, None, None, false)
+    retrieve_lab_with_excerpt::<false>(project, task, arm, None, None, None)
 }
 
 /// Compare excerpt alignment with the frozen normalized file ranking.
 pub fn retrieve_lab_aligned(project: &Project, task: &str, prefer_code: bool) -> Result<Context> {
-    retrieve_lab_with_excerpt(project, task, LabRetrieval::Normalized, Some(prefer_code), None, None, false)
+    retrieve_lab_with_excerpt::<false>(project, task, LabRetrieval::Normalized, Some(prefer_code), None, None)
 }
 
 type ExcerptObserver<'a> = dyn FnMut(&ContextExcerpt, Option<&str>, Option<&[u32]>) + 'a;
@@ -146,11 +146,10 @@ fn term_mask_with_initials(line: &str, terms: &BTreeMap<&str, u32>, initials: u6
     found
 }
 
-fn retrieve_lab_with_excerpt(
+fn retrieve_lab_with_excerpt<const FILTER_INITIALS: bool>(
     project: &Project, task: &str, arm: LabRetrieval, alignment: Option<bool>,
     mut observe: Option<(&mut ExcerptObserver<'_>, bool)>,
     rank_bonus: Option<&RankBonus<'_>>,
-    filter_initials: bool,
 ) -> Result<Context> {
     match arm {
         LabRetrieval::Baseline => return retrieve_selective(project, task),
@@ -194,7 +193,7 @@ fn retrieve_lab_with_excerpt(
     };
     let terms: BTreeMap<_, _> = words.iter().enumerate()
         .map(|(i, term)| (term.as_str(), 1u32 << i)).collect();
-    let initials = filter_initials.then(|| identifier_initials(&terms));
+    let initials = FILTER_INITIALS.then(|| identifier_initials(&terms));
     let mask_for = |line: &str| match initials {
         Some(initials) => term_mask_with_initials(line, &terms, initials),
         None => term_mask(line, &terms),

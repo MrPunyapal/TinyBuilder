@@ -31,14 +31,14 @@ struct Window {
 pub fn retrieve_lab_regions(
     project: &Project, task: &str, limit: usize,
 ) -> Result<(Context, Vec<Option<Vec<LabRegion>>>)> {
-    retrieve_regions(project, task, limit, None, RegionSource::Reread, PhpWindows::default())
+    retrieve_regions::<false>(project, task, limit, None, RegionSource::Reread, PhpWindows::default())
 }
 
 /// Lab-only opt-in for explicit requests for two PHP declarations.
 pub fn retrieve_lab_declarations(
     project: &Project, task: &str, limit: usize,
 ) -> Result<(Context, Vec<Option<Vec<LabRegion>>>)> {
-    retrieve_regions(project, task, limit, declarations::requested_symbol(task), RegionSource::Reread, PhpWindows::default())
+    retrieve_regions::<false>(project, task, limit, declarations::requested_symbol(task), RegionSource::Reread, PhpWindows::default())
 }
 
 /// Compare reuse of the validated excerpt source with the frozen reread path.
@@ -46,7 +46,7 @@ pub fn retrieve_lab_regions_reusing_source(
     project: &Project, task: &str, limit: usize, declaration_pairs: bool,
 ) -> Result<(Context, Vec<Option<Vec<LabRegion>>>)> {
     let symbol = declaration_pairs.then(|| declarations::requested_symbol(task)).flatten();
-    retrieve_regions(project, task, limit, symbol, RegionSource::Reuse, PhpWindows::default())
+    retrieve_regions::<false>(project, task, limit, symbol, RegionSource::Reuse, PhpWindows::default())
 }
 
 /// Use the line masks already computed for the exact same aligned source.
@@ -54,7 +54,7 @@ pub fn retrieve_lab_regions_sharing_masks(
     project: &Project, task: &str, limit: usize, declaration_pairs: bool,
 ) -> Result<(Context, Vec<Option<Vec<LabRegion>>>)> {
     let symbol = declaration_pairs.then(|| declarations::requested_symbol(task)).flatten();
-    retrieve_regions(project, task, limit, symbol, RegionSource::ShareMasks, PhpWindows::default())
+    retrieve_regions::<false>(project, task, limit, symbol, RegionSource::ShareMasks, PhpWindows::default())
 }
 
 /// Opt-ins for independently measuring scoped and right-edge evidence.
@@ -67,14 +67,14 @@ pub struct PhpWindows {
 pub fn retrieve_lab_php_windows(
     project: &Project, task: &str, limit: usize, declaration_pairs: bool, windows: PhpWindows,
 ) -> Result<(Context, Vec<Option<Vec<LabRegion>>>)> {
-    retrieve_php_windows(project, task, limit, declaration_pairs, windows, false)
+    retrieve_php_windows::<false>(project, task, limit, declaration_pairs, windows)
 }
 
-fn retrieve_php_windows(
-    project: &Project, task: &str, limit: usize, declaration_pairs: bool, windows: PhpWindows, optimized: bool,
+fn retrieve_php_windows<const OPTIMIZED: bool>(
+    project: &Project, task: &str, limit: usize, declaration_pairs: bool, windows: PhpWindows,
 ) -> Result<(Context, Vec<Option<Vec<LabRegion>>>)> {
     let symbol = declaration_pairs.then(|| declarations::requested_symbol(task)).flatten();
-    retrieve_regions(project, task, limit, symbol, if optimized { RegionSource::Optimized } else { RegionSource::Reuse }, windows)
+    retrieve_regions::<OPTIMIZED>(project, task, limit, symbol, if OPTIMIZED { RegionSource::Optimized } else { RegionSource::Reuse }, windows)
 }
 
 #[derive(Default)]
@@ -92,7 +92,7 @@ enum RegionSource {
     Optimized,
 }
 
-fn retrieve_regions(
+fn retrieve_regions<const OPTIMIZED: bool>(
     project: &Project, task: &str, limit: usize, symbol: Option<&str>, mode: RegionSource, windows: PhpWindows,
 ) -> Result<(Context, Vec<Option<Vec<LabRegion>>>)> {
     anyhow::ensure!((1..=3).contains(&limit), "Invalid lab region limit");
@@ -125,8 +125,8 @@ fn retrieve_regions(
                 source, &excerpt.read.path, &excerpt.read.text, (excerpt.first_line, excerpt.last_line), cached,
             )));
         };
-        let context = retrieve_lab_with_excerpt(
-            project, task, LabRetrieval::Normalized, Some(false), Some((&mut observe, matches!(mode, RegionSource::ShareMasks | RegionSource::Optimized))), None, mode == RegionSource::Optimized,
+        let context = retrieve_lab_with_excerpt::<OPTIMIZED>(
+            project, task, LabRetrieval::Normalized, Some(false), Some((&mut observe, matches!(mode, RegionSource::ShareMasks | RegionSource::Optimized))), None,
         )?;
         return Ok((context, replacements));
     };

@@ -137,7 +137,7 @@ fn class_name(line: &str) -> Option<&str> {
 /// One zero-based, half-open method span under the unique root-level class.
 /// Scope detection is deliberately limited to named PHP class bodies.
 pub(super) fn scoped_method(source: &str, owner: &str, method: &str) -> Option<(usize, usize)> {
-    locate_method(source, owner, method, false, false, false).map(|(_, span)| span)
+    locate_method::<false, false>(source, owner, method, false).map(|(_, span)| span)
 }
 
 #[cfg(test)]
@@ -146,40 +146,34 @@ pub(super) fn namespaced_method<'a>(
     subject: &NamespaceSubject<'_>,
     check_php_mode: bool,
 ) -> Option<(&'a str, (usize, usize))> {
-    namespaced_method_with_grammar(source, subject, check_php_mode, false)
+    namespaced_method_with_grammar::<false>(source, subject, check_php_mode)
 }
 
-pub(super) fn namespaced_method_with_grammar<'a>(
+pub(super) fn namespaced_method_with_grammar<'a, const EXTENDED: bool>(
     source: &'a str,
     subject: &NamespaceSubject<'_>,
     check_php_mode: bool,
-    extended: bool,
 ) -> Option<(&'a str, (usize, usize))> {
-    let (namespace, span) = locate_method(
-        source,
-        subject.owner,
-        subject.method,
-        true,
-        check_php_mode,
-        extended,
-    )?;
+    let (namespace, span) = if check_php_mode {
+        locate_method::<true, EXTENDED>(source, subject.owner, subject.method, true)
+    } else {
+        locate_method::<false, false>(source, subject.owner, subject.method, true)
+    }?;
     subject
         .namespace
         .is_none_or(|wanted| wanted == namespace)
         .then_some((namespace, span))
 }
 
-fn locate_method<'a>(
+fn locate_method<'a, const CHECK_PHP_MODE: bool, const EXTENDED: bool>(
     source: &'a str,
     owner: &str,
     method: &str,
     namespace_aware: bool,
-    check_php_mode: bool,
-    extended: bool,
 ) -> Option<(&'a str, (usize, usize))> {
-    let valid_source = if check_php_mode {
+    let valid_source = if CHECK_PHP_MODE {
         let header = source.lines().next()?;
-        let valid_header = if extended {
+        let valid_header = if EXTENDED {
             php_header(header)
         } else {
             matches!(header.trim(), "<?php" | "<?php declare(strict_types=1);")
@@ -211,7 +205,7 @@ fn locate_method<'a>(
             }
         }
         // A standalone no-argument attribute cannot contain a brace or mode transition.
-        if extended
+        if EXTENDED
             && mode == Mode::Code
             && line
                 .trim()
@@ -229,7 +223,7 @@ fn locate_method<'a>(
         }
         let class = depth == 0 && mode == Mode::Code && class_name(line) == Some(owner);
         let header = owns && depth == 1 && mode == Mode::Code && method_name(line) == Some(method);
-        if extended && header && line.trim_end().ends_with('(') {
+        if EXTENDED && header && line.trim_end().ends_with('(') {
             if opening.is_some() || found.is_some() || line.len() > 256 {
                 return None;
             }
@@ -265,14 +259,8 @@ fn locate_method<'a>(
             }
             minimum = minimum.min(depth);
         };
-        let (next, closes_signature, last) = if check_php_mode {
-            scan_guarded_line(
-                line.as_bytes(),
-                mode,
-                class || header,
-                extended,
-                update_depth,
-            )?
+        let (next, closes_signature, last) = if CHECK_PHP_MODE {
+            scan_guarded_line::<EXTENDED>(line.as_bytes(), mode, class || header, update_depth)?
         } else {
             scan_line(line.as_bytes(), mode, class || header, update_depth)
         };
@@ -474,7 +462,7 @@ class Worker {
         let source = "<?php declare(strict_types = 1);\nnamespace Lab;\nclass Worker {\n    #[Marker]\n    public function work(\n        int $value,\n    ): string {\n        return \"{$value} ?>\";\n    }\n}\n";
         assert_eq!(namespaced_method(source, &subject, true), None);
         assert_eq!(
-            namespaced_method_with_grammar(source, &subject, true, true),
+            namespaced_method_with_grammar::<true>(source, &subject, true),
             Some(("Lab", (4, 9)))
         );
         for suffix in [
@@ -483,10 +471,9 @@ class Worker {
             "$a = \"{$value->property}\";",
         ] {
             assert_eq!(
-                namespaced_method_with_grammar(
+                namespaced_method_with_grammar::<true>(
                     &format!("{source}{suffix}\n"),
                     &subject,
-                    true,
                     true
                 ),
                 None

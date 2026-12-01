@@ -94,24 +94,22 @@ pub(super) fn scan_line(
     is_header: bool,
     code: impl FnMut(u8),
 ) -> (Mode, bool, Option<u8>) {
-    scan_line_inner::<false>(line, mode, is_header, false, code).expect("unchecked scan")
+    scan_line_inner::<false, false>(line, mode, is_header, code).expect("unchecked scan")
 }
 
-pub(super) fn scan_guarded_line(
+pub(super) fn scan_guarded_line<const EXTENDED: bool>(
     line: &[u8],
     mode: Mode,
     is_header: bool,
-    extended: bool,
     code: impl FnMut(u8),
 ) -> Option<(Mode, bool, Option<u8>)> {
-    scan_line_inner::<true>(line, mode, is_header, extended, code)
+    scan_line_inner::<true, EXTENDED>(line, mode, is_header, code)
 }
 
-fn scan_line_inner<const CHECK_PHP_MODE: bool>(
+fn scan_line_inner<const CHECK_PHP_MODE: bool, const EXTENDED: bool>(
     line: &[u8],
     mut mode: Mode,
     is_header: bool,
-    extended: bool,
     mut code: impl FnMut(u8),
 ) -> Option<(Mode, bool, Option<u8>)> {
     let mut i = 0;
@@ -145,7 +143,7 @@ fn scan_line_inner<const CHECK_PHP_MODE: bool>(
             }
             // Complex interpolation introduces PHP syntax inside a literal.
             (Mode::Quoted(b'"' | 96), b'{', Some(b'$')) if CHECK_PHP_MODE => {
-                if !extended {
+                if !EXTENDED {
                     return None;
                 }
                 let mut name = line[i + 2..].iter();
