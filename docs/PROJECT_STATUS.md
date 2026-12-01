@@ -76,7 +76,11 @@ sweeps exceeded the latency limit. The
 [syntax ablations](research/2026-12-01-php-syntax-ablation.md)
 recovered seven exact tasks and the lost SMTP span. The combined
 prototype reached 17/20 tasks and still missed the Brick Math
-latency limit. Keep this work in the lab.
+latency limit. The
+[multiline prototype](research/2026-12-01-php-multiline-replay.md)
+reached 18/20 tasks and spans on the replay. Brick Math still missed
+the latency limit with and without owner ranking. Keep this work in
+the lab.
 Review the
 [memory and runtime reuse plan](research/2026-11-28-inference-memory-review-plan.md)
 before live inference. Semantic qualification still requires a separately
