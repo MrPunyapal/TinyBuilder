@@ -112,7 +112,7 @@ approved isolated evaluator.
 | Agent onboarding [#22](https://github.com/MrPunyapal/TinyBuilder/pull/22) | Merged into main at `9d4343141bab4d710f7d16450105673c994d5c51`. Guidance CI passed. ChatGPT project settings and fresh local Codex automatic skill discovery remain unverified. |
 | Integrated lab [#23](https://github.com/MrPunyapal/TinyBuilder/pull/23) | Merged at `ce28337552933a671a95d1ad30baa07cfe7cc2b7`. All seven workflows passed at the reviewed head `e1e68ae894e322641bb431de81c236081d8920cb`. Guest qualification remains open. |
 | Model specialization [#24](https://github.com/MrPunyapal/TinyBuilder/pull/24) | Merged at `ff05f4ef232ebe161f69cbc8cf5dbe49b703fafd`; candidate dossiers only, no model downloads or training. Historical VM recommendation superseded on the personal Windows host. |
-| Retrieval integration [#26](https://github.com/MrPunyapal/TinyBuilder/pull/26) | Draft. Development evidence and frozen independent confirmation are available for review. |
+| Retrieval integration [#26](https://github.com/MrPunyapal/TinyBuilder/pull/26) | Opt-in lab integration. See the linked PR for merge status and the research notes for development and frozen confirmation results. |
 
 ## Evidence to read first
 
