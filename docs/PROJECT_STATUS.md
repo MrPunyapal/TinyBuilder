@@ -86,7 +86,10 @@ sweeps. The
 [combined scoring and mask candidate](research/2026-12-01-php-mask-confirmation-results.md)
 passed 18/20 tasks and spans on four fresh repositories across
 three sweeps. Worst project overhead was 7.27%. The result
-qualifies the disposable experiment for integration review.
+qualified the disposable experiment for review. The
+[opt-in PHP v2 lab build](research/2026-12-01-php-v2-integration.md)
+matched all 60 archived payloads and passed the four-repository
+gate. Brick Math still exceeded 20% in repeated development runs.
 Review the
 [memory and runtime reuse plan](research/2026-11-28-inference-memory-review-plan.md)
 before live inference. Semantic qualification still requires a separately
