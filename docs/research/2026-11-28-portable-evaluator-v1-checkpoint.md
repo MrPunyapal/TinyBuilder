@@ -17,3 +17,19 @@ GitHub connector read current main/PRs and upstream tagged manifests. Remote con
 Obtain the resolved lock from trusted CI, commit exact bytes, review complete advisory/license graph, and rerun locked controls. Correct any compiler/API/test failures rather than relaxing probes. Add reviewed explicit host import allowlist, bounded storage/whole-worker limits and independent outer boundary tests in future scope. A same-user child is not outer containment; only direct child and scratch cleanup are tested. No owner approval for hostile-code execution. A disposable, separately approved environment is necessary for actual native authority/outer boundary tests and later trusted PHP compatibility comparisons requiring it. Ordinary CI remains reviewed controls only; do not invoke candidate paths.
 
 Knowledge maintenance: reviewed applicable implementation, benchmark, maintainer, release and knowledge-maintenance guidance; no change to binding guidance yet. Current skills already demand fail-closed isolation and model-free CI. Propose a backend-specific reusable qualification procedure after this code and evidence are reviewed; do not widen the benchmark skill's approved outer guest requirement. No new skill warranted at this unqualified checkpoint. Keep status reconciliation coordinated with PR #25/#26 and maintainer.
+
+## 2026-12-01 CI repair
+
+[The initial exact-head run](https://github.com/MrPunyapal/TinyBuilder/actions/runs/46119030033)
+failed to compile the trusted worker on all three targets. Wasmtime 48.0.10
+returns a fallible value from `Linker::get`. The worker now finds the exact
+import in the embedded module and uses `try_get_by_import` to check for absence
+while propagating lookup errors. The independent instantiation check remains
+part of the same existing trusted control.
+
+The committed Cargo.lock is the exact artifact from the resolution job of
+that run, SHA-256
+`13fb82b0439b59f5ff405943961ceb381bbdcc20f4fdfa2196e6c7cf0dfa7894`.
+Reproduce with `cargo test --manifest-path lab/portable-evaluator/Cargo.toml --locked --all-targets`
+and check the three hosted control and advisory jobs. Outer containment and
+generated-code execution remain outside this checkpoint.

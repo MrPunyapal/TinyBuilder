@@ -29,7 +29,11 @@ fn observe(request: &Request) -> Result<Observation, ()> {
     store.epoch_deadline_trap();
     if request.probe == Probe::NoHostSpawn {
         // The exact unregistered import must be absent, and instantiation must fail.
-        if linker.get(&mut store, "tinybuilder_host", "spawn").is_none()
+        let import = module.imports()
+            .find(|import| import.module() == "tinybuilder_host" && import.name() == "spawn")
+            .ok_or(())?;
+        let absent = linker.try_get_by_import(&mut store, &import).map_err(|_| ())?.is_none();
+        if absent
             && linker.instantiate(&mut store, &module).is_err() {
             return Ok(Observation::ImportDenied);
         }
