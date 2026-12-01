@@ -1,0 +1,1709 @@
+{
+  "lab_sha256": "d48db6c33c080dd5efa0569f1ce89848b068bd8bdfb368d4cd01954a5f0a0139",
+  "summary": {
+    "original": {
+      "complete_tasks": 8,
+      "tasks": 12,
+      "required_spans_delivered": 12,
+      "required_spans": 17,
+      "documentation_spans_delivered": 4,
+      "documentation_spans": 6,
+      "context_bytes": 134932,
+      "truncated_excerpts": 11,
+      "median_us": 2530.5,
+      "p95_us": 3745,
+      "peak_rss_bytes": 6868992,
+      "violations": 0
+    },
+    "aligned": {
+      "complete_tasks": 8,
+      "tasks": 12,
+      "required_spans_delivered": 12,
+      "required_spans": 17,
+      "documentation_spans_delivered": 4,
+      "documentation_spans": 6,
+      "context_bytes": 134932,
+      "truncated_excerpts": 11,
+      "median_us": 2597.0,
+      "p95_us": 3555,
+      "peak_rss_bytes": 6877184,
+      "violations": 0
+    },
+    "regions": {
+      "complete_tasks": 11,
+      "tasks": 12,
+      "required_spans_delivered": 16,
+      "required_spans": 17,
+      "documentation_spans_delivered": 6,
+      "documentation_spans": 6,
+      "context_bytes": 101996,
+      "truncated_excerpts": 11,
+      "median_us": 2999.0,
+      "p95_us": 4843,
+      "peak_rss_bytes": 7020544,
+      "violations": 0
+    }
+  },
+  "distant_complete_tasks": {
+    "original": 0,
+    "aligned": 0,
+    "regions": 3
+  },
+  "median_overhead_pct": 18.51412764275835,
+  "regressions": [],
+  "gate": {
+    "recall": true,
+    "distant_improved": true,
+    "controls_preserved": true,
+    "latency": true,
+    "scope_budgets_and_stability": true
+  },
+  "source_unchanged": true,
+  "cases": [
+    {
+      "case": "wind-tunnel-distant",
+      "repository": "wind-tunnel",
+      "family": "distant",
+      "required": [
+        {
+          "path": "src/operations.py",
+          "first": 1,
+          "last": 1,
+          "documentation": false
+        },
+        {
+          "path": "src/operations.py",
+          "first": 202,
+          "last": 202,
+          "documentation": false
+        },
+        {
+          "path": "src/operations.py",
+          "first": 403,
+          "last": 403,
+          "documentation": false
+        }
+      ],
+      "arms": {
+        "original": {
+          "files": [
+            {
+              "path": "src/operations.py",
+              "complete": false,
+              "bytes": 12222,
+              "overhead": 0,
+              "regions": [
+                [
+                  124,
+                  280
+                ]
+              ]
+            }
+          ],
+          "delivered": [
+            false,
+            true,
+            false
+          ],
+          "violations": [],
+          "context_bytes": 12222,
+          "timings_us": [
+            2152,
+            1977,
+            1950,
+            2342,
+            1687,
+            2150,
+            2493,
+            2087,
+            1730
+          ],
+          "peak_rss_bytes": 6787072
+        },
+        "aligned": {
+          "files": [
+            {
+              "path": "src/operations.py",
+              "complete": false,
+              "bytes": 12222,
+              "overhead": 0,
+              "regions": [
+                [
+                  124,
+                  280
+                ]
+              ]
+            }
+          ],
+          "delivered": [
+            false,
+            true,
+            false
+          ],
+          "violations": [],
+          "context_bytes": 12222,
+          "timings_us": [
+            2498,
+            1752,
+            1984,
+            2631,
+            2363,
+            2446,
+            3081,
+            1681,
+            1844
+          ],
+          "peak_rss_bytes": 6791168
+        },
+        "regions": {
+          "files": [
+            {
+              "path": "src/operations.py",
+              "complete": false,
+              "bytes": 1408,
+              "overhead": 87,
+              "regions": [
+                [
+                  1,
+                  5
+                ],
+                [
+                  198,
+                  206
+                ],
+                [
+                  399,
+                  403
+                ]
+              ]
+            }
+          ],
+          "delivered": [
+            true,
+            true,
+            true
+          ],
+          "violations": [],
+          "context_bytes": 1495,
+          "timings_us": [
+            3327,
+            2395,
+            1910,
+            2873,
+            2414,
+            2552,
+            2869,
+            2578,
+            2269
+          ],
+          "peak_rss_bytes": 6823936
+        }
+      }
+    },
+    {
+      "case": "wind-tunnel-single",
+      "repository": "wind-tunnel",
+      "family": "single",
+      "required": [
+        {
+          "path": "src/operations.py",
+          "first": 202,
+          "last": 202,
+          "documentation": false
+        }
+      ],
+      "arms": {
+        "original": {
+          "files": [
+            {
+              "path": "src/operations.py",
+              "complete": false,
+              "bytes": 12222,
+              "overhead": 0,
+              "regions": [
+                [
+                  124,
+                  280
+                ]
+              ]
+            }
+          ],
+          "delivered": [
+            true
+          ],
+          "violations": [],
+          "context_bytes": 12222,
+          "timings_us": [
+            2867,
+            2650,
+            2111,
+            4598,
+            2285,
+            2389,
+            3725,
+            3237,
+            2487
+          ],
+          "peak_rss_bytes": 6762496
+        },
+        "aligned": {
+          "files": [
+            {
+              "path": "src/operations.py",
+              "complete": false,
+              "bytes": 12222,
+              "overhead": 0,
+              "regions": [
+                [
+                  124,
+                  280
+                ]
+              ]
+            }
+          ],
+          "delivered": [
+            true
+          ],
+          "violations": [],
+          "context_bytes": 12222,
+          "timings_us": [
+            2710,
+            1829,
+            1567,
+            5675,
+            3776,
+            3077,
+            3097,
+            2421,
+            2511
+          ],
+          "peak_rss_bytes": 6848512
+        },
+        "regions": {
+          "files": [
+            {
+              "path": "src/operations.py",
+              "complete": false,
+              "bytes": 12222,
+              "overhead": 0,
+              "regions": [
+                [
+                  124,
+                  280
+                ]
+              ]
+            }
+          ],
+          "delivered": [
+            true
+          ],
+          "violations": [],
+          "context_bytes": 12222,
+          "timings_us": [
+            2752,
+            2417,
+            2147,
+            4078,
+            3410,
+            3329,
+            3412,
+            2745,
+            2874
+          ],
+          "peak_rss_bytes": 6946816
+        }
+      }
+    },
+    {
+      "case": "wind-tunnel-short",
+      "repository": "wind-tunnel",
+      "family": "short",
+      "required": [
+        {
+          "path": "src/settings.py",
+          "first": 1,
+          "last": 1,
+          "documentation": false
+        }
+      ],
+      "arms": {
+        "original": {
+          "files": [
+            {
+              "path": "src/settings.py",
+              "complete": true,
+              "bytes": 33,
+              "overhead": 0,
+              "regions": [
+                [
+                  1,
+                  1
+                ]
+              ]
+            }
+          ],
+          "delivered": [
+            true
+          ],
+          "violations": [],
+          "context_bytes": 33,
+          "timings_us": [
+            2970,
+            1858,
+            2654,
+            4812,
+            2805,
+            3128,
+            3722,
+            2708,
+            2569
+          ],
+          "peak_rss_bytes": 6598656
+        },
+        "aligned": {
+          "files": [
+            {
+              "path": "src/settings.py",
+              "complete": true,
+              "bytes": 33,
+              "overhead": 0,
+              "regions": [
+                [
+                  1,
+                  1
+                ]
+              ]
+            }
+          ],
+          "delivered": [
+            true
+          ],
+          "violations": [],
+          "context_bytes": 33,
+          "timings_us": [
+            5716,
+            3149,
+            3043,
+            5751,
+            3072,
+            3185,
+            4427,
+            2618,
+            2111
+          ],
+          "peak_rss_bytes": 6619136
+        },
+        "regions": {
+          "files": [
+            {
+              "path": "src/settings.py",
+              "complete": true,
+              "bytes": 33,
+              "overhead": 0,
+              "regions": [
+                [
+                  1,
+                  1
+                ]
+              ]
+            }
+          ],
+          "delivered": [
+            true
+          ],
+          "violations": [],
+          "context_bytes": 33,
+          "timings_us": [
+            2996,
+            2025,
+            2078,
+            5488,
+            2783,
+            3507,
+            5391,
+            4036,
+            3095
+          ],
+          "peak_rss_bytes": 6574080
+        }
+      }
+    },
+    {
+      "case": "orchard-ledger-distant",
+      "repository": "orchard-ledger",
+      "family": "distant",
+      "required": [
+        {
+          "path": "src/operations.rb",
+          "first": 1,
+          "last": 1,
+          "documentation": true
+        },
+        {
+          "path": "src/operations.rb",
+          "first": 202,
+          "last": 202,
+          "documentation": true
+        }
+      ],
+      "arms": {
+        "original": {
+          "files": [
+            {
+              "path": "src/operations.rb",
+              "complete": false,
+              "bytes": 12246,
+              "overhead": 0,
+              "regions": [
+                [
+                  1,
+                  157
+                ]
+              ]
+            }
+          ],
+          "delivered": [
+            true,
+            false
+          ],
+          "violations": [],
+          "context_bytes": 12246,
+          "timings_us": [
+            3421,
+            2047,
+            2292,
+            6767,
+            3745,
+            4410,
+            5142,
+            4917,
+            3297
+          ],
+          "peak_rss_bytes": 6868992
+        },
+        "aligned": {
+          "files": [
+            {
+              "path": "src/operations.rb",
+              "complete": false,
+              "bytes": 12246,
+              "overhead": 0,
+              "regions": [
+                [
+                  1,
+                  157
+                ]
+              ]
+            }
+          ],
+          "delivered": [
+            true,
+            false
+          ],
+          "violations": [],
+          "context_bytes": 12246,
+          "timings_us": [
+            2455,
+            2544,
+            2115,
+            3298,
+            1911,
+            2382,
+            5987,
+            4310,
+            3772
+          ],
+          "peak_rss_bytes": 6795264
+        },
+        "regions": {
+          "files": [
+            {
+              "path": "src/operations.rb",
+              "complete": false,
+              "bytes": 1084,
+              "overhead": 51,
+              "regions": [
+                [
+                  1,
+                  5
+                ],
+                [
+                  198,
+                  206
+                ]
+              ]
+            }
+          ],
+          "delivered": [
+            true,
+            true
+          ],
+          "violations": [],
+          "context_bytes": 1135,
+          "timings_us": [
+            3451,
+            2760,
+            2463,
+            4963,
+            3242,
+            4843,
+            7063,
+            4977,
+            7563
+          ],
+          "peak_rss_bytes": 7020544
+        }
+      }
+    },
+    {
+      "case": "orchard-ledger-single",
+      "repository": "orchard-ledger",
+      "family": "single",
+      "required": [
+        {
+          "path": "src/operations.rb",
+          "first": 1,
+          "last": 1,
+          "documentation": true
+        }
+      ],
+      "arms": {
+        "original": {
+          "files": [
+            {
+              "path": "src/operations.rb",
+              "complete": false,
+              "bytes": 12246,
+              "overhead": 0,
+              "regions": [
+                [
+                  1,
+                  157
+                ]
+              ]
+            }
+          ],
+          "delivered": [
+            true
+          ],
+          "violations": [],
+          "context_bytes": 12246,
+          "timings_us": [
+            4901,
+            4334,
+            3290,
+            4351,
+            2278,
+            3320,
+            2939,
+            1715,
+            1940
+          ],
+          "peak_rss_bytes": 6795264
+        },
+        "aligned": {
+          "files": [
+            {
+              "path": "src/operations.rb",
+              "complete": false,
+              "bytes": 12246,
+              "overhead": 0,
+              "regions": [
+                [
+                  1,
+                  157
+                ]
+              ]
+            }
+          ],
+          "delivered": [
+            true
+          ],
+          "violations": [],
+          "context_bytes": 12246,
+          "timings_us": [
+            5163,
+            3148,
+            4103,
+            3023,
+            2632,
+            2650,
+            2468,
+            2554,
+            2201
+          ],
+          "peak_rss_bytes": 6819840
+        },
+        "regions": {
+          "files": [
+            {
+              "path": "src/operations.rb",
+              "complete": false,
+              "bytes": 12246,
+              "overhead": 0,
+              "regions": [
+                [
+                  1,
+                  157
+                ]
+              ]
+            }
+          ],
+          "delivered": [
+            true
+          ],
+          "violations": [],
+          "context_bytes": 12246,
+          "timings_us": [
+            6819,
+            5791,
+            3122,
+            8457,
+            4497,
+            3382,
+            3754,
+            2560,
+            2975
+          ],
+          "peak_rss_bytes": 6938624
+        }
+      }
+    },
+    {
+      "case": "orchard-ledger-short",
+      "repository": "orchard-ledger",
+      "family": "short",
+      "required": [
+        {
+          "path": "src/settings.rb",
+          "first": 1,
+          "last": 1,
+          "documentation": false
+        }
+      ],
+      "arms": {
+        "original": {
+          "files": [
+            {
+              "path": "src/settings.rb",
+              "complete": true,
+              "bytes": 33,
+              "overhead": 0,
+              "regions": [
+                [
+                  1,
+                  1
+                ]
+              ]
+            },
+            {
+              "path": "src/operations.rb",
+              "complete": false,
+              "bytes": 12238,
+              "overhead": 0,
+              "regions": [
+                [
+                  124,
+                  280
+                ]
+              ]
+            }
+          ],
+          "delivered": [
+            true
+          ],
+          "violations": [],
+          "context_bytes": 12271,
+          "timings_us": [
+            3745,
+            3105,
+            3445,
+            4305,
+            2876,
+            2892,
+            2966,
+            2599,
+            2077
+          ],
+          "peak_rss_bytes": 6811648
+        },
+        "aligned": {
+          "files": [
+            {
+              "path": "src/settings.rb",
+              "complete": true,
+              "bytes": 33,
+              "overhead": 0,
+              "regions": [
+                [
+                  1,
+                  1
+                ]
+              ]
+            },
+            {
+              "path": "src/operations.rb",
+              "complete": false,
+              "bytes": 12238,
+              "overhead": 0,
+              "regions": [
+                [
+                  124,
+                  280
+                ]
+              ]
+            }
+          ],
+          "delivered": [
+            true
+          ],
+          "violations": [],
+          "context_bytes": 12271,
+          "timings_us": [
+            3995,
+            2536,
+            2838,
+            4587,
+            3156,
+            2803,
+            2472,
+            1824,
+            2564
+          ],
+          "peak_rss_bytes": 6774784
+        },
+        "regions": {
+          "files": [
+            {
+              "path": "src/settings.rb",
+              "complete": true,
+              "bytes": 33,
+              "overhead": 0,
+              "regions": [
+                [
+                  1,
+                  1
+                ]
+              ]
+            },
+            {
+              "path": "src/operations.rb",
+              "complete": false,
+              "bytes": 12238,
+              "overhead": 0,
+              "regions": [
+                [
+                  124,
+                  280
+                ]
+              ]
+            }
+          ],
+          "delivered": [
+            true
+          ],
+          "violations": [],
+          "context_bytes": 12271,
+          "timings_us": [
+            4302,
+            4448,
+            3134,
+            3945,
+            2825,
+            2399,
+            4305,
+            2708,
+            2858
+          ],
+          "peak_rss_bytes": 6840320
+        }
+      }
+    },
+    {
+      "case": "signal-clock-distant",
+      "repository": "signal-clock",
+      "family": "distant",
+      "required": [
+        {
+          "path": "src/operations.rs",
+          "first": 1,
+          "last": 1,
+          "documentation": false
+        },
+        {
+          "path": "src/operations.rs",
+          "first": 202,
+          "last": 202,
+          "documentation": true
+        }
+      ],
+      "arms": {
+        "original": {
+          "files": [
+            {
+              "path": "src/operations.rs",
+              "complete": false,
+              "bytes": 12214,
+              "overhead": 0,
+              "regions": [
+                [
+                  1,
+                  155
+                ]
+              ]
+            },
+            {
+              "path": "src/settings.rs",
+              "complete": true,
+              "bytes": 33,
+              "overhead": 0,
+              "regions": [
+                [
+                  1,
+                  1
+                ]
+              ]
+            }
+          ],
+          "delivered": [
+            true,
+            false
+          ],
+          "violations": [],
+          "context_bytes": 12247,
+          "timings_us": [
+            3154,
+            2161,
+            2119,
+            3004,
+            2004,
+            2058,
+            2904,
+            1822,
+            1971
+          ],
+          "peak_rss_bytes": 6770688
+        },
+        "aligned": {
+          "files": [
+            {
+              "path": "src/operations.rs",
+              "complete": false,
+              "bytes": 12214,
+              "overhead": 0,
+              "regions": [
+                [
+                  1,
+                  155
+                ]
+              ]
+            },
+            {
+              "path": "src/settings.rs",
+              "complete": true,
+              "bytes": 33,
+              "overhead": 0,
+              "regions": [
+                [
+                  1,
+                  1
+                ]
+              ]
+            }
+          ],
+          "delivered": [
+            true,
+            false
+          ],
+          "violations": [],
+          "context_bytes": 12247,
+          "timings_us": [
+            2988,
+            2735,
+            2117,
+            3322,
+            2439,
+            2217,
+            2629,
+            2226,
+            2457
+          ],
+          "peak_rss_bytes": 6819840
+        },
+        "regions": {
+          "files": [
+            {
+              "path": "src/operations.rs",
+              "complete": false,
+              "bytes": 1065,
+              "overhead": 51,
+              "regions": [
+                [
+                  1,
+                  5
+                ],
+                [
+                  198,
+                  206
+                ]
+              ]
+            },
+            {
+              "path": "src/settings.rs",
+              "complete": true,
+              "bytes": 33,
+              "overhead": 0,
+              "regions": [
+                [
+                  1,
+                  1
+                ]
+              ]
+            }
+          ],
+          "delivered": [
+            true,
+            true
+          ],
+          "violations": [],
+          "context_bytes": 1149,
+          "timings_us": [
+            4217,
+            3475,
+            4252,
+            3916,
+            3274,
+            2460,
+            3244,
+            2801,
+            2538
+          ],
+          "peak_rss_bytes": 6942720
+        }
+      }
+    },
+    {
+      "case": "signal-clock-single",
+      "repository": "signal-clock",
+      "family": "single",
+      "required": [
+        {
+          "path": "src/operations.rs",
+          "first": 202,
+          "last": 202,
+          "documentation": true
+        }
+      ],
+      "arms": {
+        "original": {
+          "files": [
+            {
+              "path": "src/operations.rs",
+              "complete": false,
+              "bytes": 12235,
+              "overhead": 0,
+              "regions": [
+                [
+                  125,
+                  279
+                ]
+              ]
+            },
+            {
+              "path": "src/settings.rs",
+              "complete": true,
+              "bytes": 33,
+              "overhead": 0,
+              "regions": [
+                [
+                  1,
+                  1
+                ]
+              ]
+            }
+          ],
+          "delivered": [
+            true
+          ],
+          "violations": [],
+          "context_bytes": 12268,
+          "timings_us": [
+            3250,
+            2047,
+            1834,
+            2684,
+            1944,
+            1898,
+            2746,
+            2098,
+            2091
+          ],
+          "peak_rss_bytes": 6737920
+        },
+        "aligned": {
+          "files": [
+            {
+              "path": "src/operations.rs",
+              "complete": false,
+              "bytes": 12235,
+              "overhead": 0,
+              "regions": [
+                [
+                  125,
+                  279
+                ]
+              ]
+            },
+            {
+              "path": "src/settings.rs",
+              "complete": true,
+              "bytes": 33,
+              "overhead": 0,
+              "regions": [
+                [
+                  1,
+                  1
+                ]
+              ]
+            }
+          ],
+          "delivered": [
+            true
+          ],
+          "violations": [],
+          "context_bytes": 12268,
+          "timings_us": [
+            3808,
+            3096,
+            2937,
+            2776,
+            1769,
+            2971,
+            2936,
+            1915,
+            2147
+          ],
+          "peak_rss_bytes": 6787072
+        },
+        "regions": {
+          "files": [
+            {
+              "path": "src/operations.rs",
+              "complete": false,
+              "bytes": 12235,
+              "overhead": 0,
+              "regions": [
+                [
+                  125,
+                  279
+                ]
+              ]
+            },
+            {
+              "path": "src/settings.rs",
+              "complete": true,
+              "bytes": 33,
+              "overhead": 0,
+              "regions": [
+                [
+                  1,
+                  1
+                ]
+              ]
+            }
+          ],
+          "delivered": [
+            true
+          ],
+          "violations": [],
+          "context_bytes": 12268,
+          "timings_us": [
+            4447,
+            2903,
+            2524,
+            3763,
+            3009,
+            2585,
+            3343,
+            2402,
+            2283
+          ],
+          "peak_rss_bytes": 6942720
+        }
+      }
+    },
+    {
+      "case": "signal-clock-short",
+      "repository": "signal-clock",
+      "family": "short",
+      "required": [
+        {
+          "path": "src/settings.rs",
+          "first": 1,
+          "last": 1,
+          "documentation": false
+        }
+      ],
+      "arms": {
+        "original": {
+          "files": [
+            {
+              "path": "src/settings.rs",
+              "complete": true,
+              "bytes": 33,
+              "overhead": 0,
+              "regions": [
+                [
+                  1,
+                  1
+                ]
+              ]
+            },
+            {
+              "path": "src/operations.rs",
+              "complete": false,
+              "bytes": 12214,
+              "overhead": 0,
+              "regions": [
+                [
+                  1,
+                  155
+                ]
+              ]
+            }
+          ],
+          "delivered": [
+            true
+          ],
+          "violations": [],
+          "context_bytes": 12247,
+          "timings_us": [
+            2757,
+            1772,
+            1930,
+            2816,
+            1905,
+            2077,
+            2994,
+            2134,
+            1851
+          ],
+          "peak_rss_bytes": 6778880
+        },
+        "aligned": {
+          "files": [
+            {
+              "path": "src/settings.rs",
+              "complete": true,
+              "bytes": 33,
+              "overhead": 0,
+              "regions": [
+                [
+                  1,
+                  1
+                ]
+              ]
+            },
+            {
+              "path": "src/operations.rs",
+              "complete": false,
+              "bytes": 12214,
+              "overhead": 0,
+              "regions": [
+                [
+                  1,
+                  155
+                ]
+              ]
+            }
+          ],
+          "delivered": [
+            true
+          ],
+          "violations": [],
+          "context_bytes": 12247,
+          "timings_us": [
+            3478,
+            2494,
+            1927,
+            2954,
+            2163,
+            1934,
+            2970,
+            2176,
+            2076
+          ],
+          "peak_rss_bytes": 6742016
+        },
+        "regions": {
+          "files": [
+            {
+              "path": "src/settings.rs",
+              "complete": true,
+              "bytes": 33,
+              "overhead": 0,
+              "regions": [
+                [
+                  1,
+                  1
+                ]
+              ]
+            },
+            {
+              "path": "src/operations.rs",
+              "complete": false,
+              "bytes": 12214,
+              "overhead": 0,
+              "regions": [
+                [
+                  1,
+                  155
+                ]
+              ]
+            }
+          ],
+          "delivered": [
+            true
+          ],
+          "violations": [],
+          "context_bytes": 12247,
+          "timings_us": [
+            3457,
+            2405,
+            2500,
+            3698,
+            2653,
+            2645,
+            3314,
+            2438,
+            2453
+          ],
+          "peak_rss_bytes": 6836224
+        }
+      }
+    },
+    {
+      "case": "warehouse-lift-distant",
+      "repository": "warehouse-lift",
+      "family": "distant",
+      "required": [
+        {
+          "path": "src/operations.ts",
+          "first": 1,
+          "last": 1,
+          "documentation": false
+        },
+        {
+          "path": "src/operations.ts",
+          "first": 202,
+          "last": 202,
+          "documentation": false
+        }
+      ],
+      "arms": {
+        "original": {
+          "files": [
+            {
+              "path": "src/operations.ts",
+              "complete": false,
+              "bytes": 12286,
+              "overhead": 0,
+              "regions": [
+                [
+                  1,
+                  156
+                ]
+              ]
+            }
+          ],
+          "delivered": [
+            true,
+            false
+          ],
+          "violations": [],
+          "context_bytes": 12286,
+          "timings_us": [
+            2440,
+            1858,
+            2019,
+            2227,
+            1853,
+            1851,
+            2583,
+            1672,
+            1674
+          ],
+          "peak_rss_bytes": 6717440
+        },
+        "aligned": {
+          "files": [
+            {
+              "path": "src/operations.ts",
+              "complete": false,
+              "bytes": 12286,
+              "overhead": 0,
+              "regions": [
+                [
+                  1,
+                  156
+                ]
+              ]
+            }
+          ],
+          "delivered": [
+            true,
+            false
+          ],
+          "violations": [],
+          "context_bytes": 12286,
+          "timings_us": [
+            2783,
+            1880,
+            1996,
+            2836,
+            1904,
+            1921,
+            2547,
+            1838,
+            2007
+          ],
+          "peak_rss_bytes": 6877184
+        },
+        "regions": {
+          "files": [
+            {
+              "path": "src/operations.ts",
+              "complete": false,
+              "bytes": 12286,
+              "overhead": 0,
+              "regions": [
+                [
+                  1,
+                  156
+                ]
+              ]
+            }
+          ],
+          "delivered": [
+            true,
+            false
+          ],
+          "violations": [],
+          "context_bytes": 12286,
+          "timings_us": [
+            3339,
+            2677,
+            2364,
+            2819,
+            2259,
+            2413,
+            3383,
+            2359,
+            2062
+          ],
+          "peak_rss_bytes": 6877184
+        }
+      }
+    },
+    {
+      "case": "warehouse-lift-single",
+      "repository": "warehouse-lift",
+      "family": "single",
+      "required": [
+        {
+          "path": "src/operations.ts",
+          "first": 403,
+          "last": 403,
+          "documentation": true
+        }
+      ],
+      "arms": {
+        "original": {
+          "files": [
+            {
+              "path": "src/operations.ts",
+              "complete": false,
+              "bytes": 12285,
+              "overhead": 0,
+              "regions": [
+                [
+                  248,
+                  403
+                ]
+              ]
+            },
+            {
+              "path": "src/settings.ts",
+              "complete": true,
+              "bytes": 37,
+              "overhead": 0,
+              "regions": [
+                [
+                  1,
+                  1
+                ]
+              ]
+            }
+          ],
+          "delivered": [
+            true
+          ],
+          "violations": [],
+          "context_bytes": 12322,
+          "timings_us": [
+            3765,
+            3039,
+            2562,
+            3046,
+            1831,
+            2071,
+            6056,
+            4930,
+            5459
+          ],
+          "peak_rss_bytes": 6758400
+        },
+        "aligned": {
+          "files": [
+            {
+              "path": "src/operations.ts",
+              "complete": false,
+              "bytes": 12285,
+              "overhead": 0,
+              "regions": [
+                [
+                  248,
+                  403
+                ]
+              ]
+            },
+            {
+              "path": "src/settings.ts",
+              "complete": true,
+              "bytes": 37,
+              "overhead": 0,
+              "regions": [
+                [
+                  1,
+                  1
+                ]
+              ]
+            }
+          ],
+          "delivered": [
+            true
+          ],
+          "violations": [],
+          "context_bytes": 12322,
+          "timings_us": [
+            3190,
+            2193,
+            1994,
+            6079,
+            3563,
+            3555,
+            4103,
+            2664,
+            4116
+          ],
+          "peak_rss_bytes": 6848512
+        },
+        "regions": {
+          "files": [
+            {
+              "path": "src/operations.ts",
+              "complete": false,
+              "bytes": 12285,
+              "overhead": 0,
+              "regions": [
+                [
+                  248,
+                  403
+                ]
+              ]
+            },
+            {
+              "path": "src/settings.ts",
+              "complete": true,
+              "bytes": 37,
+              "overhead": 0,
+              "regions": [
+                [
+                  1,
+                  1
+                ]
+              ]
+            }
+          ],
+          "delivered": [
+            true
+          ],
+          "violations": [],
+          "context_bytes": 12322,
+          "timings_us": [
+            5302,
+            6549,
+            4485,
+            4241,
+            2729,
+            2706,
+            4157,
+            3540,
+            3664
+          ],
+          "peak_rss_bytes": 6885376
+        }
+      }
+    },
+    {
+      "case": "warehouse-lift-short",
+      "repository": "warehouse-lift",
+      "family": "short",
+      "required": [
+        {
+          "path": "src/settings.ts",
+          "first": 1,
+          "last": 1,
+          "documentation": false
+        }
+      ],
+      "arms": {
+        "original": {
+          "files": [
+            {
+              "path": "src/settings.ts",
+              "complete": true,
+              "bytes": 37,
+              "overhead": 0,
+              "regions": [
+                [
+                  1,
+                  1
+                ]
+              ]
+            },
+            {
+              "path": "src/operations.ts",
+              "complete": false,
+              "bytes": 12285,
+              "overhead": 0,
+              "regions": [
+                [
+                  248,
+                  403
+                ]
+              ]
+            }
+          ],
+          "delivered": [
+            true
+          ],
+          "violations": [],
+          "context_bytes": 12322,
+          "timings_us": [
+            3231,
+            2800,
+            1757,
+            2556,
+            1861,
+            2321,
+            2584,
+            2043,
+            2411
+          ],
+          "peak_rss_bytes": 6766592
+        },
+        "aligned": {
+          "files": [
+            {
+              "path": "src/settings.ts",
+              "complete": true,
+              "bytes": 37,
+              "overhead": 0,
+              "regions": [
+                [
+                  1,
+                  1
+                ]
+              ]
+            },
+            {
+              "path": "src/operations.ts",
+              "complete": false,
+              "bytes": 12285,
+              "overhead": 0,
+              "regions": [
+                [
+                  248,
+                  403
+                ]
+              ]
+            }
+          ],
+          "delivered": [
+            true
+          ],
+          "violations": [],
+          "context_bytes": 12322,
+          "timings_us": [
+            2801,
+            2710,
+            2072,
+            2928,
+            2198,
+            1858,
+            2704,
+            2460,
+            1839
+          ],
+          "peak_rss_bytes": 6799360
+        },
+        "regions": {
+          "files": [
+            {
+              "path": "src/settings.ts",
+              "complete": true,
+              "bytes": 37,
+              "overhead": 0,
+              "regions": [
+                [
+                  1,
+                  1
+                ]
+              ]
+            },
+            {
+              "path": "src/operations.ts",
+              "complete": false,
+              "bytes": 12285,
+              "overhead": 0,
+              "regions": [
+                [
+                  248,
+                  403
+                ]
+              ]
+            }
+          ],
+          "delivered": [
+            true
+          ],
+          "violations": [],
+          "context_bytes": 12322,
+          "timings_us": [
+            5332,
+            3173,
+            3632,
+            3091,
+            2502,
+            2754,
+            2868,
+            2720,
+            2027
+          ],
+          "peak_rss_bytes": 6926336
+        }
+      }
+    }
+  ]
+}

@@ -1,0 +1,50 @@
+diff --git a/rust/src/context.rs b/rust/src/context.rs
+index ecb61f5..a7a3472 100644
+--- a/rust/src/context.rs
++++ b/rust/src/context.rs
+@@ -143,0 +144 @@ fn retrieve_lab_with_excerpt(
++    let started = std::time::Instant::now();
+@@ -161,0 +163,2 @@ fn retrieve_lab_with_excerpt(
++    let rank_ns = started.elapsed().as_nanos();
++    crate::project::EXCERPT_READ_NS.with(|sum| sum.set(0));
+@@ -170 +173,4 @@ fn retrieve_lab_with_excerpt(
+-        return collect_paths(project, paths, &words, incomplete);
++        let started = std::time::Instant::now();
++        let result = collect_paths(project, paths, &words, incomplete);
++        eprintln!("STAGES {rank_ns} {} 0 {}", started.elapsed().as_nanos(), crate::project::EXCERPT_READ_NS.with(|sum| sum.get()));
++        return result;
+@@ -174 +180,3 @@ fn retrieve_lab_with_excerpt(
+-    collect_excerpts(paths, incomplete, |path| {
++    let started = std::time::Instant::now();
++    let mut observer_ns = 0;
++    let result = collect_excerpts(paths, incomplete, |path| {
+@@ -194,0 +203 @@ fn retrieve_lab_with_excerpt(
++                    let started = std::time::Instant::now();
+@@ -195,0 +205 @@ fn retrieve_lab_with_excerpt(
++                    observer_ns += started.elapsed().as_nanos();
+@@ -199 +209,5 @@ fn retrieve_lab_with_excerpt(
+-                path, FILE_BYTES, score, anchor, |excerpt, source| observer(excerpt, source, None),
++                path, FILE_BYTES, score, anchor, |excerpt, source| {
++                    let started = std::time::Instant::now();
++                    observer(excerpt, source, None);
++                    observer_ns += started.elapsed().as_nanos();
++                },
+@@ -203 +217,3 @@ fn retrieve_lab_with_excerpt(
+-    })
++    });
++    eprintln!("STAGES {rank_ns} {} {observer_ns} {}", started.elapsed().as_nanos() - observer_ns, crate::project::EXCERPT_READ_NS.with(|sum| sum.get()));
++    result
+diff --git a/rust/src/project.rs b/rust/src/project.rs
+index da8cd2d..8194647 100644
+--- a/rust/src/project.rs
++++ b/rust/src/project.rs
+@@ -225,0 +226 @@ impl Project {
++        let started = std::time::Instant::now();
+@@ -226,0 +228 @@ impl Project {
++        EXCERPT_READ_NS.with(|sum| sum.set(sum.get() + started.elapsed().as_nanos()));
+@@ -584,0 +587,5 @@ mod tests {
++pub(crate) use self::excerpt_profile::EXCERPT_READ_NS;
++
++mod excerpt_profile {
++    thread_local! { pub(crate) static EXCERPT_READ_NS: std::cell::Cell<u128> = const { std::cell::Cell::new(0) }; }
++}
