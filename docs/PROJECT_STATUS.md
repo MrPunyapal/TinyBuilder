@@ -82,7 +82,11 @@ reached 18/20 tasks and spans on the replay. Brick Math still missed
 the latency limit with and without owner ranking. A
 [stage profile and scoring filter](research/2026-12-01-brick-scoring.md)
 preserved all outputs and met the latency limit in two of three
-sweeps. Keep this work in the lab.
+sweeps. The
+[combined scoring and mask candidate](research/2026-12-01-php-mask-confirmation-results.md)
+passed 18/20 tasks and spans on four fresh repositories across
+three sweeps. Worst project overhead was 7.27%. The result
+qualifies the disposable experiment for integration review.
 Review the
 [memory and runtime reuse plan](research/2026-11-28-inference-memory-review-plan.md)
 before live inference. Semantic qualification still requires a separately
