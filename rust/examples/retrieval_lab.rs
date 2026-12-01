@@ -3,7 +3,7 @@ use anyhow::{ensure, Result};
 use clap::Parser;
 use serde_json::json;
 use std::{path::PathBuf, time::Instant};
-use tinybuilder::{context::{region_overhead, retrieve_lab, retrieve_lab_aligned, retrieve_lab_declarations, retrieve_lab_regions, retrieve_lab_regions_reusing_source, retrieve_lab_regions_sharing_masks, retrieve_lab_php_windows, retrieve_lab_php_namespace, retrieve_lab_php_namespace_byte_budgeted, retrieve_lab_php_namespace_candidate, retrieve_lab_php_namespace_ranked, LabRetrieval, PhpWindows}, project::Project};
+use tinybuilder::{context::{region_overhead, retrieve_lab, retrieve_lab_aligned, retrieve_lab_declarations, retrieve_lab_regions, retrieve_lab_regions_reusing_source, retrieve_lab_regions_sharing_masks, retrieve_lab_php_windows, retrieve_lab_php_namespace, retrieve_lab_php_namespace_byte_budgeted, retrieve_lab_php_namespace_candidate, retrieve_lab_php_namespace_extended, retrieve_lab_php_namespace_ranked, LabRetrieval, PhpWindows}, project::Project};
 
 #[derive(Parser)]
 struct Args {
@@ -46,6 +46,9 @@ struct Args {
     /// Rank verified owners while retaining the method byte budget.
     #[arg(long, requires = "byte_budget_php")]
     rank_byte_php_owner: bool,
+    /// Use the experimental extended PHP grammar and shared line scoring.
+    #[arg(long, requires = "byte_budget_php", conflicts_with_all = ["lex_php", "rank_byte_php_owner"])]
+    php_retrieval_v2: bool,
     /// Include a matching method's closing brace when a split window clips it.
     #[arg(long, requires = "reuse_source", conflicts_with = "share_line_masks")]
     complete_php_edge: bool,
@@ -74,7 +77,11 @@ fn main() -> Result<()> {
             } else {
                 retrieve_lab_php_namespace
             };
-            let lookup = if args.lex_php || args.rank_byte_php_owner {
+            let lookup = if args.php_retrieval_v2 {
+                retrieve_lab_php_namespace_extended(
+                    &project, &args.task, args.region_limit.unwrap(), args.declaration_pairs, args.complete_php_edge,
+                )
+            } else if args.lex_php || args.rank_byte_php_owner {
                 retrieve_lab_php_namespace_candidate(
                     &project, &args.task, args.region_limit.unwrap(), args.declaration_pairs,
                     args.complete_php_edge, args.lex_php, args.rank_byte_php_owner,

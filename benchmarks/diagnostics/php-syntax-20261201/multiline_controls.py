@@ -6,7 +6,8 @@ from benchmarks.php_upstream_measure import ARMS
 
 scratch = Path(sys.argv[1])
 task = r"Find the definition of Lab\Worker::work."
-flags = (*ARMS["namespace"], "--byte-budget-php", "--lex-php")
+integrated = "--integrated" in sys.argv
+flags = (*ARMS["namespace"], "--byte-budget-php", "--php-retrieval-v2" if integrated else "--lex-php")
 valid = "    public function work(\n        int $value,\n        ?string $note = null,\n    ): string {\n        return 'ok';\n    }\n"
 fixtures = [
     ("valid", valid, True),
@@ -23,7 +24,7 @@ with TemporaryDirectory(dir=scratch) as tmp:
     root = Path(tmp)
     for name, body, resolved in fixtures:
         (root/"Worker.php").write_bytes(("<?php\nnamespace Lab;\nclass Worker {\n"+body+"}\n").encode("utf-8"))
-        samples = probe(scratch/"multiline.exe",root,task,flags)
+        samples = probe(scratch/ ("integrated.exe" if integrated else "multiline.exe"),root,task,flags)
         assert all((x["php_resolution"]["status"]=="single_in_context")==resolved for x in samples),name
         if resolved:
             assert all(x["files"][0]["regions"][0]["text"]==body for x in samples)

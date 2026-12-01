@@ -94,22 +94,24 @@ pub(super) fn scan_line(
     is_header: bool,
     code: impl FnMut(u8),
 ) -> (Mode, bool, Option<u8>) {
-    scan_line_inner::<false>(line, mode, is_header, code).expect("unchecked scan")
+    scan_line_inner::<false>(line, mode, is_header, false, code).expect("unchecked scan")
 }
 
 pub(super) fn scan_guarded_line(
     line: &[u8],
     mode: Mode,
     is_header: bool,
+    extended: bool,
     code: impl FnMut(u8),
 ) -> Option<(Mode, bool, Option<u8>)> {
-    scan_line_inner::<true>(line, mode, is_header, code)
+    scan_line_inner::<true>(line, mode, is_header, extended, code)
 }
 
 fn scan_line_inner<const CHECK_PHP_MODE: bool>(
     line: &[u8],
     mut mode: Mode,
     is_header: bool,
+    extended: bool,
     mut code: impl FnMut(u8),
 ) -> Option<(Mode, bool, Option<u8>)> {
     let mut i = 0;
@@ -142,12 +144,27 @@ fn scan_line_inner<const CHECK_PHP_MODE: bool>(
                 break;
             }
             // Complex interpolation introduces PHP syntax inside a literal.
-            (Mode::Quoted(b'"' | 96), b'{', Some(b'$'))
-            | (Mode::Quoted(b'"' | 96), b'$', Some(b'{'))
-                if CHECK_PHP_MODE =>
-            {
-                return None
+            (Mode::Quoted(b'"' | 96), b'{', Some(b'$')) if CHECK_PHP_MODE => {
+                if !extended {
+                    return None;
+                }
+                let mut name = line[i + 2..].iter();
+                if !name
+                    .next()
+                    .is_some_and(|b| b.is_ascii_alphabetic() || *b == b'_')
+                {
+                    return None;
+                }
+                let length = name
+                    .take_while(|b| b.is_ascii_alphanumeric() || **b == b'_')
+                    .count()
+                    + 1;
+                if line.get(i + 2 + length) != Some(&b'}') {
+                    return None;
+                }
+                i += length + 2;
             }
+            (Mode::Quoted(b'"' | 96), b'$', Some(b'{')) if CHECK_PHP_MODE => return None,
             (Mode::Quoted(b'"' | 96), b'\\', Some(b'{'))
                 if CHECK_PHP_MODE && line.get(i + 2) == Some(&b'$') =>
             {

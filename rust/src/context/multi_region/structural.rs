@@ -63,6 +63,66 @@ fn php_source(source: &str) -> bool {
         && !source.contains("<<<")
 }
 
+fn php_header(line: &str) -> bool {
+    let Some(tail) = line.trim().strip_prefix("<?php") else {
+        return false;
+    };
+    if tail.is_empty() {
+        return true;
+    }
+    if !tail.starts_with([' ', '\t']) {
+        return false;
+    }
+    ["declare", "(", "strict_types", "=", "1", ")", ";"]
+        .into_iter()
+        .try_fold(tail, |tail, token| {
+            tail.trim_start_matches([' ', '\t']).strip_prefix(token)
+        })
+        .is_some_and(str::is_empty)
+}
+
+// Support a narrow multiline signature without looking past malformed syntax.
+fn multiline_type(text: &str) -> bool {
+    let text = text.strip_prefix('?').unwrap_or(text);
+    text.strip_prefix('\\')
+        .unwrap_or(text)
+        .split('\\')
+        .all(identifier)
+}
+
+fn multiline_parameter(line: &str) -> bool {
+    let Some(parameter) = line.strip_suffix(',') else {
+        return false;
+    };
+    let (parameter, default) = parameter
+        .split_once('=')
+        .map_or((parameter, None), |(param, val)| (param, Some(val.trim())));
+    if default.is_some_and(|val| val != "null") {
+        return false;
+    }
+    let mut parts = parameter.split_ascii_whitespace();
+    match (parts.next(), parts.next(), parts.next()) {
+        (Some(ty), Some(name), None) => {
+            multiline_type(ty) && name.strip_prefix('$').is_some_and(identifier)
+        }
+        _ => false,
+    }
+}
+
+fn multiline_body_opener(line: &str) -> bool {
+    let Some(tail) = line
+        .strip_prefix(')')
+        .and_then(|line| line.strip_suffix('{'))
+    else {
+        return false;
+    };
+    let tail = tail.trim();
+    tail.is_empty()
+        || tail
+            .strip_prefix(':')
+            .is_some_and(|ty| multiline_type(ty.trim()))
+}
+
 fn class_name(line: &str) -> Option<&str> {
     let mut words = line.split_ascii_whitespace();
     loop {
@@ -77,16 +137,32 @@ fn class_name(line: &str) -> Option<&str> {
 /// One zero-based, half-open method span under the unique root-level class.
 /// Scope detection is deliberately limited to named PHP class bodies.
 pub(super) fn scoped_method(source: &str, owner: &str, method: &str) -> Option<(usize, usize)> {
-    locate_method(source, owner, method, false, false).map(|(_, span)| span)
+    locate_method(source, owner, method, false, false, false).map(|(_, span)| span)
 }
 
+#[cfg(test)]
 pub(super) fn namespaced_method<'a>(
     source: &'a str,
     subject: &NamespaceSubject<'_>,
     check_php_mode: bool,
 ) -> Option<(&'a str, (usize, usize))> {
-    let (namespace, span) =
-        locate_method(source, subject.owner, subject.method, true, check_php_mode)?;
+    namespaced_method_with_grammar(source, subject, check_php_mode, false)
+}
+
+pub(super) fn namespaced_method_with_grammar<'a>(
+    source: &'a str,
+    subject: &NamespaceSubject<'_>,
+    check_php_mode: bool,
+    extended: bool,
+) -> Option<(&'a str, (usize, usize))> {
+    let (namespace, span) = locate_method(
+        source,
+        subject.owner,
+        subject.method,
+        true,
+        check_php_mode,
+        extended,
+    )?;
     subject
         .namespace
         .is_none_or(|wanted| wanted == namespace)
@@ -99,12 +175,16 @@ fn locate_method<'a>(
     method: &str,
     namespace_aware: bool,
     check_php_mode: bool,
+    extended: bool,
 ) -> Option<(&'a str, (usize, usize))> {
     let valid_source = if check_php_mode {
-        matches!(
-            source.lines().next()?.trim(),
-            "<?php" | "<?php declare(strict_types=1);"
-        ) && !source.contains("<<<")
+        let header = source.lines().next()?;
+        let valid_header = if extended {
+            php_header(header)
+        } else {
+            matches!(header.trim(), "<?php" | "<?php declare(strict_types=1);")
+        };
+        valid_header && !source.contains("<<<")
     } else {
         php_source(source)
     };
@@ -130,8 +210,51 @@ fn locate_method<'a>(
                 }
             }
         }
+        // A standalone no-argument attribute cannot contain a brace or mode transition.
+        if extended
+            && mode == Mode::Code
+            && line
+                .trim()
+                .strip_prefix("#[")
+                .and_then(|part| part.strip_suffix(']'))
+                .is_some_and(|name| {
+                    name.trim()
+                        .strip_prefix('\\')
+                        .unwrap_or(name.trim())
+                        .split('\\')
+                        .all(identifier)
+                })
+        {
+            continue;
+        }
         let class = depth == 0 && mode == Mode::Code && class_name(line) == Some(owner);
         let header = owns && depth == 1 && mode == Mode::Code && method_name(line) == Some(method);
+        if extended && header && line.trim_end().ends_with('(') {
+            if opening.is_some() || found.is_some() || line.len() > 256 {
+                return None;
+            }
+            let mut closed = false;
+            for (_, continuation) in lines.by_ref().take(12) {
+                if continuation.len() > 128 {
+                    return None;
+                }
+                let continuation = continuation.trim();
+                if multiline_body_opener(continuation) {
+                    closed = true;
+                    break;
+                }
+                if !multiline_parameter(continuation) {
+                    return None;
+                }
+            }
+            if !closed {
+                return None;
+            }
+            opening = Some(index);
+            entered = true;
+            depth += 1;
+            continue;
+        }
         let before = depth;
         let mut minimum = depth;
         let update_depth = |ch| {
@@ -143,7 +266,13 @@ fn locate_method<'a>(
             minimum = minimum.min(depth);
         };
         let (next, closes_signature, last) = if check_php_mode {
-            scan_guarded_line(line.as_bytes(), mode, class || header, update_depth)?
+            scan_guarded_line(
+                line.as_bytes(),
+                mode,
+                class || header,
+                extended,
+                update_depth,
+            )?
         } else {
             scan_line(line.as_bytes(), mode, class || header, update_depth)
         };
@@ -337,6 +466,32 @@ class Worker {
             namespaced_method(source, &subject, true),
             Some(("Lab", (3, 6)))
         );
+    }
+
+    #[test]
+    fn extended_grammar_is_independent_and_preserves_method_boundaries() {
+        let subject = namespace_subject("Find the definition of Lab\\Worker::work.").unwrap();
+        let source = "<?php declare(strict_types = 1);\nnamespace Lab;\nclass Worker {\n    #[Marker]\n    public function work(\n        int $value,\n    ): string {\n        return \"{$value} ?>\";\n    }\n}\n";
+        assert_eq!(namespaced_method(source, &subject, true), None);
+        assert_eq!(
+            namespaced_method_with_grammar(source, &subject, true, true),
+            Some(("Lab", (4, 9)))
+        );
+        for suffix in [
+            "// ?> outside PHP",
+            "# ?> outside PHP",
+            "$a = \"{$value->property}\";",
+        ] {
+            assert_eq!(
+                namespaced_method_with_grammar(
+                    &format!("{source}{suffix}\n"),
+                    &subject,
+                    true,
+                    true
+                ),
+                None
+            );
+        }
     }
 
     #[test]

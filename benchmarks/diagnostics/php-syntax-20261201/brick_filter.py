@@ -11,8 +11,11 @@ from benchmarks.php_upstream_measure import ARMS, inventory_digest, owner_outcom
 arguments = sys.argv[1:]
 fresh = "--fresh-mask" in arguments
 compare_masks = fresh or "--compare-masks" in arguments
+integrated = "--integrated" in arguments
+if integrated and not compare_masks:
+    raise SystemExit("--integrated requires --compare-masks or --fresh-mask")
 corpus = php_mask_confirmation_cases if fresh else php_lexer_confirmation_cases
-scratch, sources_root = map(Path, (arg for arg in arguments if arg not in {"--compare-masks", "--fresh-mask"}))
+scratch, sources_root = map(Path, (arg for arg in arguments if arg not in {"--compare-masks", "--fresh-mask", "--integrated"}))
 labs = {"original": scratch/"baseline.exe", "multiline": scratch/"multiline.exe",
         "filter": scratch/"brick-filter.exe"}
 flags = (*ARMS["namespace"], "--byte-budget-php", "--lex-php")
@@ -20,6 +23,9 @@ if compare_masks:
     labs = {"original": labs["original"], "filter": labs["filter"], "masks": scratch/"brick-masks.exe"}
 arm_flags = {arm: flags for arm in labs}
 arm_flags["original"] = ()
+if integrated:
+    labs["masks"] = scratch / "integrated.exe"
+    arm_flags["masks"] = (*flags[:-1], "--php-retrieval-v2")
 names = tuple(labs)
 reports = []
 for sweep in range(3):

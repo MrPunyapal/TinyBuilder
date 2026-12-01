@@ -5,7 +5,7 @@ use std::{borrow::Cow, collections::{BTreeMap, BTreeSet}};
 use std::path::Path;
 
 mod multi_region;
-pub use multi_region::{region_overhead, retrieve_lab_declarations, retrieve_lab_regions, retrieve_lab_regions_reusing_source, retrieve_lab_regions_sharing_masks, retrieve_lab_php_windows, retrieve_lab_php_namespace, retrieve_lab_php_namespace_byte_budgeted, retrieve_lab_php_namespace_candidate, retrieve_lab_php_namespace_ranked, NamespaceLookup, PhpOwnerCandidate, LabRegion, PhpWindows};
+pub use multi_region::{region_overhead, retrieve_lab_declarations, retrieve_lab_regions, retrieve_lab_regions_reusing_source, retrieve_lab_regions_sharing_masks, retrieve_lab_php_windows, retrieve_lab_php_namespace, retrieve_lab_php_namespace_byte_budgeted, retrieve_lab_php_namespace_candidate, retrieve_lab_php_namespace_extended, retrieve_lab_php_namespace_ranked, NamespaceLookup, PhpOwnerCandidate, LabRegion, PhpWindows};
 
 const FILE_LIMIT: usize = 4;
 const FILE_BYTES: usize = 12 * 1024;
@@ -108,12 +108,12 @@ pub enum LabRetrieval {
 }
 
 pub fn retrieve_lab(project: &Project, task: &str, arm: LabRetrieval) -> Result<Context> {
-    retrieve_lab_with_excerpt(project, task, arm, None, None, None)
+    retrieve_lab_with_excerpt(project, task, arm, None, None, None, false)
 }
 
 /// Compare excerpt alignment with the frozen normalized file ranking.
 pub fn retrieve_lab_aligned(project: &Project, task: &str, prefer_code: bool) -> Result<Context> {
-    retrieve_lab_with_excerpt(project, task, LabRetrieval::Normalized, Some(prefer_code), None, None)
+    retrieve_lab_with_excerpt(project, task, LabRetrieval::Normalized, Some(prefer_code), None, None, false)
 }
 
 type ExcerptObserver<'a> = dyn FnMut(&ContextExcerpt, Option<&str>, Option<&[u32]>) + 'a;
@@ -124,10 +124,33 @@ fn term_mask(line: &str, terms: &BTreeMap<&str, u32>) -> u32 {
     found
 }
 
+// The visitor emits only ASCII alphanumeric identifiers. Normalization
+// can lowercase the initial byte, but never replaces or removes it.
+fn identifier_initial(byte: u8) -> u64 {
+    let lower = byte.to_ascii_lowercase();
+    let index = if lower.is_ascii_digit() { lower - b'0' } else { lower - b'a' + 10 };
+    1u64 << index
+}
+
+fn identifier_initials(terms: &BTreeMap<&str, u32>) -> u64 {
+    terms.keys().fold(0, |mask, term| mask | identifier_initial(term.as_bytes()[0]))
+}
+
+fn term_mask_with_initials(line: &str, terms: &BTreeMap<&str, u32>, initials: u64) -> u32 {
+    let mut found = 0;
+    visit_identifier_terms_before_normalizing(
+        line,
+        |byte| identifier_initial(byte) & initials != 0,
+        |term, _| found |= terms.get(term).copied().unwrap_or(0),
+    );
+    found
+}
+
 fn retrieve_lab_with_excerpt(
     project: &Project, task: &str, arm: LabRetrieval, alignment: Option<bool>,
     mut observe: Option<(&mut ExcerptObserver<'_>, bool)>,
     rank_bonus: Option<&RankBonus<'_>>,
+    filter_initials: bool,
 ) -> Result<Context> {
     match arm {
         LabRetrieval::Baseline => return retrieve_selective(project, task),
@@ -171,12 +194,17 @@ fn retrieve_lab_with_excerpt(
     };
     let terms: BTreeMap<_, _> = words.iter().enumerate()
         .map(|(i, term)| (term.as_str(), 1u32 << i)).collect();
+    let initials = filter_initials.then(|| identifier_initials(&terms));
+    let mask_for = |line: &str| match initials {
+        Some(initials) => term_mask_with_initials(line, &terms, initials),
+        None => term_mask(line, &terms),
+    };
     collect_excerpts(paths, incomplete, |path| {
         let score_mask = |line: &str, mask: u32| {
             let matches = mask.count_ones() as usize;
             if prefer_code && !is_line_comment(line) { matches * 4 } else { matches }
         };
-        let score = |line: &str| score_mask(line, term_mask(line, &terms));
+        let score = |line: &str| score_mask(line, mask_for(line));
         let anchor = |line: &str| {
             let mut first = None;
             visit_identifier_terms(line, |term, offset| {
@@ -188,7 +216,7 @@ fn retrieve_lab_with_excerpt(
             Some((observer, true)) => {
                 let masks = std::cell::RefCell::new(Vec::new());
                 project.excerpt_with_source(path, FILE_BYTES, |line| {
-                    let mask = term_mask(line, &terms);
+                    let mask = mask_for(line);
                     masks.borrow_mut().push(mask);
                     score_mask(line, mask)
                 }, anchor, |excerpt, source| {
@@ -226,7 +254,15 @@ fn identifier_terms(text: &str) -> BTreeSet<String> {
     result
 }
 
-fn visit_identifier_terms(text: &str, mut visit: impl FnMut(&str, usize)) {
+fn visit_identifier_terms(text: &str, visit: impl FnMut(&str, usize)) {
+    visit_identifier_terms_before_normalizing(text, |_| true, visit);
+}
+
+fn visit_identifier_terms_before_normalizing(
+    text: &str,
+    include: impl Fn(u8) -> bool,
+    mut visit: impl FnMut(&str, usize),
+) {
     let mut word_offset = 0;
     for word in text.split_inclusive(|c: char| !c.is_ascii_alphanumeric()) {
         let letters = word.trim_end_matches(|c: char| !c.is_ascii_alphanumeric());
@@ -240,7 +276,7 @@ fn visit_identifier_terms(text: &str, mut visit: impl FnMut(&str, usize)) {
                 let offset = word_offset + start;
                 let raw = &letters[start..end];
                 start = end;
-                if (3..=80).contains(&raw.len()) {
+                if (3..=80).contains(&raw.len()) && include(raw.as_bytes()[0]) {
                     let token = if raw.bytes().any(|b| b.is_ascii_uppercase()) {
                         Cow::Owned(raw.to_ascii_lowercase())
                     } else {

@@ -1,6 +1,6 @@
 use super::{
-    region_overhead, retrieve_lab_php_windows, retrieve_lab_with_excerpt,
-    structural::{namespace_subject, namespaced_method},
+    region_overhead, retrieve_php_windows, retrieve_lab_with_excerpt,
+    structural::{namespace_subject, namespaced_method_with_grammar},
     Context, LabRegion, LabRetrieval, PhpWindows, FILE_BYTES,
 };
 use crate::project::{ContextExcerpt, Project, RankBonus};
@@ -38,6 +38,7 @@ pub fn retrieve_lab_php_namespace(
         false,
         Some(16),
         false,
+        false,
     )
 }
 
@@ -57,6 +58,7 @@ pub fn retrieve_lab_php_namespace_ranked(
         complete_edge,
         true,
         Some(16),
+        false,
         false,
     )
 }
@@ -78,6 +80,7 @@ pub fn retrieve_lab_php_namespace_byte_budgeted(
         false,
         None,
         false,
+        false,
     )
 }
 
@@ -93,8 +96,19 @@ pub fn retrieve_lab_php_namespace_candidate(
 ) -> Result<NamespaceLookup> {
     retrieve_namespace(
         project, task, limit, declaration_pairs, complete_edge, boost_exact_owner, None,
-        check_php_mode,
+        check_php_mode, false,
     )
+}
+
+/// Retrieve through the independently measured experimental PHP path.
+pub fn retrieve_lab_php_namespace_extended(
+    project: &Project,
+    task: &str,
+    limit: usize,
+    declaration_pairs: bool,
+    complete_edge: bool,
+) -> Result<NamespaceLookup> {
+    retrieve_namespace(project, task, limit, declaration_pairs, complete_edge, false, None, true, true)
 }
 
 fn retrieve_namespace(
@@ -106,10 +120,11 @@ fn retrieve_namespace(
     boost_exact_owner: bool,
     method_line_limit: Option<usize>,
     check_php_mode: bool,
+    extended: bool,
 ) -> Result<NamespaceLookup> {
     ensure!((1..=3).contains(&limit), "Invalid lab region limit");
     let Some(subject) = namespace_subject(task) else {
-        let (context, regions) = retrieve_lab_php_windows(
+        let (context, regions) = retrieve_php_windows(
             project,
             task,
             limit,
@@ -118,6 +133,7 @@ fn retrieve_namespace(
                 scope: true,
                 complete_edge,
             },
+            extended,
         )?;
         return Ok(NamespaceLookup {
             context,
@@ -134,7 +150,7 @@ fn retrieve_namespace(
             }
             let source = source
                 .or_else(|| (!excerpt.read.truncated).then_some(excerpt.read.text.as_str()))?;
-            let (namespace, (start, end)) = namespaced_method(source, &subject, check_php_mode)?;
+            let (namespace, (start, end)) = namespaced_method_with_grammar(source, &subject, check_php_mode, extended)?;
             let region = method_region(source, start, end, method_line_limit);
             let owner = if namespace.is_empty() {
                 subject.owner.to_owned()
@@ -162,7 +178,7 @@ fn retrieve_namespace(
             && subject
                 .namespace
                 .is_some_and(|namespace| source.contains(namespace))
-            && namespaced_method(source, &subject, check_php_mode).is_some()
+            && namespaced_method_with_grammar(source, &subject, check_php_mode, extended).is_some()
         {
             1000
         } else {
@@ -178,6 +194,7 @@ fn retrieve_namespace(
         Some(false),
         Some((&mut observe, false)),
         rank_bonus,
+        extended,
     )?;
     let mut candidates = Vec::new();
     let mut ranges = Vec::new();
@@ -241,6 +258,7 @@ fn method_region(
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::context::multi_region::structural::namespaced_method;
 
     #[test]
     fn owner_candidates_remain_bounded_to_checked_files() {
@@ -432,6 +450,7 @@ mod tests {
                 Some(false),
                 Some((&mut observe, false)),
                 Some(&bonus),
+                false,
             )
             .unwrap();
             assert_eq!(output.files.len(), 1);

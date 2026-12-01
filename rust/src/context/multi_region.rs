@@ -7,7 +7,7 @@ use std::{borrow::Cow, collections::BTreeMap};
 mod declarations;
 mod structural;
 mod namespace;
-pub use namespace::{retrieve_lab_php_namespace, retrieve_lab_php_namespace_byte_budgeted, retrieve_lab_php_namespace_candidate, retrieve_lab_php_namespace_ranked, NamespaceLookup, PhpOwnerCandidate};
+pub use namespace::{retrieve_lab_php_namespace, retrieve_lab_php_namespace_byte_budgeted, retrieve_lab_php_namespace_candidate, retrieve_lab_php_namespace_extended, retrieve_lab_php_namespace_ranked, NamespaceLookup, PhpOwnerCandidate};
 
 const MAX_CANDIDATES: usize = 64;
 const NEARBY_LINES: usize = 4;
@@ -67,8 +67,14 @@ pub struct PhpWindows {
 pub fn retrieve_lab_php_windows(
     project: &Project, task: &str, limit: usize, declaration_pairs: bool, windows: PhpWindows,
 ) -> Result<(Context, Vec<Option<Vec<LabRegion>>>)> {
+    retrieve_php_windows(project, task, limit, declaration_pairs, windows, false)
+}
+
+fn retrieve_php_windows(
+    project: &Project, task: &str, limit: usize, declaration_pairs: bool, windows: PhpWindows, optimized: bool,
+) -> Result<(Context, Vec<Option<Vec<LabRegion>>>)> {
     let symbol = declaration_pairs.then(|| declarations::requested_symbol(task)).flatten();
-    retrieve_regions(project, task, limit, symbol, RegionSource::Reuse, windows)
+    retrieve_regions(project, task, limit, symbol, if optimized { RegionSource::Optimized } else { RegionSource::Reuse }, windows)
 }
 
 #[derive(Default)]
@@ -83,6 +89,7 @@ enum RegionSource {
     Reread,
     Reuse,
     ShareMasks,
+    Optimized,
 }
 
 fn retrieve_regions(
@@ -119,7 +126,7 @@ fn retrieve_regions(
             )));
         };
         let context = retrieve_lab_with_excerpt(
-            project, task, LabRetrieval::Normalized, Some(false), Some((&mut observe, mode == RegionSource::ShareMasks)), None,
+            project, task, LabRetrieval::Normalized, Some(false), Some((&mut observe, matches!(mode, RegionSource::ShareMasks | RegionSource::Optimized))), None, mode == RegionSource::Optimized,
         )?;
         return Ok((context, replacements));
     };

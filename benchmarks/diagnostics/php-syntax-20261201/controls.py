@@ -7,7 +7,8 @@ from benchmarks.php_upstream_measure import ARMS
 
 binaries = Path(sys.argv[1])
 task = r"Find the definition of Lab\Worker::work."
-flags = (*ARMS["namespace"], "--byte-budget-php", "--lex-php")
+integrated = "--integrated" in sys.argv
+flags = (*ARMS["namespace"], "--byte-budget-php", "--php-retrieval-v2" if integrated else "--lex-php")
 cases = [
     ("plain", "<?php", "", "", True),
     ("spaced_strict", "<?php declare ( strict_types = 1 ) ;", "", "", True),
@@ -28,6 +29,6 @@ with TemporaryDirectory(dir=binaries) as root:
                   "    public function work() {\n        return 1;\n    }\n}\n"
                   f"{suffix}\n")
         (root / "Worker.php").write_text(source,encoding="utf-8")
-        samples = probe(binaries / "header-attribute-interpolation.exe", root, task, flags)
+        samples = probe(binaries / ("integrated.exe" if integrated else "header-attribute-interpolation.exe"), root, task, flags)
         assert all((s["php_resolution"]["status"] == "single_in_context") == want for s in samples), name
         print(name, "pass")
