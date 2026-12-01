@@ -137,6 +137,13 @@ fn retrieve_namespace<const EXTENDED: bool>(
         });
     };
 
+    // Exact resolution cannot succeed when the checked snapshot lacks
+    // any of the literal identifier components.
+    let mentions_subject = |source: &str| {
+        source.contains(subject.owner)
+            && source.contains(subject.method)
+            && subject.namespace.is_none_or(|namespace| source.contains(namespace))
+    };
     let mut locations = Vec::new();
     let mut observe = |excerpt: &ContextExcerpt, source: Option<&str>, _: Option<&[u32]>| {
         let candidate = (|| {
@@ -145,7 +152,11 @@ fn retrieve_namespace<const EXTENDED: bool>(
             }
             let source = source
                 .or_else(|| (!excerpt.read.truncated).then_some(excerpt.read.text.as_str()))?;
-            let (namespace, (start, end)) = namespaced_method_with_grammar::<EXTENDED>(source, &subject, check_php_mode)?;
+            if EXTENDED && !mentions_subject(source) {
+                return None;
+            }
+            let (namespace, (start, end)) =
+                namespaced_method_with_grammar::<EXTENDED>(source, &subject, check_php_mode)?;
             let region = method_region(source, start, end, method_line_limit);
             let owner = if namespace.is_empty() {
                 subject.owner.to_owned()
