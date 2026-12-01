@@ -93,7 +93,11 @@ gate. The
 [specialized build and literal prefilter](research/2026-12-01-php-v2-specialization.md)
 preserved all payloads and passed three paired Brick Math sweeps.
 The prior build also passed in that series, so the performance
-improvement remains inconclusive.
+improvement remains inconclusive. The
+[bounded signature replay](research/2026-12-01-php-v2-full-score.md)
+reached 20/20 tasks and spans in all three pinned four-repository
+sweeps. All project medians stayed within the latency cap. The
+cases used to diagnose the fixes remain regression data.
 Review the
 [memory and runtime reuse plan](research/2026-11-28-inference-memory-review-plan.md)
 before live inference. Semantic qualification still requires a separately
