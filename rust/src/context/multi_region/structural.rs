@@ -81,46 +81,47 @@ fn php_header(line: &str) -> bool {
         .is_some_and(str::is_empty)
 }
 
-// Support a narrow multiline signature without looking past malformed syntax.
+// Accept a bounded set of multiline signatures without interpreting defaults.
 fn multiline_type(text: &str) -> bool {
-    let text = text.strip_prefix('?').unwrap_or(text);
-    text.strip_prefix('\\')
-        .unwrap_or(text)
-        .split('\\')
-        .all(identifier)
+    let qualified = |name: &str| {
+        let name = name.trim();
+        name.strip_prefix('\\')
+            .unwrap_or(name)
+            .split('\\')
+            .all(identifier)
+    };
+    match text.strip_prefix('?') {
+        Some(nullable) => qualified(nullable),
+        None => text.split('|').all(qualified),
+    }
 }
 
-fn multiline_parameter(line: &str) -> bool {
-    let Some(parameter) = line.strip_suffix(',') else {
-        return false;
-    };
-    let (parameter, default) = parameter
+fn multiline_parameter(line: &str) -> Option<(&str, bool)> {
+    let comma = line.ends_with(',');
+    let parameter = line.strip_suffix(',').unwrap_or(line);
+    let (declaration, default) = parameter
         .split_once('=')
         .map_or((parameter, None), |(param, val)| (param, Some(val.trim())));
-    if default.is_some_and(|val| val != "null") {
-        return false;
+    if default.is_some_and(|val| !matches!(val, "null" | "false" | "true" | "''" | "array()")) {
+        return None;
     }
-    let mut parts = parameter.split_ascii_whitespace();
-    match (parts.next(), parts.next(), parts.next()) {
-        (Some(ty), Some(name), None) => {
-            multiline_type(ty) && name.strip_prefix('$').is_some_and(identifier)
-        }
-        _ => false,
-    }
+    let declaration = declaration.trim_end();
+    let (ty, name) = declaration
+        .rsplit_once(char::is_whitespace)
+        .map_or(("", declaration), |(ty, name)| (ty.trim_end(), name));
+    let identifier_name = name.strip_prefix('$').filter(|name| identifier(name))?;
+    (ty.is_empty() || multiline_type(ty)).then_some((identifier_name, comma))
 }
 
-fn multiline_body_opener(line: &str) -> bool {
-    let Some(tail) = line
-        .strip_prefix(')')
-        .and_then(|line| line.strip_suffix('{'))
-    else {
-        return false;
-    };
-    let tail = tail.trim();
-    tail.is_empty()
+fn multiline_closing(line: &str) -> Option<bool> {
+    let tail = line.strip_prefix(')')?;
+    let brace_attached = tail.ends_with('{');
+    let tail = tail.strip_suffix('{').unwrap_or(tail).trim();
+    (tail.is_empty()
         || tail
             .strip_prefix(':')
-            .is_some_and(|ty| multiline_type(ty.trim()))
+            .is_some_and(|ty| multiline_type(ty.trim())))
+    .then_some(brace_attached)
 }
 
 fn class_name(line: &str) -> Option<&str> {
@@ -227,21 +228,26 @@ fn locate_method<'a, const CHECK_PHP_MODE: bool, const EXTENDED: bool>(
             if opening.is_some() || found.is_some() || line.len() > 256 {
                 return None;
             }
-            let mut closed = false;
+            let mut closing = None;
+            let mut names = Vec::new();
+            let mut can_add_parameter = true;
             for (_, continuation) in lines.by_ref().take(12) {
                 if continuation.len() > 128 {
                     return None;
                 }
                 let continuation = continuation.trim();
-                if multiline_body_opener(continuation) {
-                    closed = true;
+                closing = multiline_closing(continuation);
+                if closing.is_some() {
                     break;
                 }
-                if !multiline_parameter(continuation) {
+                let (name, comma) = multiline_parameter(continuation)?;
+                if !can_add_parameter || names.contains(&name) {
                     return None;
                 }
+                names.push(name);
+                can_add_parameter = comma;
             }
-            if !closed {
+            if !closing? && lines.next_if(|(_, line)| line.trim() == "{").is_none() {
                 return None;
             }
             opening = Some(index);
@@ -476,6 +482,34 @@ class Worker {
                     &subject,
                     true
                 ),
+                None
+            );
+        }
+    }
+
+    #[test]
+    fn extended_multiline_accepts_untyped_defaults_and_unattached_union_body() {
+        let subject = namespace_subject("Find the definition of Lab\\Worker::work.").unwrap();
+        let start = "<?php\nnamespace Lab;\nclass Worker {\nfunction work(\n";
+        let end = "    return true;\n}\n}\n";
+        for signature in [
+            "    $name,\n    $pattern = '',\n    $disabled = false,\n    $options = array(),\n    $ticket = null\n) {\n",
+            "    int|string $width,\n    int | string $height,\n): array\n{\n",
+        ] {
+            let source = format!("{start}{signature}{end}");
+            let span = namespaced_method_with_grammar::<true>(&source, &subject, true).unwrap().1;
+            assert_eq!(span, (3, source.lines().count() - 1));
+        }
+        for signature in [
+            "    $a\n    $b\n) {\n",
+            "    $a,\n    $a,\n) {\n",
+            "    $a = other(),\n) {\n",
+            "    int| $a,\n) {\n",
+            "    $a,\n): array\n// ?>\n{\n",
+        ] {
+            let source = format!("{start}{signature}{end}");
+            assert_eq!(
+                namespaced_method_with_grammar::<true>(&source, &subject, true),
                 None
             );
         }
