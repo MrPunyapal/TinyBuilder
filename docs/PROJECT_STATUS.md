@@ -89,7 +89,11 @@ three sweeps. Worst project overhead was 7.27%. The result
 qualified the disposable experiment for review. The
 [opt-in PHP v2 lab build](research/2026-12-01-php-v2-integration.md)
 matched all 60 archived payloads and passed the four-repository
-gate. Brick Math still exceeded 20% in repeated development runs.
+gate. The
+[specialized build and literal prefilter](research/2026-12-01-php-v2-specialization.md)
+preserved all payloads and passed three paired Brick Math sweeps.
+The prior build also passed in that series, so the performance
+improvement remains inconclusive.
 Review the
 [memory and runtime reuse plan](research/2026-11-28-inference-memory-review-plan.md)
 before live inference. Semantic qualification still requires a separately
