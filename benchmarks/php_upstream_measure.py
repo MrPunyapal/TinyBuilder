@@ -48,13 +48,25 @@ def owner_outcome(case, target, resolution):
     return "exact_owner", False
 
 
-def measure(args, *, pins=PINS, tree_sha256=TREE_SHA256, task_cases=tasks):
+def measure(args, *, pins=PINS, tree_sha256=TREE_SHA256, task_cases=tasks, lexer_candidate=False):
     lab = args.lab.resolve(strict=True)
     rows, identities = [], {}
     immutable = True
     arms_to_run = ARMS | ({"byte_methods": (*ARMS["namespace"], "--byte-budget-php")}
                           if args.byte_methods else {})
     candidate_name = "byte_methods" if args.byte_methods else "owner_rank"
+    reference_name = "namespace"
+    if lexer_candidate:
+        byte_flags = arms_to_run["byte_methods"]
+        arms_to_run = {
+            "original": (),
+            "byte_methods": byte_flags,
+            "lexical_php": (*byte_flags, "--lex-php"),
+            "ranked_byte_methods": (*byte_flags, "--rank-byte-php-owner"),
+            "lexical_ranked": (*byte_flags, "--lex-php", "--rank-byte-php-owner"),
+        }
+        candidate_name = "lexical_ranked"
+        reference_name = "byte_methods"
     order = tuple(arms_to_run)
     for name, (repo, commit, license_id) in pins.items():
         root = (args.source_root / name).resolve(strict=True)
@@ -118,10 +130,10 @@ def measure(args, *, pins=PINS, tree_sha256=TREE_SHA256, task_cases=tasks):
         "required_span_recall": 10 * candidate["required_spans_delivered"] >= 9 * candidate["required_spans"],
         "wrong_owner": details["owner_outcomes"]["wrong_owner"] == 0,
         "latency": details["median_overhead_pct"] <= 20,
-        "controls_preserved": all(r["arms"][candidate_name]["payload_sha256"] == r["arms"]["namespace"]["payload_sha256"]
+        "controls_preserved": all(r["arms"][candidate_name]["payload_sha256"] == r["arms"][reference_name]["payload_sha256"]
                                   for r in ordinary),
         "retained_reference_spans": all(not before or after for r in rows
-                                        for before, after in zip(r["arms"]["namespace"]["delivered"],
+                                        for before, after in zip(r["arms"][reference_name]["delivered"],
                                                                  r["arms"][candidate_name]["delivered"])),
         "scope_budgets_and_stability": immutable and all(not arm["violations"] for arm in summary.values()),
     }
@@ -142,16 +154,23 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--source-root", type=Path, required=True)
     parser.add_argument("--prepare-only", action="store_true")
-    parser.add_argument("--fresh-confirmation", action="store_true",
-                        help="Use the separately pinned PHP confirmation corpus")
+    corpus = parser.add_mutually_exclusive_group()
+    corpus.add_argument("--fresh-confirmation", action="store_true",
+                        help="Use the first separately pinned PHP confirmation corpus")
+    corpus.add_argument("--lexer-confirmation", action="store_true",
+                        help="Use the pinned lexer confirmation corpus and ablations")
+    parser.add_argument("--lexer-candidate", action="store_true",
+                        help="Measure lexer and ranking changes separately and together")
     parser.add_argument("--byte-methods", action="store_true")
     parser.add_argument("--lab", type=Path)
     parser.add_argument("--output", type=Path)
     parser.add_argument("--order-offset", type=int, choices=(0, 1, 2), default=0)
     args = parser.parse_args()
-    if args.fresh_confirmation:
-        from . import php_independent_cases as fresh
-
+    if args.fresh_confirmation or args.lexer_confirmation:
+        if args.fresh_confirmation:
+            from . import php_independent_cases as fresh
+        else:
+            from . import php_lexer_confirmation_cases as fresh
         pins, tree_sha256, task_cases = fresh.PINS, fresh.TREE_SHA256, fresh.tasks
     else:
         pins, tree_sha256, task_cases = PINS, TREE_SHA256, tasks
@@ -160,14 +179,17 @@ def main():
         return 0
     if not (args.lab and args.output):
         parser.error("measurement requires --lab and --output")
-    if args.fresh_confirmation and not args.byte_methods:
-        parser.error("fresh confirmation requires --byte-methods")
-    report = measure(args, pins=pins, tree_sha256=tree_sha256, task_cases=task_cases)
-    if args.fresh_confirmation:
+    lexer_candidate = args.lexer_candidate or args.lexer_confirmation
+    if (args.fresh_confirmation or lexer_candidate) and not args.byte_methods:
+        parser.error("fresh confirmation and lexer evaluation require --byte-methods")
+    report = measure(args, pins=pins, tree_sha256=tree_sha256, task_cases=task_cases,
+                     lexer_candidate=lexer_candidate)
+    if args.fresh_confirmation or args.lexer_confirmation:
+        candidate = report["candidate"]
         report["gate"]["ordinary_original_spans_retained"] = all(
-            not original or byte_methods for row in report["cases"] if row["family"] == "ordinary"
-            for original, byte_methods in zip(row["arms"]["original"]["delivered"],
-                                             row["arms"]["byte_methods"]["delivered"])
+            not original or observed for row in report["cases"] if row["family"] == "ordinary"
+            for original, observed in zip(row["arms"]["original"]["delivered"],
+                                          row["arms"][candidate]["delivered"])
         )
     with args.output.open("x", encoding="utf-8") as output:
         header = json.dumps({k: v for k, v in report.items() if k != "cases"}, indent=2).removesuffix("\n}")

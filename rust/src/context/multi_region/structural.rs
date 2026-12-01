@@ -1,4 +1,4 @@
-use super::declarations::{method_name, scan_line, Mode};
+use super::declarations::{method_name, scan_guarded_line, scan_line, Mode};
 
 fn qualified_literal(task: &str) -> Option<&str> {
     let parts: Vec<_> = task.split_ascii_whitespace().collect();
@@ -77,14 +77,16 @@ fn class_name(line: &str) -> Option<&str> {
 /// One zero-based, half-open method span under the unique root-level class.
 /// Scope detection is deliberately limited to named PHP class bodies.
 pub(super) fn scoped_method(source: &str, owner: &str, method: &str) -> Option<(usize, usize)> {
-    locate_method(source, owner, method, false).map(|(_, span)| span)
+    locate_method(source, owner, method, false, false).map(|(_, span)| span)
 }
 
 pub(super) fn namespaced_method<'a>(
     source: &'a str,
     subject: &NamespaceSubject<'_>,
+    check_php_mode: bool,
 ) -> Option<(&'a str, (usize, usize))> {
-    let (namespace, span) = locate_method(source, subject.owner, subject.method, true)?;
+    let (namespace, span) =
+        locate_method(source, subject.owner, subject.method, true, check_php_mode)?;
     subject
         .namespace
         .is_none_or(|wanted| wanted == namespace)
@@ -96,8 +98,17 @@ fn locate_method<'a>(
     owner: &str,
     method: &str,
     namespace_aware: bool,
+    check_php_mode: bool,
 ) -> Option<(&'a str, (usize, usize))> {
-    if !php_source(source) {
+    let valid_source = if check_php_mode {
+        matches!(
+            source.lines().next()?.trim(),
+            "<?php" | "<?php declare(strict_types=1);"
+        ) && !source.contains("<<<")
+    } else {
+        php_source(source)
+    };
+    if !valid_source {
         return None;
     }
     let mut lines = source.lines().enumerate().skip(1).peekable();
@@ -123,15 +134,19 @@ fn locate_method<'a>(
         let header = owns && depth == 1 && mode == Mode::Code && method_name(line) == Some(method);
         let before = depth;
         let mut minimum = depth;
-        let (next, closes_signature, last) =
-            scan_line(line.as_bytes(), mode, class || header, |ch| {
-                match ch {
-                    b'{' => depth += 1,
-                    b'}' => depth -= 1,
-                    _ => {}
-                }
-                minimum = minimum.min(depth);
-            });
+        let update_depth = |ch| {
+            match ch {
+                b'{' => depth += 1,
+                b'}' => depth -= 1,
+                _ => {}
+            }
+            minimum = minimum.min(depth);
+        };
+        let (next, closes_signature, last) = if check_php_mode {
+            scan_guarded_line(line.as_bytes(), mode, class || header, update_depth)?
+        } else {
+            scan_line(line.as_bytes(), mode, class || header, update_depth)
+        };
         if minimum < 0 {
             return None;
         }
@@ -271,6 +286,57 @@ mod tests {
         let separate = "<?php\n    function target() {\n    }\n    if ($value) {\n        return $value;\n    }\n";
         let lines: Vec<_> = separate.split_inclusive('\n').collect();
         assert!(!closing_edge(separate, &lines, 1, 5));
+    }
+
+    #[test]
+    fn guarded_namespace_distinguishes_tags_in_quotes_and_block_comments() {
+        let subject = namespace_subject("Find the definition of Lab\\Worker::work.").unwrap();
+        let source = r#"<?php declare(strict_types=1);
+namespace Lab;
+class Worker {
+    public function work() {
+        /* ?> */
+        return "escaped \" ?>".' ?> ';
+    }
+}
+"#;
+        assert_eq!(namespaced_method(source, &subject, false), None);
+        assert_eq!(
+            namespaced_method(source, &subject, true),
+            Some(("Lab", (3, 7)))
+        );
+        let multiline = source.replace("        /* ?> */", "        /*\n?>\n        */");
+        assert_eq!(
+            namespaced_method(&multiline, &subject, true),
+            Some(("Lab", (3, 9)))
+        );
+    }
+
+    #[test]
+    fn guarded_namespace_falls_back_on_mode_exits_and_unsupported_tokens() {
+        let subject = namespace_subject("Find the definition of Lab\\Worker::work.").unwrap();
+        let source = "<?php\nnamespace Lab;\nclass Worker {\n    public function work() {\n        return 1;\n    }\n}\n";
+        for suffix in [
+            "?> Outside PHP",
+            "// comment ?> Outside PHP",
+            "# comment ?> Outside PHP",
+            "__HALT_COMPILER();",
+            "#[Attribute]",
+            "$value = <<<TEXT\nTEXT;",
+            r#"$value = "{$object->property}";"#,
+            r#"$value = "\{$object->property}";"#,
+        ] {
+            let modified = format!("{source}{suffix}\n");
+            assert_eq!(
+                namespaced_method(&modified, &subject, true),
+                None,
+                "{suffix}"
+            );
+        }
+        assert_eq!(
+            namespaced_method(source, &subject, true),
+            Some(("Lab", (3, 6)))
+        );
     }
 
     #[test]

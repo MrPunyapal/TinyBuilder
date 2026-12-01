@@ -37,6 +37,7 @@ pub fn retrieve_lab_php_namespace(
         complete_edge,
         false,
         Some(16),
+        false,
     )
 }
 
@@ -56,6 +57,7 @@ pub fn retrieve_lab_php_namespace_ranked(
         complete_edge,
         true,
         Some(16),
+        false,
     )
 }
 
@@ -75,6 +77,23 @@ pub fn retrieve_lab_php_namespace_byte_budgeted(
         complete_edge,
         false,
         None,
+        false,
+    )
+}
+
+/// Compare guarded PHP mode scanning and owner ranking under the byte budget.
+pub fn retrieve_lab_php_namespace_candidate(
+    project: &Project,
+    task: &str,
+    limit: usize,
+    declaration_pairs: bool,
+    complete_edge: bool,
+    check_php_mode: bool,
+    boost_exact_owner: bool,
+) -> Result<NamespaceLookup> {
+    retrieve_namespace(
+        project, task, limit, declaration_pairs, complete_edge, boost_exact_owner, None,
+        check_php_mode,
     )
 }
 
@@ -86,6 +105,7 @@ fn retrieve_namespace(
     complete_edge: bool,
     boost_exact_owner: bool,
     method_line_limit: Option<usize>,
+    check_php_mode: bool,
 ) -> Result<NamespaceLookup> {
     ensure!((1..=3).contains(&limit), "Invalid lab region limit");
     let Some(subject) = namespace_subject(task) else {
@@ -114,7 +134,7 @@ fn retrieve_namespace(
             }
             let source = source
                 .or_else(|| (!excerpt.read.truncated).then_some(excerpt.read.text.as_str()))?;
-            let (namespace, (start, end)) = namespaced_method(source, &subject)?;
+            let (namespace, (start, end)) = namespaced_method(source, &subject, check_php_mode)?;
             let region = method_region(source, start, end, method_line_limit);
             let owner = if namespace.is_empty() {
                 subject.owner.to_owned()
@@ -142,7 +162,7 @@ fn retrieve_namespace(
             && subject
                 .namespace
                 .is_some_and(|namespace| source.contains(namespace))
-            && namespaced_method(source, &subject).is_some()
+            && namespaced_method(source, &subject, check_php_mode).is_some()
         {
             1000
         } else {
@@ -345,6 +365,34 @@ mod tests {
     }
 
     #[test]
+    fn guarded_rank_bonus_preserves_full_method_above_line_cutoff() {
+        let home = tempfile::tempdir().unwrap();
+        let body = format!(
+            "<?php declare(strict_types=1);\nnamespace App;\nclass Worker {{\npublic function dispatch() {{\n{}return '?>';\n}}\n}}\n",
+            "    // room for a method above the line limit\n".repeat(18)
+        );
+        std::fs::write(home.path().join("binding.php"), body).unwrap();
+        for suffix in ["Alpha", "Beta", "Gamma", "Delta", "Epsilon"] {
+            std::fs::write(
+                home.path().join(format!("WorkerDispatch{suffix}.php")),
+                "<?php\n/* definition\nnamespace App;\nclass Worker {\npublic function dispatch() {\nreturn 999;\n}\n}\n*/\n",
+            ).unwrap();
+        }
+        let project = Project::new(home.path()).unwrap();
+        let task = "Find the definition of App\\Worker::dispatch.";
+        let lookup = retrieve_lab_php_namespace_candidate(&project, task, 3, true, true, true, false).unwrap();
+        assert!(lookup.candidates.unwrap().is_empty());
+        let lookup = retrieve_lab_php_namespace_candidate(&project, task, 3, true, true, true, true).unwrap();
+        let candidates = lookup.candidates.unwrap();
+        assert_eq!(candidates.len(), 1);
+        assert_eq!(candidates[0].path, "binding.php");
+        assert!(candidates[0].evidence_included);
+        let regions = lookup.regions[0].as_ref().unwrap();
+        assert_eq!((regions[0].first_line, regions[0].last_line), (4, 24));
+        assert!(regions[0].text.ends_with("return '?>';\n}\n"));
+    }
+
+    #[test]
     fn ranking_and_evidence_checks_do_not_share_stale_owner_matches() {
         let home = tempfile::tempdir().unwrap();
         let path = home.path().join("Worker.php");
@@ -362,7 +410,7 @@ mod tests {
             };
             std::fs::write(&path, old).unwrap();
             let bonus = |_: &str, source: &str| {
-                let matched = namespaced_method(source, &subject).is_some();
+                let matched = namespaced_method(source, &subject, false).is_some();
                 assert_eq!(matched, matched_during_ranking);
                 std::fs::write(&path, new).unwrap();
                 if matched {
@@ -375,7 +423,7 @@ mod tests {
             let mut observe =
                 |excerpt: &ContextExcerpt, snapshot: Option<&str>, _: Option<&[u32]>| {
                     let source = snapshot.unwrap_or(&excerpt.read.text);
-                    seen = Some(namespaced_method(source, &subject).is_some());
+                    seen = Some(namespaced_method(source, &subject, false).is_some());
                 };
             let output = retrieve_lab_with_excerpt(
                 &project,

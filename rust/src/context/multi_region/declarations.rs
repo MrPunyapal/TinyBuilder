@@ -90,10 +90,28 @@ pub(super) enum Mode {
 
 pub(super) fn scan_line(
     line: &[u8],
+    mode: Mode,
+    is_header: bool,
+    code: impl FnMut(u8),
+) -> (Mode, bool, Option<u8>) {
+    scan_line_inner::<false>(line, mode, is_header, code).expect("unchecked scan")
+}
+
+pub(super) fn scan_guarded_line(
+    line: &[u8],
+    mode: Mode,
+    is_header: bool,
+    code: impl FnMut(u8),
+) -> Option<(Mode, bool, Option<u8>)> {
+    scan_line_inner::<true>(line, mode, is_header, code)
+}
+
+fn scan_line_inner<const CHECK_PHP_MODE: bool>(
+    line: &[u8],
     mut mode: Mode,
     is_header: bool,
     mut code: impl FnMut(u8),
-) -> (Mode, bool, Option<u8>) {
+) -> Option<(Mode, bool, Option<u8>)> {
     let mut i = 0;
     let mut closing_paren = false;
     let mut last_code = None;
@@ -107,7 +125,34 @@ pub(super) fn scan_line(
                 mode = Mode::Code;
                 i += 1;
             }
-            (Mode::Code, b'/', Some(b'/')) | (Mode::Code, b'#', _) => break,
+            (Mode::Code, b'?', Some(b'>')) if CHECK_PHP_MODE => return None,
+            (Mode::Code, b'#', Some(b'[')) if CHECK_PHP_MODE => return None,
+            (Mode::Code, b'_', Some(b'_'))
+                if CHECK_PHP_MODE
+                    && line[i..]
+                        .get(..15)
+                        .is_some_and(|prefix| prefix.eq_ignore_ascii_case(b"__halt_compiler")) =>
+            {
+                return None;
+            }
+            (Mode::Code, b'/', Some(b'/')) | (Mode::Code, b'#', _) => {
+                if CHECK_PHP_MODE && line[i..].windows(2).any(|bytes| bytes == b"?>") {
+                    return None;
+                }
+                break;
+            }
+            // Complex interpolation introduces PHP syntax inside a literal.
+            (Mode::Quoted(b'"' | 96), b'{', Some(b'$'))
+            | (Mode::Quoted(b'"' | 96), b'$', Some(b'{'))
+                if CHECK_PHP_MODE =>
+            {
+                return None
+            }
+            (Mode::Quoted(b'"' | 96), b'\\', Some(b'{'))
+                if CHECK_PHP_MODE && line.get(i + 2) == Some(&b'$') =>
+            {
+                return None
+            }
             (Mode::Code, mark @ (b'\'' | b'"' | 96), _) => mode = Mode::Quoted(mark),
             (Mode::Quoted(_), b'\\', _) => i += 1,
             (Mode::Quoted(mark), ch, _) if mark == ch => mode = Mode::Code,
@@ -122,7 +167,7 @@ pub(super) fn scan_line(
         }
         i += 1;
     }
-    (mode, closing_paren, last_code)
+    Some((mode, closing_paren, last_code))
 }
 
 #[cfg(test)]
