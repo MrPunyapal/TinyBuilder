@@ -24,3 +24,9 @@ path = "src/bin/supervisor.rs"
 [[bin]]
 name = "portable-evaluator-worker"
 path = "src/bin/worker.rs"
+
+
+# Both processes hash the complete worker. Keep debug symbols out of the
+# measured binary, including in the default test profile that inherits dev.
+[profile.dev]
+debug = 0

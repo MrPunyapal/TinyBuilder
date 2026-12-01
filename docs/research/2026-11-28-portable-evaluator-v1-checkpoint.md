@@ -33,3 +33,14 @@ that run, SHA-256
 Reproduce with `cargo test --manifest-path lab/portable-evaluator/Cargo.toml --locked --all-targets`
 and check the three hosted control and advisory jobs. Outer containment and
 generated-code execution remain outside this checkpoint.
+
+
+[Linux retest at 245188e](https://github.com/MrPunyapal/TinyBuilder/actions/runs/46708982557/job/142863126483)
+compiled and passed 11/12 controls. The watchdog was blocked as an
+infrastructure timeout: ordinary controls took 14.5 to 15.1 seconds and the
+five-second watchdog completed cleanup at 7.27 seconds without a ready
+marker. The supervisor and worker both hash the debug executable as part
+of the required identity check. Use a debug-info-free lab development/test
+profile to reduce the bytes hashed on runners with embedded debug symbols.
+Retain the existing executable identity checks, five-second watchdog,
+ready marker, cleanup requirement and original scoring.
