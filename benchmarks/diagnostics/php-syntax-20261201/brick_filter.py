@@ -2,22 +2,29 @@ from pathlib import Path
 from statistics import median
 import json
 import sys
-from benchmarks import php_lexer_confirmation_cases as corpus
+from benchmarks import php_lexer_confirmation_cases, php_mask_confirmation_cases
 from benchmarks.excerpt_confirmation_measure import snapshot
 from benchmarks.identity import sha256_file
 from benchmarks.multi_region_measure import check, compare_payload, payload_sha256, probe
 from benchmarks.php_upstream_measure import ARMS, inventory_digest, owner_outcome, read_sources
 
-scratch, sources_root = map(Path, sys.argv[1:])
+arguments = sys.argv[1:]
+fresh = "--fresh-mask" in arguments
+compare_masks = fresh or "--compare-masks" in arguments
+corpus = php_mask_confirmation_cases if fresh else php_lexer_confirmation_cases
+scratch, sources_root = map(Path, (arg for arg in arguments if arg not in {"--compare-masks", "--fresh-mask"}))
 labs = {"original": scratch/"baseline.exe", "multiline": scratch/"multiline.exe",
         "filter": scratch/"brick-filter.exe"}
 flags = (*ARMS["namespace"], "--byte-budget-php", "--lex-php")
-arm_flags = {"original": (), "multiline": flags, "filter": flags}
+if compare_masks:
+    labs = {"original": labs["original"], "filter": labs["filter"], "masks": scratch/"brick-masks.exe"}
+arm_flags = {arm: flags for arm in labs}
+arm_flags["original"] = ()
 names = tuple(labs)
 reports = []
 for sweep in range(3):
     rows = []
-    for project in (tuple(corpus.PINS) if sweep==0 else ("math",)):
+    for project in (tuple(corpus.PINS) if fresh or sweep==0 else ("math",)):
         root = sources_root/project
         before = snapshot(root)
         assert inventory_digest(before)==corpus.TREE_SHA256[project]
@@ -41,15 +48,19 @@ for sweep in range(3):
                                     timings=[s["elapsed_us"] for s in samples])
             rows.append(dict(case=case.name, family=case.family, project=project, arms=results))
         assert before==snapshot(root)
-    math = [r["arms"] for r in rows if r["project"]=="math"]
-    mt = {a:median(median(r[a]["timings"]) for r in math) for a in names}
-    print("sweep",sweep,"brick",mt,flush=True)
+    projects = dict.fromkeys(row["project"] for row in rows)
+    medians = {}
+    for project in projects:
+        group = [row["arms"] for row in rows if row["project"] == project]
+        medians[project] = {arm: median(median(row[arm]["timings"]) for row in group)
+                            for arm in names}
+    print("sweep", sweep, medians, flush=True)
     if sweep==0:
         for arm in names:
             a=[r["arms"][arm] for r in rows]
             print(arm,sum(row["complete"] for row in a),sum(all(row["delivered"]) for row in a),
                   sum(len(row["violations"])+row["wrong"] for row in a),flush=True)
-    reports.append(dict(sweep=sweep,brick_medians_us=mt,cases=rows))
-(scratch / "brick-filter.json").write_text(json.dumps(
+    reports.append(dict(sweep=sweep,medians_us=medians,cases=rows))
+(scratch / ("mask-fresh.json" if fresh else "brick-masks.json" if compare_masks else "brick-filter.json")).write_text(json.dumps(
     dict(sha256={a:sha256_file(x) for a,x in labs.items()}, sweeps=reports),
     separators=(",",":"))+"\n",encoding="utf-8")
