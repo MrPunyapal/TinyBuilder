@@ -122,3 +122,7 @@ aggregate and per-project latency outcomes.
 Use unique scorer keys when task names or exact method names repeat.
 Verify archive key counts before comparing payloads and retain the
 source-path component on the scorer side.
+
+When changing scanner grammar, test both real lexical transitions
+and lookalike text. Put unsupported constructs elsewhere in the same
+file and measure lost exact owners and fallback spans separately.
