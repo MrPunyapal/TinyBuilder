@@ -72,7 +72,11 @@ option experimental. The
 [guarded scanner and ranking experiment](research/2026-12-01-php-lexer-confirmation-results.md)
 completed 22/24 development tasks and 10/20 on the fresh corpus.
 Its conservative grammar lost one previously covered span. Two Brick Math
-sweeps exceeded the latency limit. Keep it lab-only.
+sweeps exceeded the latency limit. The
+[syntax ablations](research/2026-12-01-php-syntax-ablation.md)
+recovered seven exact tasks and the lost SMTP span. The combined
+prototype reached 17/20 tasks and still missed the Brick Math
+latency limit. Keep this work in the lab.
 Review the
 [memory and runtime reuse plan](research/2026-11-28-inference-memory-review-plan.md)
 before live inference. Semantic qualification still requires a separately
