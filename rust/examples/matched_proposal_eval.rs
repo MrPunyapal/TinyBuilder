@@ -7,6 +7,9 @@ use std::{collections::BTreeMap, fs, io::{self, Read}, path::Path};
 #[path = "support/scripted_session.rs"]
 mod scripted_session;
 use scripted_session::{Session, Kind};
+#[path = "support/mock_transport.rs"]
+mod mock_transport;
+use mock_transport::{Boundary, FixedMock, MockFrame};
 use tinybuilder::{grounded, multi_edit::{VirtualWorkspace, RoundOutcome, MAX_JSON_BYTES,
     MAX_ROUNDS, MAX_FRAGMENT_BYTES, ROUND_OUTPUT_TOKENS}, project::{Project, ReadResult}};
 
@@ -153,6 +156,7 @@ fn run(case: &Case, arm: &str, control: &str) -> Result<Value> {
     let evidence = reads(&project, &paths)?;
     let mut workspace = VirtualWorkspace::new(&project, &evidence, &paths)?;
     let mut meter = Session::new(&project, &evidence, arm)?;
+    let mut transport = Boundary::new(FixedMock);
     let mut task = case.task.clone();
     let planned = matches!(arm, "plan_sequential" | "curated_sequential");
     if planned {
@@ -160,8 +164,11 @@ fn run(case: &Case, arm: &str, control: &str) -> Result<Value> {
         // No evaluator metadata is accepted by this constructor.
         let curated = arm == "curated_sequential";
         let message = meter.exchange(request, if curated { Kind::CuratedPlan } else { Kind::Plan }, |request| {
-            if curated { Ok(assistant(json!({"plan":CURATED}).to_string())) }
-            else { fake_plan_callback(request, &case.task, &case.sources) }
+            transport.exchange(&request, curated, |id, _| {
+                let message = if curated { assistant(json!({"plan":CURATED}).to_string()) }
+                    else { fake_plan_callback(request.clone(), &case.task, &case.sources)? };
+                Ok(MockFrame::reply(id, message))
+            })
         })?;
         ensure!(message["role"].as_str() == Some("assistant")
             && message.get("tool_calls").is_none() && message.get("function_call").is_none(),
@@ -195,8 +202,10 @@ fn run(case: &Case, arm: &str, control: &str) -> Result<Value> {
             // Original single-edit request and preparation remain unchanged.
             let message = meter.exchange(request, Kind::Single, |request| {
                 verify_single_request(&request, &task, &evidence).expect("Candidate input mismatch");
-                mutate()?;
-                Ok(assistant(raw.clone()))
+                transport.exchange(&request, false, |id, _| {
+                    mutate()?;
+                    Ok(MockFrame::reply(id, assistant(raw.clone())))
+                })
             })?;
             if raw == "{\"edits\":[]}" {
                 // The original grounded protocol cannot express abstention.
@@ -225,9 +234,11 @@ fn run(case: &Case, arm: &str, control: &str) -> Result<Value> {
                 // These are harness invariants; never classify their failure
                 // as a model rejection.
                 verify_multi_request(&request, &task, &before).expect("Candidate input mismatch");
-                meter.exchange(request, if batch { Kind::Batch } else { Kind::Sequential }, |_| {
-                    mutate()?;
-                    Ok(assistant(raw.clone()))
+                meter.exchange(request, if batch { Kind::Batch } else { Kind::Sequential }, |request| {
+                    transport.exchange(&request, false, |id, _| {
+                        mutate()?;
+                        Ok(MockFrame::reply(id, assistant(raw.clone())))
+                    })
                 })
             })
         };
@@ -255,6 +266,15 @@ fn run(case: &Case, arm: &str, control: &str) -> Result<Value> {
         }
         if single || batch { break; }
     }
+    // No frozen report field is changed. Check the independent mock transport
+    // ledger on every trial, including rejected inner edit/plan responses.
+    ensure!(transport.ledger.slots == meter.ledger.budget_slots
+        && transport.ledger.transport_submissions == meter.ledger.attempted_rounds
+        && transport.ledger.curated_slots == meter.ledger.curated_slots
+        && transport.ledger.request_bytes == meter.ledger.budgeted_request_bytes
+        && transport.ledger.requested_output_units == meter.ledger.budgeted_output_tokens as u64
+        && transport.ledger.admitted_frames == meter.ledger.budget_slots
+        && transport.ledger.faults.is_empty(), "Mock transport ledger differs");
     let state = current(&workspace, &paths)?;
     let visible_match = score_reference(case, &state)?;
     let ready = !rejected && staged > 0 && workspace.preview().is_ok();

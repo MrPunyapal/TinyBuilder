@@ -1,0 +1,58 @@
+name: Mock transport boundary controls
+on:
+  pull_request:
+    paths:
+      - 'rust/examples/matched_proposal_eval.rs'
+      - 'rust/examples/support/**'
+      - 'rust/src/**'
+      - 'rust/Cargo.lock'
+      - 'benchmarks/matched_proposal_eval.py'
+      - 'benchmarks/scripted_session_check.py'
+      - 'benchmarks/coding_v1_corpus.py'
+      - '.github/workflows/mock-transport.yml'
+permissions:
+  contents: read
+jobs:
+  mock:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065
+        with:
+          python-version: '3.12'
+      - run: rustup toolchain install 1.88.0 --profile minimal
+      - run: cargo +1.88.0 fetch --manifest-path rust/Cargo.toml --locked
+      - name: Mock frame/preflight controls and exact session replay
+        shell: bash
+        run: |
+          set -euo pipefail
+          base=e892370b35eea4155b033f94d9268aefe8b19b5f
+          git merge-base --is-ancestor "$base" HEAD
+          git diff --exit-code "$base" HEAD -- rust/src rust/Cargo.toml rust/Cargo.lock rust/examples/support/scripted_session.rs benchmarks/coding_v1_corpus.py benchmarks/matched_proposal_eval.py benchmarks/scripted_session_check.py .github/workflows/scripted-session.yml .github/workflows/matched-proposal-eval.yml
+          original=rust/examples/frozen_session_transport_eval.rs
+          test ! -e "$original"
+          trap 'rm -f "$original"' EXIT
+          git show "$base:rust/examples/matched_proposal_eval.rs" > "$original"
+          python -m benchmarks.matched_proposal_eval manifest > "$RUNNER_TEMP/transport-input.json"
+          cargo +1.88.0 test --manifest-path rust/Cargo.toml --locked --offline --example matched_proposal_eval
+          cargo +1.88.0 run --manifest-path rust/Cargo.toml --locked --offline --example frozen_session_transport_eval < "$RUNNER_TEMP/transport-input.json" > "$RUNNER_TEMP/transport-baseline.json"
+          cargo +1.88.0 run --manifest-path rust/Cargo.toml --locked --offline --example matched_proposal_eval < "$RUNNER_TEMP/transport-input.json" > "$RUNNER_TEMP/transport-candidate.json"
+          python -m benchmarks.matched_proposal_eval check "$RUNNER_TEMP/transport-baseline.json"
+          python -m benchmarks.matched_proposal_eval check "$RUNNER_TEMP/transport-candidate.json"
+          cmp "$RUNNER_TEMP/transport-baseline.json" "$RUNNER_TEMP/transport-candidate.json"
+          echo '330/330 frozen session rows, complete session ledgers and report metadata byte-identical; mock-only, zero semantic observations'
+          git diff --exit-code HEAD -- rust/Cargo.lock
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: mock-transport-replay
+          path: |
+            ${{ runner.temp }}/transport-baseline.json
+            ${{ runner.temp }}/transport-candidate.json
+          if-no-files-found: warn
+          retention-days: 14
