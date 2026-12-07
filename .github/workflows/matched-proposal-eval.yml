@@ -1,0 +1,51 @@
+name: Matched proposal strategy controls
+on:
+  pull_request:
+    paths:
+      - 'benchmarks/matched_proposal_eval.py'
+      - 'benchmarks/coding_v1_corpus.py'
+      - 'rust/examples/matched_proposal_eval.rs'
+      - 'rust/src/multi_edit.rs'
+      - 'rust/src/grounded.rs'
+      - 'rust/Cargo.lock'
+      - '.github/workflows/matched-proposal-eval.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'benchmarks/matched_proposal_eval.py'
+      - 'benchmarks/coding_v1_corpus.py'
+      - 'rust/examples/matched_proposal_eval.rs'
+      - 'rust/src/multi_edit.rs'
+      - 'rust/src/grounded.rs'
+      - 'rust/Cargo.lock'
+      - '.github/workflows/matched-proposal-eval.yml'
+permissions:
+  contents: read
+jobs:
+  scripted:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065
+        with:
+          python-version: '3.12'
+      - run: rustup toolchain install 1.88.0 --profile minimal
+      - run: cargo +1.88.0 fetch --manifest-path rust/Cargo.toml --locked
+      - name: Frozen public scripted proposal controls (no model, PHP or apply)
+        shell: bash
+        run: |
+          set -euo pipefail
+          python -m benchmarks.matched_proposal_eval manifest > "$RUNNER_TEMP/matched-input.json"
+          cargo +1.88.0 run --manifest-path rust/Cargo.toml --locked --offline --example matched_proposal_eval < "$RUNNER_TEMP/matched-input.json" > "$RUNNER_TEMP/matched-report.json"
+          python -m benchmarks.matched_proposal_eval check "$RUNNER_TEMP/matched-report.json"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: matched-proposal-control-report
+          path: ${{ runner.temp }}/matched-report.json
+          if-no-files-found: warn
+          retention-days: 14
