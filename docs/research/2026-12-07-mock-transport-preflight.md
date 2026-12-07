@@ -15,3 +15,7 @@ Ten new mock tests: split UTF-8/header, huge declared lengths/zero, truncated he
 ## Blockers
 
 Actual transport framing/handshake, bounded streaming, trusted runtime identity, wall-clock deadlines/cancel/cleanup, real tokenizer/template and memory qualification, existing approved weights and independent outer containment are not established. Stop at mock boundary; no runtime child process or live inference. No system provisioning, downloads of models, training, paid services, candidate execution, merge, tag or publication.
+
+## 2026-12-07 bounded rejection follow-up
+
+Initial head [4355b4d](https://github.com/MrPunyapal/TinyBuilder/commit/4355b4dbf54ded4cbb1f80f8042282238d507433) passed the [mock boundary](https://github.com/MrPunyapal/TinyBuilder/actions/runs/47764997727), [matched proposal](https://github.com/MrPunyapal/TinyBuilder/actions/runs/47764997769) and [scripted session](https://github.com/MrPunyapal/TinyBuilder/actions/runs/47764997636) workflows. Source review found that repeated calls after transport closure could append unlimited Closed faults to the diagnostic vector. Return Closed before touching the ledger or dispatching any fixture; the rejection helper now verifies 100 denied calls leave the original fault and slot/submission counters unchanged. This does not change a valid wire frame, session request, oracle or frozen report. Final exact-head checks remain required; do not transfer the earlier passes.

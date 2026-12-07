@@ -1,6 +1,6 @@
 //! Mock framing/preflight only. No process, socket, real tokenizer or execution API.
 //! One bounded length-prefixed response followed by EOF; not a llama.cpp protocol.
-use serde::{Deserialize, Serialize};
+use serde::Deserialize;
 use serde_json::{json, Value};
 use std::{fmt, io::{self, Write}};
 use tinybuilder::multi_edit::{MAX_JSON_BYTES, MAX_REQUEST_BYTES, MAX_ROUNDS, ROUND_OUTPUT_TOKENS};
@@ -193,6 +193,9 @@ impl<T: MockTokenizer> Boundary<T> {
     /// attempt may still count in the session ledger. No retry or refund.
     pub fn exchange(&mut self, request: &Value, curated: bool,
         scripted: impl FnOnce(u32, &[u8]) -> anyhow::Result<MockFrame>) -> anyhow::Result<Value> {
+        // A closed session cannot allocate additional fault-log entries or
+        // invoke a fixture, even if its trusted caller repeatedly retries.
+        if self.closed { return Err(Fault::Closed.into()); }
         let result = self.exchange_inner(request, curated, scripted);
         if let Err(error) = &result {
             self.closed = true;
@@ -203,7 +206,6 @@ impl<T: MockTokenizer> Boundary<T> {
 
     fn exchange_inner(&mut self, request: &Value, curated: bool,
         scripted: impl FnOnce(u32, &[u8]) -> anyhow::Result<MockFrame>) -> anyhow::Result<Value> {
-        if self.closed { return Err(Fault::Closed.into()); }
         if self.ledger.slots >= self.limits.slots { return Err(Fault::SlotBudget.into()); }
         let requested = request["max_tokens"].as_u64().ok_or(Fault::RequestSchema)?;
         if requested == 0 || requested > self.limits.output_each ||
@@ -244,7 +246,7 @@ mod tests {
     use super::*;
     use crate::scripted_session::{Kind, Session};
     use std::fs;
-    use tinybuilder::{multi_edit::{VirtualWorkspace, RoundOutcome}, project::Project};
+    use tinybuilder::{multi_edit::VirtualWorkspace, project::Project};
 
     fn req() -> Value { json!({"max_tokens":ROUND_OUTPUT_TOKENS,"messages":[]}) }
     fn msg(content: &str) -> Value { json!({"role":"assistant","content":content}) }
@@ -257,7 +259,12 @@ mod tests {
         assert_eq!(b.ledger.admitted_frames,0);
         assert_eq!(b.ledger.transport_submissions,1);
         assert_eq!(b.ledger.requested_output_units,1024);
-        fault(b.exchange(&req(),false,|_,_| panic!("retry")).unwrap_err(),Fault::Closed);
+        for _ in 0..100 {
+            fault(b.exchange(&req(),false,|_,_| panic!("retry")).unwrap_err(),Fault::Closed);
+        }
+        assert_eq!(b.ledger.faults,vec![want]);
+        assert_eq!(b.ledger.transport_submissions,1);
+        assert_eq!(b.ledger.slots,1);
     }
     #[test]
     fn split_header_and_utf8_content_preserved() {
@@ -427,6 +434,5 @@ mod tests {
         assert_eq!(b.ledger.faults,vec![Fault::Timeout]);
         assert_eq!(w.virtual_source("a.txt").unwrap(),"alpha\n");
         assert!(s.exchange(req(),Kind::Sequential,|_|panic!("retry")).is_err());
-        let _ = std::mem::size_of::<RoundOutcome>();
     }
 }
