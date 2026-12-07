@@ -158,9 +158,9 @@ and the audit now reports RUSTSEC-2026-0649 and RUSTSEC-2026-0650. Both
 advisories were published on 2026-12-06 and list `serde_json 1.0.157` as fixed
 ([0649](https://rustsec.org/advisories/RUSTSEC-2026-0649),
 [0650](https://rustsec.org/advisories/RUSTSEC-2026-0650)). This lock predates
-the schema patch; the previous exact-head security workflow passed before the
-advisories were added. The dependency was not changed because PR #27 explicitly
-promises no Cargo dependency changes; treat the new audit finding as a
+the schema patch; the previous exact-head security workflow passed, while the
+current audit reports these advisories. The dependency was not changed because
+PR #27 explicitly promises no Cargo dependency changes; treat the new audit finding as a
 separate release/security blocker. Full exact-head CI outcome is not yet known.
 No model inference, code execution, download, training, merge or release
 occurred.
