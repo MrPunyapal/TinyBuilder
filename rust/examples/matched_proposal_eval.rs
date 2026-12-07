@@ -4,8 +4,11 @@ use serde::{Deserialize, Serialize};
 use serde_json::{json, Value};
 use sha2::{Digest, Sha256};
 use std::{collections::BTreeMap, fs, io::{self, Read}, path::Path};
+#[path = "support/scripted_session.rs"]
+mod scripted_session;
+use scripted_session::{Session, Kind};
 use tinybuilder::{grounded, multi_edit::{VirtualWorkspace, RoundOutcome, MAX_JSON_BYTES,
-    MAX_REQUEST_BYTES, MAX_ROUNDS, MAX_FRAGMENT_BYTES, ROUND_OUTPUT_TOKENS}, project::{Project, ReadResult}};
+    MAX_ROUNDS, MAX_FRAGMENT_BYTES, ROUND_OUTPUT_TOKENS}, project::{Project, ReadResult}};
 
 const ARMS: [&str; 5] = ["single", "batch", "sequential", "plan_sequential", "curated_sequential"];
 const FAULTS: [&str; 6] = ["abstention", "malformed", "stale", "ambiguous_overlap", "budget_exhaustion", "wrong"];
@@ -49,36 +52,6 @@ fn reads(project: &Project, paths: &[String]) -> Result<Vec<ReadResult>> {
     paths.iter().map(|p| project.read(p)).collect()
 }
 
-#[derive(Default)]
-struct Meter {
-    attempted_rounds: usize, budget_slots: usize, budgeted_request_bytes: usize,
-    attempted_edits: usize, unparseable_edit_responses: usize, abstentions: usize,
-    request_sha256: Vec<String>,
-}
-impl Meter {
-    fn request(&mut self, request: &Value, curated: bool) -> Result<()> {
-        let bytes = serde_json::to_vec(request)?;
-        ensure!(self.budget_slots < MAX_ROUNDS && bytes.len() <= MAX_REQUEST_BYTES
-            && request["max_tokens"].as_u64() == Some(ROUND_OUTPUT_TOKENS as u64),
-            "Harness request budget violated");
-        self.budget_slots += 1;
-        self.attempted_rounds += if curated { 0 } else { 1 };
-        self.budgeted_request_bytes += bytes.len();
-        self.request_sha256.push(sha(&bytes));
-        Ok(())
-    }
-    fn edit_response(&mut self, raw: &str, single: bool) {
-        match serde_json::from_str::<Value>(raw) {
-            Ok(v) if single && v.get("path").is_some() => self.attempted_edits += 1,
-            Ok(v) if v["edits"].is_array() => {
-                let n = v["edits"].as_array().unwrap().len();
-                self.attempted_edits += n;
-                self.abstentions += if n == 0 { 1 } else { 0 };
-            }
-            _ => self.unparseable_edit_responses += 1,
-        }
-    }
-}
 fn planning_request(task: &str, sources: &BTreeMap<String, String>) -> Result<Value> {
     let evidence: Vec<Value> = sources.iter().map(|(path, source)|
         json!({"path":path,"editable":true,"source":source})).collect();
@@ -179,16 +152,17 @@ fn run(case: &Case, arm: &str, control: &str) -> Result<Value> {
     let paths: Vec<String> = case.sources.keys().cloned().collect();
     let evidence = reads(&project, &paths)?;
     let mut workspace = VirtualWorkspace::new(&project, &evidence, &paths)?;
-    let mut meter = Meter::default();
+    let mut meter = Session::new(&project, &evidence, arm)?;
     let mut task = case.task.clone();
     let planned = matches!(arm, "plan_sequential" | "curated_sequential");
     if planned {
         let request = planning_request(&case.task, &case.sources)?;
         // No evaluator metadata is accepted by this constructor.
         let curated = arm == "curated_sequential";
-        meter.request(&request, curated)?;
-        let message = if curated { assistant(json!({"plan":CURATED}).to_string()) }
-            else { fake_plan_callback(request, &case.task, &case.sources)? };
+        let message = meter.exchange(request, if curated { Kind::CuratedPlan } else { Kind::Plan }, |request| {
+            if curated { Ok(assistant(json!({"plan":CURATED}).to_string())) }
+            else { fake_plan_callback(request, &case.task, &case.sources) }
+        })?;
         ensure!(message["role"].as_str() == Some("assistant")
             && message.get("tool_calls").is_none() && message.get("function_call").is_none(),
             "Unexpected plan action");
@@ -202,7 +176,7 @@ fn run(case: &Case, arm: &str, control: &str) -> Result<Value> {
     let mut reason = None;
     let mut staged = 0usize;
     let mut unsupported_abstention = false;
-    let max_calls = if single || batch {1} else {MAX_ROUNDS - meter.budget_slots};
+    let max_calls = if single || batch {1} else {MAX_ROUNDS - meter.ledger.budget_slots};
     for round in 0..max_calls {
         let raw = scripted(case, control, single, batch, round)?;
         let stale = control == "stale" && round == 0;
@@ -216,16 +190,14 @@ fn run(case: &Case, arm: &str, control: &str) -> Result<Value> {
             Ok(())
         };
         let result = if single {
+            (|| -> Result<RoundOutcome> {
             let request = grounded::edit_request(&task, &evidence)?;
-            // The original single-edit request declares all four visible paths.
-            let mut complete = |request: Value| -> Result<Value> {
-                verify_single_request(&request, &task, &evidence)?;
-                meter.request(&request, false)?;
-                meter.edit_response(&raw, true);
+            // Original single-edit request and preparation remain unchanged.
+            let message = meter.exchange(request, Kind::Single, |request| {
+                verify_single_request(&request, &task, &evidence).expect("Candidate input mismatch");
                 mutate()?;
                 Ok(assistant(raw.clone()))
-            };
-            let message = complete(request)?;
+            })?;
             if raw == "{\"edits\":[]}" {
                 // The original grounded protocol cannot express abstention.
                 unsupported_abstention = true;
@@ -246,25 +218,21 @@ fn run(case: &Case, arm: &str, control: &str) -> Result<Value> {
                     Ok(RoundOutcome::Staged(preview))
                 })()
             }
+            })()
         } else {
             let before = current(&workspace, &paths)?;
             workspace.propose_round(&task, |request| {
                 // These are harness invariants; never classify their failure
                 // as a model rejection.
                 verify_multi_request(&request, &task, &before).expect("Candidate input mismatch");
-                meter.request(&request, false).expect("Harness request budget");
-                meter.edit_response(&raw, false);
-                mutate()?;
-                if !batch {
-                    if let Ok(value) = serde_json::from_str::<Value>(&raw) {
-                        ensure!(value["edits"].as_array().is_none_or(|a| a.len() <= 1),
-                            "Sequential arm permits one replacement per round");
-                    }
-                }
-                Ok(assistant(raw.clone()))
+                meter.exchange(request, if batch { Kind::Batch } else { Kind::Sequential }, |_| {
+                    mutate()?;
+                    Ok(assistant(raw.clone()))
+                })
             })
         };
         if let Some(path) = &stale_path { fs::write(dir.path().join(path), case.sources[path].as_bytes())?; }
+        meter.finish_edit(&result)?;
         match result {
             Ok(RoundOutcome::Staged(preview)) => staged = preview.edits,
             Ok(RoundOutcome::Abstained) => break,
@@ -298,17 +266,18 @@ fn run(case: &Case, arm: &str, control: &str) -> Result<Value> {
     } else {"abstained"};
     Ok(json!({
         "case":case.id,"arm":arm,"control":control,"status":status,"reason":reason,
-        "attempted_rounds":meter.attempted_rounds,"engine_attempted_rounds":workspace.attempted_rounds(),
-        "budget_slots":meter.budget_slots,"budgeted_request_bytes":meter.budgeted_request_bytes,
-        "budgeted_output_tokens":meter.budget_slots * ROUND_OUTPUT_TOKENS,"actual_output_tokens":null,
-        "attempted_edits":meter.attempted_edits,"unparseable_edit_responses":meter.unparseable_edit_responses,
+        "attempted_rounds":meter.ledger.attempted_rounds,"engine_attempted_rounds":workspace.attempted_rounds(),
+        "budget_slots":meter.ledger.budget_slots,"budgeted_request_bytes":meter.ledger.budgeted_request_bytes,
+        "budgeted_output_tokens":meter.ledger.budgeted_output_tokens,"actual_output_tokens":null,
+        "attempted_edits":meter.ledger.attempted_edits,"unparseable_edit_responses":meter.ledger.unparseable_edit_responses,
         "valid_response":!rejected && !unsupported_abstention,
-        "abstention_responses":meter.abstentions,"staged_edits":staged,"proposal_ready":ready,
+        "abstention_responses":meter.ledger.abstentions,"staged_edits":staged,"proposal_ready":ready,
         "visible_reference_edits":case.reference.len(),"required_reference_edits":case.required_edits,
         "visible_reference_match":visible_match,
         "full_reference_match":ready && visible_match && case.reference.len() == case.required_edits,
-        "request_sha256":meter.request_sha256,"disk_unchanged":disk_unchanged,
-        "semantic_correctness":null
+        "request_sha256":meter.ledger.request_sha256,"disk_unchanged":disk_unchanged,
+        "semantic_correctness":null,
+        "session_ledger": &meter.ledger
     }))
 }
 fn round_limit(case: &Case) -> Result<Value> {
