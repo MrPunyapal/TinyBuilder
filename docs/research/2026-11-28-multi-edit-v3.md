@@ -73,3 +73,51 @@ evidence-bound inert experiments and verification; no new skill required
 until the procedure is integrated. No new dependencies, downloads, training,
 host provisioning or publication. The numerical limits are first-increment
 engineering choices, not measured optimal settings.
+
+
+## 2026-12-07 internal v1 continuation
+
+The initial multi-edit engine at [26f5ccf](https://github.com/MrPunyapal/TinyBuilder/commit/26f5ccf988b81a809ed823acd2465b020d29f2f7)
+passed all seven reported workflows, including locked Rust tests on the
+three native targets ([Rust workflow](https://github.com/MrPunyapal/TinyBuilder/actions/runs/46119048966)).
+Main advanced through the retrieval integration to
+[dd9a2ee](https://github.com/MrPunyapal/TinyBuilder/commit/dd9a2ee248817927597a044a595e498a5045301c).
+This PR branch incorporates that main tree plus its own reviewed changes;
+no PR was merged. The new callback-only increment supersedes the preceding
+"next increment" paragraph in part.
+
+`VirtualWorkspace::propose_round` builds a strict bounded JSON request from
+current virtual source and controller-owned explicit scope. It makes one
+caller-supplied callback, accepts only an assistant text batch (no native or
+legacy function actions), revalidates snapshots and stages the existing
+ordered exact replacements. Empty edits are explicit abstention, not
+successful repair. A failed callback consumes an attempt but does not
+publish virtual changes. No automatic retries, tool loop, retrieval, model
+launch, command execution, apply API or product CLI integration.
+
+Four attempted callbacks per workspace, 8192 task bytes, 64 KiB serialized
+request bytes and 1024 requested output tokens per round are conservative
+experimental choices, not measured optimal model settings. JSON escaping
+counts against request bytes. Byte ceilings do not establish tokenizer or
+context-window feasibility. Actual runtime selection, context/RAM preflight,
+transport timeouts, response finish/usage accounting and matched live
+measurements remain future explicitly authorized work. The controller's
+scope must never be derived from hidden gold paths. Only complete source
+snapshots enter this workspace; partial PHP retrieval remains ineligible.
+The caller controls each next task; this is not an automatic planner.
+
+Five new model-free tests cover current virtual source across calls, disk
+preservation, allowed-path schema and supporting evidence, no automatic
+retry, failed-attempt accounting, abstention, native/legacy action denial,
+malformed responses, stale evidence during callback, and rendered request
+bounds. Exact new-head CI is required; no claim that this increment has run
+in a real model or qualified evaluator. No model weights, private fixtures,
+host provisioning, paid services, publication or release work.
+
+Internal v1 remains Laravel-first, read-only product plus experimental
+proposals and trusted evaluator controls. Rust/Go ecosystem expansion is
+future work. Original Laravel results, scorer and qualification oracles,
+existing grounded protocol and retrieval strategies remain unchanged.
+PR #28 retains independent evaluator ownership. Existing implementation and
+benchmark skills cover this mock-tested increment; no new reusable skill
+needed until actual runtime integration.

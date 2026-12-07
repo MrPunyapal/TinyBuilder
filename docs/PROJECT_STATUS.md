@@ -1,6 +1,6 @@
 # TinyBuilder project status
 
-Dated snapshot: 2026-11-27. Verified remotely at authoring, not live status.
+Dated snapshot: 2026-12-01. Verified remotely at authoring, not live status.
 Before acting, recheck [main](https://github.com/MrPunyapal/TinyBuilder/tree/main),
 [open PRs](https://github.com/MrPunyapal/TinyBuilder/pulls) and exact-head CI.
 Only local Codex can inspect its uncommitted work. Update this page when a
@@ -8,22 +8,111 @@ milestone, owner, blocker or evidence changes materially.
 
 ## Current milestone: Coding Intelligence v1
 
-Continue model-free lab review and seek a separately approved isolated Linux
-evaluator; live qualification is blocked. Then score broader coding tasks using
-exact-text edits and selective lexical retrieval. Use the existing 1.5B
-and research-only 3B weights. Candidate model downloads and training remain
-deferred. Personal Windows provisioning is suspended; no further system-level changes.
-Follow the [contained qualification checkpoint](research/2026-11-27-contained-qualification.md).
+The [normalized retrieval lab candidate](research/2026-11-27-retrieval-intelligence-v2.md)
+reached 12/12 complete tasks in development. The
+[independent confirmation](research/2026-11-28-retrieval-confirmation.md)
+missed the proposed 90% gate with 38/45 complete positive tasks overall and
+20/25 on Laravel. Keep the candidate in the lab. The maintainer owns
+multi-edit infrastructure. The [excerpt alignment confirmation](research/2026-11-28-excerpt-confirmation.md)
+found that neither new selector met the span or documentation gate.
+Identifier alignment stays experimental at 25/28 spans with one
+documentation regression. The [multi-region lab prototype](research/2026-11-28-multi-region-results.md)
+recovered three distant-evidence tasks in development. Its
+[independent confirmation](research/2026-11-28-multi-region-confirmation.md)
+delivered 16/24 complete tasks and 37/45 spans. All six repeated-identifier
+tasks remained incomplete. All three sweeps exceeded the 20% latency gate
+against the original selector. Keep the prototype opt-in in the lab.
+The [failure diagnosis](research/2026-11-28-multi-region-diagnosis.md)
+separates repeated-symbol and mixed-intent window selection from the
+compact-identifier ranking miss. The
+[PHP declaration-pair experiment](research/2026-11-28-declaration-retrieval-results.md)
+recovered all three development pairs and preserved nine controls. Using
+the checked source snapshot reduced median latency in three paired
+sweeps, but two still exceeded the original 20% gate. Keep both
+experimental options in the retrieval lab. The
+[broader PHP line-mask comparison](research/2026-11-29-shared-line-masks-results.md)
+matched 648 paired outputs. Both source variants met the latency budget
+on this corpus. Shared masks had inconsistent median savings, and recall
+remained 20/24 tasks and 27/32 spans. Focus lab follow-up on scoped
+retrieval and excerpt boundaries. The
+[scoped PHP and boundary confirmation](research/2026-11-29-php-scoped-retrieval-results.md)
+completed 24/24 focused synthetic tasks and 32/32 spans with 8.9â€“10.3%
+median overhead. A replay on the earlier broader corpus recovered two
+of four misses. Keep both flags in the lab pending structurally more
+independent confirmation. The
+[namespace lookup lab](research/2026-11-29-php-namespace-results.md)
+identified the expected owners or ambiguity on all 11 positive tasks.
+It keeps unsupported aliases and inherited methods unresolved. Its
+results are explicitly scoped to the checked ranked files. The
+[exact-owner ranking experiment](research/2026-11-29-php-owner-ranking-results.md)
+recovered all 12 targeted confirmation tasks and 13 spans previously
+buried by lexical distractors. It met the 20% timing limit on the
+synthetic inventories and remains opt-in. The
+[upstream ranking comparison](research/2026-11-29-php-upstream-ranking-results.md)
+found identical namespace payloads with and without the boost. Both
+completed 23/30 tasks. The
+[byte-budget replay](research/2026-11-30-php-method-bytes-results.md)
+recovered all six methods omitted by the 16-line cutoff and reached
+29/30 tasks in all three sweeps. Illuminate Collections exceeded the
+per-project latency limit in every sweep. Keep the byte-budget arm
+opt-in and require a new independent corpus for promotion. The
+[latency diagnosis](research/2026-12-01-php-latency-diagnosis.md)
+identified additional aligned excerpt computation and PHP window
+selection. Sharing line masks preserved 90/90 payloads and still
+missed the Collections latency limit in all three sweeps. The
+[line scoring experiment](research/2026-12-01-php-line-score-results.md)
+reduced isolated scoring time while preserving 90/90 replay payloads.
+Collections still exceeded the 20% project limit in all three runs.
+The optimization remains an experiment. The
+[fresh upstream PHP confirmation](research/2026-12-01-php-fresh-confirmation-results.md)
+completed 14/24 tasks and delivered 20/24 spans. Timing passed all four
+project gates. A single inline strict-types header diagnostic recovered
+seven exact methods and remained below 22/24. Keep the byte-budget
+option experimental. The
+[guarded scanner and ranking experiment](research/2026-12-01-php-lexer-confirmation-results.md)
+completed 22/24 development tasks and 10/20 on the fresh corpus.
+Its conservative grammar lost one previously covered span. Two Brick Math
+sweeps exceeded the latency limit. The
+[syntax ablations](research/2026-12-01-php-syntax-ablation.md)
+recovered seven exact tasks and the lost SMTP span. The combined
+prototype reached 17/20 tasks and still missed the Brick Math
+latency limit. The
+[multiline prototype](research/2026-12-01-php-multiline-replay.md)
+reached 18/20 tasks and spans on the replay. Brick Math still missed
+the latency limit with and without owner ranking. A
+[stage profile and scoring filter](research/2026-12-01-brick-scoring.md)
+preserved all outputs and met the latency limit in two of three
+sweeps. The
+[combined scoring and mask candidate](research/2026-12-01-php-mask-confirmation-results.md)
+passed 18/20 tasks and spans on four fresh repositories across
+three sweeps. Worst project overhead was 7.27%. The result
+qualified the disposable experiment for review. The
+[opt-in PHP v2 lab build](research/2026-12-01-php-v2-integration.md)
+matched all 60 archived payloads and passed the four-repository
+gate. The
+[specialized build and literal prefilter](research/2026-12-01-php-v2-specialization.md)
+preserved all payloads and passed three paired Brick Math sweeps.
+The prior build also passed in that series, so the performance
+improvement remains inconclusive. The
+[bounded signature replay](research/2026-12-01-php-v2-full-score.md)
+reached 20/20 tasks and spans in all three pinned four-repository
+sweeps. All project medians stayed within the latency cap. The
+cases used to diagnose the fixes remain regression data.
+Review the
+[memory and runtime reuse plan](research/2026-11-28-inference-memory-review-plan.md)
+before live inference. Semantic qualification still requires a separately
+approved isolated evaluator.
 
 | Workstream | Snapshot and next action |
 | --- | --- |
-| Native 0.1 | Main `ff05f4ef232ebe161f69cbc8cf5dbe49b703fafd`; read-only, not qualified for publication. Earlier Windows developer-host read pass is not clean-host acceptance. |
-| Patch lab [#18](https://github.com/MrPunyapal/TinyBuilder/pull/18) | Retain draft for provenance; candidate superseded by #23 after integration review and explicit approval. |
-| Coding research [#20](https://github.com/MrPunyapal/TinyBuilder/pull/20) | Retain original research draft; candidate successor #23 replays and extends its work. Verify overlap before supersession. |
+| Native 0.1 | Main `ce28337552933a671a95d1ad30baa07cfe7cc2b7`; the product remains read-only and clean-host acceptance is open. |
+| Patch lab [#18](https://github.com/MrPunyapal/TinyBuilder/pull/18) | Merged through ancestry at `3f78a2971e4acbe58bfdb44055fe4e22b2f3dfb4`. |
+| Coding research [#20](https://github.com/MrPunyapal/TinyBuilder/pull/20) | Closed as superseded. Its evidence remains available through the original PR and the integrated lab. |
 | Deep Research [#21](https://github.com/MrPunyapal/TinyBuilder/pull/21) | Merged at `4be34b7f737e29c1436fcb269dfd10295457740d`. |
 | Agent onboarding [#22](https://github.com/MrPunyapal/TinyBuilder/pull/22) | Merged into main at `9d4343141bab4d710f7d16450105673c994d5c51`. Guidance CI passed. ChatGPT project settings and fresh local Codex automatic skill discovery remain unverified. |
-| Integrated lab [#23](https://github.com/MrPunyapal/TinyBuilder/pull/23) | Review fixes at `48bc76b26b1a48935eec0cdc96740f882d27b9d2`: project-bound patches, legacy host execution disabled, exact container identity and fresh qualification gate. Previous `99c1eec` native deterministic/Python/guidance/security workflows passed; longer workflows cancelled on branch advance. Recheck latest exact-head CI. Live guest unqualified; personal Windows provisioning cancelled. |
+| Integrated lab [#23](https://github.com/MrPunyapal/TinyBuilder/pull/23) | Merged at `ce28337552933a671a95d1ad30baa07cfe7cc2b7`. All seven workflows passed at the reviewed head `e1e68ae894e322641bb431de81c236081d8920cb`. Guest qualification remains open. |
 | Model specialization [#24](https://github.com/MrPunyapal/TinyBuilder/pull/24) | Merged at `ff05f4ef232ebe161f69cbc8cf5dbe49b703fafd`; candidate dossiers only, no model downloads or training. Historical VM recommendation superseded on the personal Windows host. |
+| Retrieval integration [#26](https://github.com/MrPunyapal/TinyBuilder/pull/26) | Opt-in lab integration. See the linked PR for merge status and the research notes for development and frozen confirmation results. |
 
 ## Evidence to read first
 
@@ -86,27 +175,25 @@ Follow the [contained qualification checkpoint](research/2026-11-27-contained-qu
 
 ## Next handoff
 
-Recheck exact-head CI and approve supersession only after review. The original
-PRs remain open; their useful proposal paths, historical evidence and controls
-are retained, while legacy generated-code execution is intentionally disabled.
+Recheck exact-head CI. The integrated lab retains the original proposal paths,
+historical evidence and controls. Legacy generated-code execution is disabled.
 All twelve public corpus tasks have bridge source (87 reference observations):
 eight dependency-free and four real Laravel-dependent. Exact-lock and capability
 preflight is required for the latter. Trusted control CI must pass; live guest
 and private bridges remain separate gates. A separate real-HTTP route
 validation bridge adds nine probes without changing the original PHPUnit
 oracle; its trusted CI must pass. The public source-only campaign prepares
-isolated model-facing source roots and records scope-only proposal readiness;
-it performs no model inference or PHP execution.
-Continue trusted model-free tests and prepare portable evaluation on a separately approved Linux environment.
+isolated model-facing source roots. The separate measurement runner makes
+review-only model calls and records scope-only proposal readiness.
+Continue retrieval-only measurement on additional public fixtures before
+promoting a strategy. Keep proposal readiness separate from correctness.
 Do not provision or modify the owner's personal Windows host; live guest
 qualification remains blocked. Ordinary CI is not an isolation approval.
 Do not execute arbitrary generated PHP on the ordinary host or transfer
 private data without approval. Freeze development evaluation before private
 confirmation; retain exact text plus selective lexical retrieval. Do not
 repeat the completed smoke campaigns, download weights or train without
-evidence and approval. #21 and #24 are merged; #23 remains draft until
-successful exact-head CI and explicit approval, with #18/#20 preserved. Keep native clean-host
-qualification separate. No release, tag or publication authorized.
+evidence and approval. Keep native clean-host qualification separate.
 
 See [Agent guide](AGENT_GUIDE.md) for stable mission and authority boundaries,
 and [knowledge-maintenance](../.agents/skills/tinybuilder-knowledge-maintenance/SKILL.md)

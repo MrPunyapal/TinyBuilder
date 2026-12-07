@@ -1,0 +1,292 @@
+{
+  "lab_sha256": "061b6c9264b5167fa10a95446c5e254485b7da45c44a44a4fcdea61366467d1d",
+  "cases": [
+    {
+      "case": "short",
+      "passed": true,
+      "scope_violations": [],
+      "baseline": {
+        "candidates": [
+          {
+            "evidence_included": true,
+            "method": "close",
+            "owner": "Lab\\Invoice",
+            "path": "invoice.php"
+          }
+        ],
+        "scope": "ranked_checked_files",
+        "status": "single_in_context"
+      },
+      "candidate": {
+        "candidates": [
+          {
+            "evidence_included": true,
+            "method": "close",
+            "owner": "Lab\\Invoice",
+            "path": "invoice.php"
+          }
+        ],
+        "scope": "ranked_checked_files",
+        "status": "single_in_context"
+      },
+      "files": [
+        {
+          "path": "invoice.php",
+          "complete": false,
+          "bytes": 61,
+          "overhead": 15,
+          "regions": [
+            [
+              4,
+              6
+            ]
+          ]
+        }
+      ],
+      "payload_sha256": "c5ad4e975b10b529ff798a4a3efe50098cf644d40127bc8ba186e42fb52875f8"
+    },
+    {
+      "case": "long-nested",
+      "passed": true,
+      "scope_violations": [],
+      "baseline": {
+        "candidates": [
+          {
+            "evidence_included": false,
+            "method": "close",
+            "owner": "Lab\\Invoice",
+            "path": "invoice.php"
+          }
+        ],
+        "scope": "ranked_checked_files",
+        "status": "single_in_context"
+      },
+      "candidate": {
+        "candidates": [
+          {
+            "evidence_included": true,
+            "method": "close",
+            "owner": "Lab\\Invoice",
+            "path": "invoice.php"
+          }
+        ],
+        "scope": "ranked_checked_files",
+        "status": "single_in_context"
+      },
+      "files": [
+        {
+          "path": "invoice.php",
+          "complete": false,
+          "bytes": 641,
+          "overhead": 16,
+          "regions": [
+            [
+              4,
+              26
+            ]
+          ]
+        }
+      ],
+      "payload_sha256": "54159d5507a4faeb0aef60d47dafe7114bd2e4683bc6cb3ab5e8aab75230695a"
+    },
+    {
+      "case": "long-crlf",
+      "passed": true,
+      "scope_violations": [],
+      "baseline": {
+        "candidates": [
+          {
+            "evidence_included": false,
+            "method": "close",
+            "owner": "Lab\\Invoice",
+            "path": "invoice.php"
+          }
+        ],
+        "scope": "ranked_checked_files",
+        "status": "single_in_context"
+      },
+      "candidate": {
+        "candidates": [
+          {
+            "evidence_included": true,
+            "method": "close",
+            "owner": "Lab\\Invoice",
+            "path": "invoice.php"
+          }
+        ],
+        "scope": "ranked_checked_files",
+        "status": "single_in_context"
+      },
+      "files": [
+        {
+          "path": "invoice.php",
+          "complete": false,
+          "bytes": 664,
+          "overhead": 16,
+          "regions": [
+            [
+              4,
+              26
+            ]
+          ]
+        }
+      ],
+      "payload_sha256": "69e053c80c9d95a60d5973ecafe357e163236c1928af9b6befb99cada02691f6"
+    },
+    {
+      "case": "exact-budget",
+      "passed": true,
+      "scope_violations": [],
+      "baseline": {
+        "candidates": [
+          {
+            "evidence_included": true,
+            "method": "close",
+            "owner": "Lab\\Invoice",
+            "path": "invoice.php"
+          }
+        ],
+        "scope": "ranked_checked_files",
+        "status": "single_in_context"
+      },
+      "candidate": {
+        "candidates": [
+          {
+            "evidence_included": true,
+            "method": "close",
+            "owner": "Lab\\Invoice",
+            "path": "invoice.php"
+          }
+        ],
+        "scope": "ranked_checked_files",
+        "status": "single_in_context"
+      },
+      "files": [
+        {
+          "path": "invoice.php",
+          "complete": false,
+          "bytes": 12273,
+          "overhead": 15,
+          "regions": [
+            [
+              4,
+              6
+            ]
+          ]
+        }
+      ],
+      "payload_sha256": "72025020a566293063aea63c2ffbc8a579f4ea343eb54feefb3eec2119308c13"
+    },
+    {
+      "case": "one-byte-over",
+      "passed": true,
+      "scope_violations": [],
+      "baseline": {
+        "candidates": [
+          {
+            "evidence_included": false,
+            "method": "close",
+            "owner": "Lab\\Invoice",
+            "path": "invoice.php"
+          }
+        ],
+        "scope": "ranked_checked_files",
+        "status": "single_in_context"
+      },
+      "candidate": {
+        "candidates": [
+          {
+            "evidence_included": false,
+            "evidence_omission": "byte_budget",
+            "method": "close",
+            "owner": "Lab\\Invoice",
+            "path": "invoice.php"
+          }
+        ],
+        "scope": "ranked_checked_files",
+        "status": "single_in_context"
+      },
+      "files": [],
+      "payload_sha256": "c4bce5dfaf866f33c5e267ca32705276004d618ee44f1b60008de0efd820f52c"
+    },
+    {
+      "case": "ambiguous-omission",
+      "passed": true,
+      "scope_violations": [],
+      "baseline": {
+        "candidates": [
+          {
+            "evidence_included": true,
+            "method": "close",
+            "owner": "Lab\\Invoice",
+            "path": "compact.php"
+          },
+          {
+            "evidence_included": false,
+            "method": "close",
+            "owner": "Lab\\Invoice",
+            "path": "oversize.php"
+          }
+        ],
+        "scope": "ranked_checked_files",
+        "status": "ambiguous"
+      },
+      "candidate": {
+        "candidates": [
+          {
+            "evidence_included": true,
+            "method": "close",
+            "owner": "Lab\\Invoice",
+            "path": "compact.php"
+          },
+          {
+            "evidence_included": false,
+            "evidence_omission": "byte_budget",
+            "method": "close",
+            "owner": "Lab\\Invoice",
+            "path": "oversize.php"
+          }
+        ],
+        "scope": "ranked_checked_files",
+        "status": "ambiguous"
+      },
+      "files": [
+        {
+          "path": "compact.php",
+          "complete": false,
+          "bytes": 61,
+          "overhead": 15,
+          "regions": [
+            [
+              4,
+              6
+            ]
+          ]
+        }
+      ],
+      "payload_sha256": "097bbaa1c83d5d546fa4a790ec0223e0e274d908e42add3a501619126a55ca3d"
+    },
+    {
+      "case": "manifest-control",
+      "passed": true,
+      "scope_violations": [],
+      "baseline": null,
+      "candidate": null,
+      "files": [
+        {
+          "path": "composer.json",
+          "complete": true,
+          "bytes": 28,
+          "overhead": 0,
+          "regions": [
+            [
+              1,
+              3
+            ]
+          ]
+        }
+      ],
+      "payload_sha256": "fd1599fc8c348dfbcd46e48a983b70f4775162a91d4969b22d2b86cc4187ea6d"
+    }
+  ]
+}

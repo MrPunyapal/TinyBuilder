@@ -11,6 +11,8 @@ use std::{
 };
 use tempfile::NamedTempFile;
 
+pub(crate) type RankBonus<'a> = dyn Fn(&str, &str) -> u32 + Sync + 'a;
+
 const READ_MAX: usize = 32 * 1024;
 const PATCH_MAX: usize = 256 * 1024;
 const SEARCH_MAX: usize = 256 * 1024;
@@ -167,7 +169,7 @@ impl Project {
         Ok(ReadResult { path: self.relative(&path)?, text: utf8(&bytes, truncated)?, truncated })
     }
 
-    fn candidates(&self, relative: &str) -> Result<(Vec<String>, bool)> {
+    pub(crate) fn candidates(&self, relative: &str) -> Result<(Vec<String>, bool)> {
         let dir = self.resolve(relative)?;
         ensure!(dir.is_dir(), "Not a directory");
         let root = dir.clone();
@@ -200,25 +202,60 @@ impl Project {
     /// Read a bounded relevant region, not just a prefix. Excerpts are
     /// always marked truncated and cannot be used as complete patch evidence.
     pub fn excerpt(&self, relative: &str, terms: &[String], budget: usize) -> Result<ContextExcerpt> {
-        ensure!((256..=12*1024).contains(&budget) && terms.len()<=4
-            && terms.iter().all(|t| !t.is_empty() && t.len()<=80), "Invalid excerpt budget");
+        ensure!(terms.len()<=4 && terms.iter().all(|t| !t.is_empty() && t.len()<=80), "Invalid excerpt budget");
+        self.excerpt_with(relative, budget,
+            |line| terms.iter().filter(|term| line.contains(term.as_str())).count(),
+            |line| terms.iter().filter_map(|term| line.find(term)).min().unwrap_or(0))
+    }
+
+    pub(crate) fn excerpt_with(
+        &self, relative: &str, budget: usize,
+        score_line: impl Fn(&str) -> usize, anchor_byte: impl Fn(&str) -> usize,
+    ) -> Result<ContextExcerpt> {
+        self.excerpt_with_source(relative, budget, score_line, anchor_byte, |_, _| {})
+    }
+
+    /// Use the same checked source snapshot for lab read-only evidence.
+    /// Complete excerpts and capped scans need no additional source view.
+    pub(crate) fn excerpt_with_source(
+        &self, relative: &str, budget: usize,
+        score_line: impl Fn(&str) -> usize, anchor_byte: impl Fn(&str) -> usize,
+        observe: impl FnOnce(&ContextExcerpt, Option<&str>),
+    ) -> Result<ContextExcerpt> {
+        ensure!((256..=12*1024).contains(&budget), "Invalid excerpt budget");
+        let (canonical, content, scan_truncated) = self.excerpt_source(relative)?;
+        if !scan_truncated && content.len()<=budget {
+            let last_line=content.lines().count();
+            let excerpt = ContextExcerpt{read:ReadResult{path:canonical,text:content,truncated:false},
+                first_line:1,last_line};
+            observe(&excerpt, None);
+            return Ok(excerpt);
+        }
+        let excerpt = Self::excerpt_lines(canonical, &content, budget, score_line, anchor_byte)?;
+        observe(&excerpt, (!scan_truncated).then_some(content.as_str()));
+        Ok(excerpt)
+    }
+
+    pub(crate) fn excerpt_source(&self, relative: &str) -> Result<(String, String, bool)> {
         let path=self.resolve(relative)?;
         ensure!(path.is_file(),"Not a regular file");
         let (bytes,scan_truncated)=read_bounded(&path,SEARCH_MAX)?;
         let content=utf8(&bytes,scan_truncated)?;
         let canonical=self.relative(&path)?;
-        if !scan_truncated && content.len()<=budget {
-            let last_line=content.lines().count();
-            return Ok(ContextExcerpt{read:ReadResult{path:canonical,text:content,truncated:false},
-                first_line:1,last_line});
-        }
+        Ok((canonical, content, scan_truncated))
+    }
+
+    fn excerpt_lines(
+        canonical: String, content: &str, budget: usize,
+        score_line: impl Fn(&str) -> usize, anchor_byte: impl Fn(&str) -> usize,
+    ) -> Result<ContextExcerpt> {
         let lines:Vec<_>=content.split_inclusive('\n').collect();
         // Prefer a region containing the largest number of distinct terms.
         // Ties keep the earlier line; no model is involved.
         let mut best=0;
         let mut best_score=0;
         for (i,line) in lines.iter().enumerate() {
-            let score=terms.iter().filter(|term|line.contains(term.as_str())).count();
+            let score=score_line(line);
             if score>best_score {best=i;best_score=score;}
         }
         let mut start=best;
@@ -227,7 +264,7 @@ impl Project {
         if used>budget {
             // For an oversized single line, center around the first match.
             let line=lines[best];
-            let hit=terms.iter().filter_map(|t|line.find(t)).min().unwrap_or(0);
+            let hit=anchor_byte(line).min(line.len());
             let mut from=hit.saturating_sub(budget/3);
             while !line.is_char_boundary(from) {from-=1;}
             let mut to=(from+budget).min(line.len());
@@ -294,16 +331,27 @@ impl Project {
     /// Typed lexical ranking for context retrieval; scan each candidate once.
     /// Unlike parsing formatted search output, paths and scores stay separate.
     pub(crate) fn ranked_candidates(&self, terms: &[String], task: &str) -> Result<(Vec<(String,u32)>, bool)> {
-        ensure!(terms.len()<=4 && terms.iter().all(|t|!t.is_empty() && t.len()<=80), "Invalid ranking terms");
+        self.rank_with(terms, task, 4, |path, terms| {
+            let lower = path.to_ascii_lowercase();
+            terms.iter().filter(|term| lower.contains(&term.to_ascii_lowercase())).count()
+        },
+            |text, terms| terms.iter().filter(|term| text.contains(term.as_str())).count(), None)
+    }
+
+    pub(crate) fn rank_with(
+        &self, terms: &[String], task: &str, term_limit: usize,
+        path_hits: impl Fn(&str, &[String]) -> usize + Sync,
+        content_hits: impl Fn(&str, &[String]) -> usize + Sync,
+        bonus: Option<&RankBonus<'_>>,
+    ) -> Result<(Vec<(String,u32)>, bool)> {
+        ensure!(term_limit <= 32 && terms.len()<=term_limit && terms.iter().all(|t|!t.is_empty() && t.len()<=80), "Invalid ranking terms");
         let (files, limited) = self.candidates(".")?;
         let lower_task = task.to_ascii_lowercase();
         let rows: Vec<(String,u32,bool)> = files.par_iter().map(|rel| {
             let lower = rel.to_ascii_lowercase();
             let basename = lower.rsplit('/').next().unwrap_or(&lower);
             let mut score = if lower_task.contains(&lower) {100} else {0};
-            for term in terms {
-                if lower.contains(&term.to_ascii_lowercase()) {score+=10;}
-            }
+            score += path_hits(rel, terms) as u32 * 10;
             if matches!(basename,"readme.md"|"cargo.toml"|"pyproject.toml"|"composer.json"|"package.json"|"go.mod") {score+=2;}
             let scan = (|| -> Result<(u32,bool)> {
                 if terms.is_empty() {return Ok((0,false));}
@@ -311,8 +359,9 @@ impl Project {
                 ensure!(path.is_file(),"Not a file");
                 let (bytes,truncated)=read_bounded(&path,SEARCH_MAX)?;
                 let text=utf8(&bytes,truncated)?;
-                let hits=terms.iter().filter(|t|text.contains(t.as_str())).count();
-                Ok((hits as u32*5,truncated))
+                let hits=content_hits(&text, terms);
+                let extra = if truncated { 0 } else { bonus.map_or(0, |score| score(rel, &text)) };
+                Ok((hits as u32 * 5 + extra, truncated))
             })();
             let (hits,partial)=scan.unwrap_or((0,true));
             (rel.clone(),score+hits,partial)
@@ -510,4 +559,26 @@ mod tests {
         std::os::unix::fs::symlink(outside.path(), root.path().join("link")).unwrap();
         assert!(Project::new(root.path()).unwrap().read("link/a.txt").is_err());
     }
+
+    #[test]
+    fn ranking_bonus_observes_only_checked_complete_sources() {
+        let home = tempfile::tempdir().unwrap();
+        std::fs::write(home.path().join("complete.php"), "term complete").unwrap();
+        std::fs::write(home.path().join("partial.php"), "term ".repeat(80_000)).unwrap();
+        std::fs::write(home.path().join(".env"), "term secret").unwrap();
+        let project = Project::new(home.path()).unwrap();
+        let bonus = |path: &str, source: &str| {
+            assert_eq!(path, "complete.php");
+            assert_eq!(source, "term complete");
+            100
+        };
+        let (ranked, incomplete) = project.rank_with(
+            &["term".to_owned()], "Find term", 4, |_, _| 0,
+            |source, _| usize::from(source.contains("term")), Some(&bonus),
+        ).unwrap();
+        assert!(incomplete);
+        assert_eq!(ranked.into_iter().collect::<std::collections::BTreeMap<_, _>>(),
+                   std::collections::BTreeMap::from([("complete.php".to_owned(), 105), ("partial.php".to_owned(), 5)]));
+    }
+
 }

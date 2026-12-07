@@ -1,0 +1,49 @@
+diff --git a/rust/src/context.rs b/rust/src/context.rs
+index ecb61f5..9f284ab 100644
+--- a/rust/src/context.rs
++++ b/rust/src/context.rs
+@@ -126,0 +127,22 @@ fn term_mask(line: &str, terms: &BTreeMap<&str, u32>) -> u32 {
++// The visitor emits only ASCII alphanumeric identifiers. Normalization
++// can lowercase the initial byte, but never replaces or removes it.
++fn identifier_initial(byte: u8) -> u64 {
++    let lower = byte.to_ascii_lowercase();
++    let index = if lower.is_ascii_digit() { lower - b'0' } else { lower - b'a' + 10 };
++    1u64 << index
++}
++
++fn identifier_initials(terms: &BTreeMap<&str, u32>) -> u64 {
++    terms.keys().fold(0, |mask, term| mask | identifier_initial(term.as_bytes()[0]))
++}
++
++fn term_mask_with_initials(line: &str, terms: &BTreeMap<&str, u32>, initials: u64) -> u32 {
++    let mut found = 0;
++    visit_identifier_terms_before_normalizing(
++        line,
++        |byte| identifier_initial(byte) & initials != 0,
++        |term, _| found |= terms.get(term).copied().unwrap_or(0),
++    );
++    found
++}
++
+@@ -173,0 +196 @@ fn retrieve_lab_with_excerpt(
++    let initials = identifier_initials(&terms);
+@@ -179 +202 @@ fn retrieve_lab_with_excerpt(
+-        let score = |line: &str| score_mask(line, term_mask(line, &terms));
++        let score = |line: &str| score_mask(line, term_mask_with_initials(line, &terms, initials));
+@@ -191 +214 @@ fn retrieve_lab_with_excerpt(
+-                    let mask = term_mask(line, &terms);
++                    let mask = term_mask_with_initials(line, &terms, initials);
+@@ -229 +252,9 @@ fn identifier_terms(text: &str) -> BTreeSet<String> {
+-fn visit_identifier_terms(text: &str, mut visit: impl FnMut(&str, usize)) {
++fn visit_identifier_terms(text: &str, visit: impl FnMut(&str, usize)) {
++    visit_identifier_terms_before_normalizing(text, |_| true, visit);
++}
++
++fn visit_identifier_terms_before_normalizing(
++    text: &str,
++    include: impl Fn(u8) -> bool,
++    mut visit: impl FnMut(&str, usize),
++) {
+@@ -243 +274 @@ fn visit_identifier_terms(text: &str, mut visit: impl FnMut(&str, usize)) {
+-                if (3..=80).contains(&raw.len()) {
++                if (3..=80).contains(&raw.len()) && include(raw.as_bytes()[0]) {
