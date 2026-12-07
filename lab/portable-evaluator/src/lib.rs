@@ -10,7 +10,7 @@ use std::path::Path;
 
 pub const SCHEMA: u32 = 1;
 pub const PROFILE: &str = "wasi-p1-no-grants-trusted-controls-v1";
-pub const RUNTIME: &str = "wasmtime-48.0.10/wasmtime-wasi-48.0.10";
+pub const RUNTIME: &str = "wasmtime-48.0.11/wasmtime-wasi-48.0.11";
 pub const FEATURES: &str = "wasmtime:anyhow,cranelift,runtime,std,wat;wasi:p1";
 pub const MAX_MESSAGE: usize = 8192;
 pub const WATCHDOG_READY: &[u8] = b"watchdog-ready\n";
