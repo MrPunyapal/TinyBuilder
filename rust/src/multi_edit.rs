@@ -2,7 +2,8 @@
 //! The caller supplies complete evidence and a separate trusted edit scope.
 use crate::project::{Project, ReadResult};
 use anyhow::{ensure, Context, Result};
-use serde::Deserialize;
+use serde::de::{value::MapAccessDeserializer, MapAccess, SeqAccess, Visitor};
+use serde::{Deserialize, Deserializer};
 use serde_json::{json, Value};
 use sha2::{Digest, Sha256};
 use similar::TextDiff;
@@ -25,6 +26,7 @@ pub const ROUND_OUTPUT_TOKENS: usize = 1024;
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
 struct Batch {
+    #[serde(deserialize_with = "object_vec")]
     edits: Vec<Replacement>,
 }
 
@@ -34,6 +36,64 @@ struct Replacement {
     path: String,
     old: String,
     new: String,
+}
+
+// Keep derived struct validation (including duplicate/unknown-field rejection)
+// while requiring JSON objects instead of Serde's positional struct sequences.
+fn object_only<'de, D, T>(deserializer: D) -> Result<T, D::Error>
+where
+    D: Deserializer<'de>,
+    T: Deserialize<'de>,
+{
+    struct ObjectVisitor<T>(std::marker::PhantomData<T>);
+    impl<'de, T: Deserialize<'de>> Visitor<'de> for ObjectVisitor<T> {
+        type Value = T;
+        fn expecting(&self, formatter: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+            formatter.write_str("a JSON object")
+        }
+        fn visit_map<A: MapAccess<'de>>(self, map: A) -> Result<T, A::Error> {
+            T::deserialize(MapAccessDeserializer::new(map))
+        }
+    }
+    deserializer.deserialize_map(ObjectVisitor(std::marker::PhantomData))
+}
+
+struct ObjectOnly<T>(T);
+impl<'de, T: Deserialize<'de>> Deserialize<'de> for ObjectOnly<T> {
+    fn deserialize<D: Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
+        object_only(deserializer).map(Self)
+    }
+}
+
+fn object_vec<'de, D, T>(deserializer: D) -> Result<Vec<T>, D::Error>
+where
+    D: Deserializer<'de>,
+    T: Deserialize<'de>,
+{
+    struct ObjectVecVisitor<T>(std::marker::PhantomData<T>);
+    impl<'de, T: Deserialize<'de>> Visitor<'de> for ObjectVecVisitor<T> {
+        type Value = Vec<T>;
+        fn expecting(&self, formatter: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+            formatter.write_str("a sequence of JSON objects")
+        }
+        fn visit_seq<A: SeqAccess<'de>>(self, mut sequence: A) -> Result<Vec<T>, A::Error> {
+            let mut values = Vec::new();
+            while let Some(value) = sequence.next_element::<ObjectOnly<T>>()? {
+                values.push(value.0);
+            }
+            Ok(values)
+        }
+    }
+    deserializer.deserialize_seq(ObjectVecVisitor(std::marker::PhantomData))
+}
+
+fn parse_batch(raw: &str, message: &str) -> Result<Batch> {
+    let mut deserializer = serde_json::Deserializer::from_str(raw);
+    let batch = object_only(&mut deserializer).map_err(|_| anyhow::anyhow!(message.to_owned()))?;
+    deserializer
+        .end()
+        .map_err(|_| anyhow::anyhow!(message.to_owned()))?;
+    Ok(batch)
 }
 
 /// Inert metadata only. This is not a Project::Patch or approval token.
@@ -200,8 +260,7 @@ impl<'a> VirtualWorkspace<'a> {
         let raw = message["content"].as_str().context("Missing assistant text")?;
         ensure!(!raw.trim().is_empty() && raw.len() <= MAX_JSON_BYTES,
             "Invalid assistant text");
-        let batch: Batch = serde_json::from_str(raw)
-            .map_err(|_| anyhow::anyhow!("Invalid multi-edit response"))?;
+        let batch = parse_batch(raw, "Invalid multi-edit response")?;
         if batch.edits.is_empty() {
             // No change, no preview-success or semantic score.
             return Ok(RoundOutcome::Abstained);
@@ -215,8 +274,7 @@ impl<'a> VirtualWorkspace<'a> {
     /// All limits are cumulative across successive batches.
     pub fn stage_json(&mut self, raw: &str) -> Result<Preview> {
         ensure!(raw.len() <= MAX_JSON_BYTES, "Proposal JSON exceeds budget");
-        let batch: Batch = serde_json::from_str(raw)
-            .map_err(|_| anyhow::anyhow!("Invalid multi-edit proposal"))?;
+        let batch = parse_batch(raw, "Invalid multi-edit proposal")?;
         ensure!(!batch.edits.is_empty() && batch.edits.len() <= MAX_EDITS - self.edits,
             "Edit count budget exceeded");
         self.verify_fresh()?;
@@ -372,7 +430,11 @@ mod tests {
             r#"{"edits":[]}"#,
             r#"{"edits":[{"path":"b.php","old":"10","new":"20","command":"php"}]}"#,
             r#"{"edits":[{"path":"b.php","path":"a.php","old":"10","new":"20"}]}"#,
+            r#"{"edits":[{"path":"b.php","path":"b.php","old":"10","new":"20"}]}"#,
             r#"{"edits":[],"edits":[{"path":"b.php","old":"10","new":"20"}]}"#,
+            r#"[[{"path":"b.php","old":"10","new":"20"}]]"#,
+            r#"{"edits":[[{"path":"b.php","old":"10","new":"20"}]]}"#,
+            r#"{"edits":[]} {}"#,
             r#"{"edits":[{"path":"b.php","old":"10","new":20}]}"#,
             r#"{"edits":[{"path":"b.php","old":"","new":"20"}]}"#,
             r#"{"edits":[{"path":"b.php","old":"10","new":"10"}]}"#,
