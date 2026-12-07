@@ -44,3 +44,11 @@ of the required identity check. Use a debug-info-free lab development/test
 profile to reduce the bytes hashed on runners with embedded debug symbols.
 Retain the existing executable identity checks, five-second watchdog,
 ready marker, cleanup requirement and original scoring.
+
+## 2026-12-07 remote reproducibility review
+
+Reviewed exact PR #28 head [271eb3d6f0dc551d8323244db97447321253d2ec](https://github.com/MrPunyapal/TinyBuilder/commit/271eb3d6f0dc551d8323244db97447321253d2ec). The [trusted-control run](https://github.com/MrPunyapal/TinyBuilder/actions/runs/46710237468) succeeded for resolution, all three platform control jobs and advisory evidence. Resolution logged the same lock SHA-256 recorded above. This is hosted trusted-control evidence, not a clean-host or hostile-code qualification, and successful advisory collection alone is not comprehensive clearance. Historical compile and watchdog failures above remain evidence.
+
+The workflow still permitted bootstrap resolution on a missing Cargo.lock even after the lock was committed. Remove that fallback: require a tracked, nonempty lock identical to HEAD before use and verify it remains unchanged after locked commands. Each platform and advisory job uses its own exact-head checkout rather than overwriting the lock from a resolution artifact. Retain the lock, metadata, feature tree and audit artifacts for review. The change is limited to CI and documentation; pins, trusted probes, timeouts, scoring and existing Laravel/read oracles are unchanged. Exact-head follow-up CI is required; no new test result is claimed here. A complete transitive license/advisory review and separately approved outer isolation remain open. No model inference or candidate execution is authorized.
+
+Knowledge maintenance: the current implementation, maintainer, benchmark and knowledge-maintenance skills already require exact evidence, locked tests and containment. No new skill or binding policy change is needed for this correction. Coordinate status refresh with the maintainer; do not edit shared main or concurrent branches.
