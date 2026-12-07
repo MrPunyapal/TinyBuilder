@@ -150,6 +150,17 @@ test passed and `cargo test --manifest-path rust/Cargo.toml --all-targets
 4 release CLI and 2 example tests). The pre-fix exact-head checks had six
 successful Actions runs. Formatting check still reports pre-existing
 rustfmt differences in this repository, including compact statements in the
-original `multi_edit.rs`; no whole-file formatting churn was applied. Exact
-post-fix CI is pending. No model inference, code execution, download,
-training, merge or release occurred.
+original `multi_edit.rs`; no whole-file formatting churn was applied. At the
+first exact post-fix CI poll, Agent guidance passed; Python checks were still
+running; Rust and package workflows were queued. Candidate security evidence
+failed only in `cargo-advisories`: the existing lock pins `serde_json 1.0.140`,
+and the audit now reports RUSTSEC-2026-0649 and RUSTSEC-2026-0650. Both
+advisories were published on 2026-12-06 and list `serde_json 1.0.157` as fixed
+([0649](https://rustsec.org/advisories/RUSTSEC-2026-0649),
+[0650](https://rustsec.org/advisories/RUSTSEC-2026-0650)). This lock predates
+the schema patch; the previous exact-head security workflow passed before the
+advisories were added. The dependency was not changed because PR #27 explicitly
+promises no Cargo dependency changes; treat the new audit finding as a
+separate release/security blocker. Full exact-head CI outcome is not yet known.
+No model inference, code execution, download, training, merge or release
+occurred.

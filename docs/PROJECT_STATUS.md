@@ -13,8 +13,11 @@ sequence despite its documented object-only JSON schema. A local regression
 reproduced acceptance at `05750c5230f853577682c57b4c7213913cfaaa42`; the
 experimental fix now enforces object form for the batch and each replacement,
 retains duplicate/unknown-field checks and rejects trailing JSON. The focused
-test and full locked Rust tests passed locally. Exact post-fix CI is pending;
-this is isolated lab-protocol validation, not a product or model qualification.
+test and full locked Rust tests passed locally. Post-fix CI is still running;
+the candidate security workflow failed on newly reported `serde_json 1.0.140`
+advisories, unrelated to the source diff and requiring separate dependency
+triage. This is isolated lab-protocol validation, not product or model
+qualification.
 See [multi-edit schema evidence](research/2026-11-28-multi-edit-v3.md).
 
 ## Current milestone: Coding Intelligence v1
