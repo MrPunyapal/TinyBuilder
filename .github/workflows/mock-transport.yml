@@ -5,6 +5,7 @@ on:
       - 'rust/examples/matched_proposal_eval.rs'
       - 'rust/examples/support/**'
       - 'rust/src/**'
+      - 'rust/Cargo.toml'
       - 'rust/Cargo.lock'
       - 'benchmarks/matched_proposal_eval.py'
       - 'benchmarks/scripted_session_check.py'
@@ -45,6 +46,59 @@ jobs:
           python -m benchmarks.matched_proposal_eval check "$RUNNER_TEMP/transport-baseline.json"
           python -m benchmarks.matched_proposal_eval check "$RUNNER_TEMP/transport-candidate.json"
           cmp "$RUNNER_TEMP/transport-baseline.json" "$RUNNER_TEMP/transport-candidate.json"
+          cargo +1.88.0 run --manifest-path rust/Cargo.toml --locked --offline --example matched_proposal_eval -- --transport-accounting < "$RUNNER_TEMP/transport-input.json" > "$RUNNER_TEMP/transport-accounting.json"
+          python - "$RUNNER_TEMP/transport-candidate.json" "$RUNNER_TEMP/transport-accounting.json" <<'PY'
+          import ast
+          import fnmatch
+          import json
+          import pathlib
+          import sys
+
+          # Verify all inputs guarded by the workflow have path-trigger
+          # coverage, without modifying the protected Cargo manifest.
+          source = pathlib.Path(".github/workflows/mock-transport.yml").read_text()
+          block = source.split("    paths:\n", 1)[1].split("permissions:", 1)[0]
+          patterns = [ast.literal_eval(line.strip()[2:]) for line in block.splitlines() if line.strip()]
+          for path in ("rust/Cargo.toml", "rust/Cargo.lock", "rust/src/lib.rs",
+                       "rust/examples/matched_proposal_eval.rs",
+                       "rust/examples/support/mock_transport.rs", "rust/examples/support/scripted_session.rs",
+                       "benchmarks/coding_v1_corpus.py", "benchmarks/matched_proposal_eval.py",
+                       "benchmarks/scripted_session_check.py", ".github/workflows/mock-transport.yml"):
+              assert any(fnmatch.fnmatchcase(path, pattern) for pattern in patterns), path
+          print("Required path-trigger coverage verified (static patterns)")
+
+          report, accounting = [json.loads(pathlib.Path(p).read_text()) for p in sys.argv[1:]]
+          assert accounting["manifest_sha256"] == report["manifest_sha256"]
+          assert accounting["actual_tokens"] is None and accounting["semantic_observations"] == 0
+          assert accounting["unit_kind"] == "fixed_mock_not_tokens"
+          key = lambda row: (row["case"], row["arm"], row["control"])
+          rows = {key(row): row["session_ledger"] for row in report["trials"]}
+          assert len(rows) == len(accounting["trials"]) == 330
+          assert {key(row) for row in accounting["trials"]} == set(rows)
+          totals = {}
+          overhead = len(b'{"version":1,"id":1,"finish":"stop","message":}') + 4
+          assert overhead == 51
+          for row in accounting["trials"]:
+              session = rows[key(row)]
+              ledger = row["transport"]
+              slots = session["budget_slots"]
+              wire = session["response_envelope_bytes_observed"] + overhead * slots
+              assert ledger["slots"] == slots == ledger["admitted_frames"]
+              assert ledger["transport_submissions"] == session["attempted_rounds"]
+              assert ledger["curated_slots"] == session["curated_slots"]
+              assert ledger["request_bytes"] == session["budgeted_request_bytes"]
+              assert ledger["requested_output_units"] == session["budgeted_output_tokens"]
+              assert row["expected_wire_bytes"] == ledger["response_wire_bytes_read"] == wire
+              assert ledger["mock_prompt_units"] == 512 * slots
+              assert ledger["mock_output_units_observed"] == 32 * slots
+              assert ledger["faults"] == [] and ledger["failure_stage"] is None
+              totals.setdefault(row["arm"], {k: 0 for k in
+                  ("slots", "response_wire_bytes_read", "mock_prompt_units", "mock_output_units_observed")})
+              for field in totals[row["arm"]]:
+                  totals[row["arm"]][field] += ledger[field]
+          print("330/330 independent transport accounting rows verified, all reference and fault panels")
+          print(json.dumps(totals, sort_keys=True))
+          PY
           echo '330/330 frozen session rows, complete session ledgers and report metadata byte-identical; mock-only, zero semantic observations'
           git diff --exit-code HEAD -- rust/Cargo.lock
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
@@ -54,5 +108,6 @@ jobs:
           path: |
             ${{ runner.temp }}/transport-baseline.json
             ${{ runner.temp }}/transport-candidate.json
+            ${{ runner.temp }}/transport-accounting.json
           if-no-files-found: warn
           retention-days: 14

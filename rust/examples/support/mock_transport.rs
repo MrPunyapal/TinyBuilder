@@ -1,15 +1,17 @@
 //! Mock framing/preflight only. No process, socket, real tokenizer or execution API.
 //! One bounded length-prefixed response followed by EOF; not a llama.cpp protocol.
-use serde::Deserialize;
+use serde::{Deserialize, Deserializer, Serialize};
+use serde::de::{MapAccess, Visitor, value::MapAccessDeserializer};
 use serde_json::{json, Value};
 use std::{fmt, io::{self, Write}};
 use tinybuilder::multi_edit::{MAX_JSON_BYTES, MAX_REQUEST_BYTES, MAX_ROUNDS, ROUND_OUTPUT_TOKENS};
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "snake_case")]
 pub(super) enum Fault {
     Closed, SlotBudget, RequestBudget, RequestSchema, EstimateUnavailable,
     ContextBudget, OutputBudget, Timeout, Cancelled, Truncated, ResponseBudget,
-    Trailing, Encoding, ResponseSchema, Identity, Allocation,
+    Trailing, Encoding, ResponseSchema, Identity, Allocation, CallbackInfrastructure,
 }
 impl fmt::Display for Fault {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result { write!(f, "mock transport: {self:?}") }
@@ -59,7 +61,13 @@ impl MockTokenizer for FixedMock {
     fn output_units(&self, _: &str) -> Checked<u64> { Ok(32) }
 }
 
-#[derive(Default)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "snake_case")]
+pub(super) enum FailureStage {
+    Preflight, Callback, IncompleteFrame, InvalidResponse, OutputValidation,
+}
+
+#[derive(Default, Serialize)]
 pub(super) struct Ledger {
     pub slots: usize,
     pub transport_submissions: usize,
@@ -71,6 +79,7 @@ pub(super) struct Ledger {
     pub response_wire_bytes_read: usize,
     pub admitted_frames: usize,
     pub faults: Vec<Fault>,
+    pub failure_stage: Option<FailureStage>,
 }
 
 struct CappedWriter { bytes: Vec<u8>, cap: usize }
@@ -85,18 +94,34 @@ impl Write for CappedWriter {
     fn flush(&mut self) -> io::Result<()> { Ok(()) }
 }
 
-#[derive(Deserialize)]
-#[serde(rename_all = "snake_case")]
-enum Role { Assistant }
-#[derive(Deserialize)]
-#[serde(rename_all = "snake_case")]
-enum Finish { Stop }
+// Deserialize directly from the original JSON map. Derived struct visitors
+// otherwise accept positional sequences. Passing MapAccess through preserves
+// duplicate-key detection by the derived deny_unknown_fields visitors.
+fn object_only<'de, D, T>(deserializer: D) -> Result<T, D::Error>
+where D: Deserializer<'de>, T: Deserialize<'de> {
+    struct ObjectVisitor<T>(std::marker::PhantomData<T>);
+    impl<'de, T: Deserialize<'de>> Visitor<'de> for ObjectVisitor<T> {
+        type Value = T;
+        fn expecting(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+            f.write_str("a JSON object")
+        }
+        fn visit_map<A: MapAccess<'de>>(self, map: A) -> Result<T, A::Error> {
+            T::deserialize(MapAccessDeserializer::new(map))
+        }
+    }
+    deserializer.deserialize_map(ObjectVisitor(std::marker::PhantomData))
+}
+
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
-struct Message { role: Role, content: String }
+struct Message { role: String, content: String }
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
-struct Response { version: u32, id: u32, finish: Finish, message: Message }
+struct Response {
+    version: u32, id: u32, finish: String,
+    #[serde(deserialize_with = "object_only")]
+    message: Message,
+}
 
 // Concrete in-memory source only. A fixture can split reads at arbitrary byte
 // offsets, including within UTF-8, and inject a cancellation/timeout before
@@ -169,10 +194,12 @@ fn decode(frame: &mut MockFrame, id: u32, limits: Limits, ledger: &mut Ledger) -
     ledger.response_wire_bytes_read += extra;
     if extra != 0 { return Err(Fault::Trailing); }
     let utf8 = std::str::from_utf8(&body).map_err(|_| Fault::Encoding)?;
-    let response: Response = serde_json::from_str(utf8).map_err(|_| Fault::ResponseSchema)?;
+    let mut deserializer = serde_json::Deserializer::from_str(utf8);
+    let response: Response = object_only(&mut deserializer).map_err(|_| Fault::ResponseSchema)?;
+    deserializer.end().map_err(|_| Fault::ResponseSchema)?;
     if response.version != 1 || response.id != id { return Err(Fault::Identity); }
-    let _ = (response.finish, response.message.role);
-    if response.message.content.trim().is_empty() { return Err(Fault::ResponseSchema); }
+    if response.finish != "stop" || response.message.role != "assistant" ||
+        response.message.content.trim().is_empty() { return Err(Fault::ResponseSchema); }
     Ok(response.message.content)
 }
 
@@ -196,21 +223,26 @@ impl<T: MockTokenizer> Boundary<T> {
         // A closed session cannot allocate additional fault-log entries or
         // invoke a fixture, even if its trusted caller repeatedly retries.
         if self.closed { return Err(Fault::Closed.into()); }
-        let result = self.exchange_inner(request, curated, scripted);
-        if let Err(error) = &result {
+        let mut phase = FailureStage::Preflight;
+        let result = self.exchange_inner(request, curated, scripted, &mut phase);
+        if let Err(fault) = result {
             self.closed = true;
-            if let Some(fault) = error.downcast_ref::<Fault>() { self.ledger.faults.push(*fault); }
+            // One terminal category only. No unbounded strings or retry log.
+            self.ledger.faults.push(fault);
+            self.ledger.failure_stage = Some(phase);
+            return Err(fault.into());
         }
-        result
+        result.map_err(Into::into)
     }
 
     fn exchange_inner(&mut self, request: &Value, curated: bool,
-        scripted: impl FnOnce(u32, &[u8]) -> anyhow::Result<MockFrame>) -> anyhow::Result<Value> {
-        if self.ledger.slots >= self.limits.slots { return Err(Fault::SlotBudget.into()); }
+        scripted: impl FnOnce(u32, &[u8]) -> anyhow::Result<MockFrame>,
+        phase: &mut FailureStage) -> Checked<Value> {
+        if self.ledger.slots >= self.limits.slots { return Err(Fault::SlotBudget); }
         let requested = request["max_tokens"].as_u64().ok_or(Fault::RequestSchema)?;
         if requested == 0 || requested > self.limits.output_each ||
             requested > self.limits.output_total.saturating_sub(self.ledger.requested_output_units) {
-            return Err(Fault::OutputBudget.into());
+            return Err(Fault::OutputBudget);
         }
         // Request is a caller-built Value, not untrusted raw JSON. Do not
         // create a second unbounded serialized copy at this boundary.
@@ -219,7 +251,7 @@ impl<T: MockTokenizer> Boundary<T> {
         serde_json::to_writer(&mut writer, request).map_err(|_| Fault::RequestBudget)?;
         let prompt = self.tokenizer.prompt_units(&writer.bytes)?;
         if prompt == 0 || prompt.checked_add(requested).is_none_or(|n| n > self.limits.context_units) {
-            return Err(Fault::ContextBudget.into());
+            return Err(Fault::ContextBudget);
         }
         self.ledger.slots += 1;
         self.ledger.request_bytes += writer.bytes.len();
@@ -228,13 +260,22 @@ impl<T: MockTokenizer> Boundary<T> {
         if curated { self.ledger.curated_slots += 1; }
         else { self.ledger.transport_submissions += 1; }
         let id = self.ledger.slots as u32;
-        let mut frame = scripted(id, &writer.bytes)?;
-        let content = decode(&mut frame, id, self.limits, &mut self.ledger)?;
+        *phase = FailureStage::Callback;
+        let mut frame = scripted(id, &writer.bytes)
+            .map_err(|error| error.downcast::<Fault>().unwrap_or(Fault::CallbackInfrastructure))?;
+        *phase = FailureStage::InvalidResponse;
+        let content = decode(&mut frame, id, self.limits, &mut self.ledger).map_err(|fault| {
+            if matches!(fault, Fault::Timeout | Fault::Cancelled | Fault::Truncated) {
+                *phase = FailureStage::IncompleteFrame;
+            }
+            fault
+        })?;
+        *phase = FailureStage::OutputValidation;
         let output = self.tokenizer.output_units(&content)?;
         self.ledger.mock_output_units_observed = self.ledger.mock_output_units_observed.checked_add(output).ok_or(Fault::OutputBudget)?;
         if output == 0 || output > requested ||
             self.ledger.mock_output_units_observed > self.limits.output_total {
-            return Err(Fault::OutputBudget.into());
+            return Err(Fault::OutputBudget);
         }
         self.ledger.admitted_frames += 1;
         Ok(json!({"role":"assistant","content":content}))
@@ -259,6 +300,12 @@ mod tests {
         assert_eq!(b.ledger.admitted_frames,0);
         assert_eq!(b.ledger.transport_submissions,1);
         assert_eq!(b.ledger.requested_output_units,1024);
+        assert_eq!(b.ledger.mock_prompt_units,512);
+        assert_eq!(b.ledger.mock_output_units_observed,0);
+        let phase = if matches!(want, Fault::Timeout | Fault::Cancelled | Fault::Truncated) {
+            FailureStage::IncompleteFrame
+        } else { FailureStage::InvalidResponse };
+        assert_eq!(b.ledger.failure_stage,Some(phase));
         for _ in 0..100 {
             fault(b.exchange(&req(),false,|_,_| panic!("retry")).unwrap_err(),Fault::Closed);
         }
@@ -277,6 +324,10 @@ mod tests {
         }).unwrap();
         assert_eq!(v,msg("α😀\r\n"));
         assert_eq!(b.ledger.admitted_frames,1);
+        assert_eq!(b.ledger.mock_prompt_units,512);
+        assert_eq!(b.ledger.mock_output_units_observed,32);
+        assert_eq!(b.ledger.response_wire_bytes_read,MockFrame::reply(1,msg("α😀\r\n")).bytes.len());
+        assert_eq!(b.ledger.failure_stage,None);
     }
     #[test]
     fn oversized_header_rejected_without_reading_body() {
@@ -313,6 +364,126 @@ mod tests {
         rejected(f,Fault::Trailing,n);
     }
     #[test]
+    fn legacy_struct_shapes_reproduce_and_strict_decoder_rejects() {
+        // Reproduce the exact old derive pattern without touching frozen
+        // branches. Legacy parsing accepted arrays and unit enum objects.
+        #[allow(dead_code)]
+        #[derive(Deserialize)]
+        #[serde(rename_all="snake_case")]
+        enum LegacyRole { Assistant }
+        #[allow(dead_code)]
+        #[derive(Deserialize)]
+        #[serde(rename_all="snake_case")]
+        enum LegacyFinish { Stop }
+        #[allow(dead_code)]
+        #[derive(Deserialize)]
+        #[serde(deny_unknown_fields)]
+        struct LegacyMessage { role: LegacyRole, content: String }
+        #[allow(dead_code)]
+        #[derive(Deserialize)]
+        #[serde(deny_unknown_fields)]
+        struct LegacyResponse { version: u32, id: u32, finish: LegacyFinish, message: LegacyMessage }
+        let legacy: &[&[u8]] = &[
+            br#"[1,1,"stop",{"role":"assistant","content":"x"}]"#,
+            br#"{"version":1,"id":1,"finish":"stop","message":["assistant","x"]}"#,
+            br#"[1,1,"stop",["assistant","x"]]"#,
+            br#"{"version":1,"id":1,"finish":{"stop":null},"message":{"role":"assistant","content":"x"}}"#,
+            br#"{"version":1,"id":1,"finish":"stop","message":{"role":{"assistant":null},"content":"x"}}"#,
+        ];
+        for payload in legacy {
+            assert!(serde_json::from_slice::<LegacyResponse>(payload).is_ok(), "legacy reproduction");
+            rejected(MockFrame::payload(payload),Fault::ResponseSchema,payload.len()+4);
+        }
+        let invalid: &[&[u8]] = &[
+            br#"{"version":1,"id":1,"finish":"stop","message":{"role":"assistant","role":"assistant","content":"x"}}"#,
+            br#"{"version":1,"id":1,"finish":"stop","message":{"role":"assistant","content":"x","content":"y"}}"#,
+            br#"{"version":1,"id":1,"finish":0,"message":{"role":"assistant","content":"x"}}"#,
+            br#"{"version":1,"id":1,"finish":"stop","message":{"role":["assistant"],"content":"x"}}"#,
+            br#"{"version":1,"id":1,"finish":"STOP","message":{"role":"assistant","content":"x"}}"#,
+            br#"{"version":1,"id":1,"finish":"stop","message":{"role":"assistant","content":"x"}} {}"#,
+        ];
+        for payload in invalid {
+            rejected(MockFrame::payload(payload),Fault::ResponseSchema,payload.len()+4);
+        }
+    }
+
+    #[test]
+    fn stage_attribution_and_accounting_for_ordinary_callback_errors() {
+        let mut b=Boundary::new(FixedMock);
+        fault(b.exchange(&json!({}),false,|_,_| panic!("preflight")).unwrap_err(),Fault::RequestSchema);
+        assert_eq!(b.ledger.failure_stage,Some(FailureStage::Preflight));
+        assert_eq!(b.ledger.slots,0);
+        assert_eq!(b.ledger.transport_submissions,0);
+        assert_eq!(b.ledger.mock_prompt_units,0);
+        let mut b=Boundary::new(FixedMock);
+        fault(b.exchange(&req(),false,|_,_| anyhow::bail!("fixture infrastructure failed"))
+            .unwrap_err(),Fault::CallbackInfrastructure);
+        assert_eq!(b.ledger.failure_stage,Some(FailureStage::Callback));
+        assert_eq!(b.ledger.faults,vec![Fault::CallbackInfrastructure]);
+        assert_eq!(b.ledger.transport_submissions,1);
+        assert_eq!(b.ledger.slots,1);
+        assert_eq!(b.ledger.request_bytes,serde_json::to_vec(&req()).unwrap().len());
+        assert_eq!(b.ledger.requested_output_units,1024);
+        assert_eq!(b.ledger.mock_prompt_units,512);
+        assert_eq!(b.ledger.mock_output_units_observed,0);
+        assert_eq!(b.ledger.response_wire_bytes_read,0);
+        assert_eq!(b.ledger.admitted_frames,0);
+        for _ in 0..100 {
+            fault(b.exchange(&req(),false,|_,_| panic!("retry")).unwrap_err(),Fault::Closed);
+        }
+        assert_eq!(b.ledger.faults,vec![Fault::CallbackInfrastructure]);
+        assert_eq!(b.ledger.failure_stage,Some(FailureStage::Callback));
+        rejected(MockFrame::raw(vec![0,0]),Fault::Truncated,2);
+        rejected(MockFrame::payload(b"{"),Fault::ResponseSchema,5);
+        let mut b=Boundary::new(FixedMock);
+        b.exchange(&req(),false,ok).unwrap();
+        assert_eq!(b.ledger.admitted_frames,1);
+        assert_eq!(b.ledger.failure_stage,None);
+        assert_eq!(b.ledger.mock_output_units_observed,32);
+        assert_eq!(b.ledger.response_wire_bytes_read,MockFrame::reply(1,msg(r#"{"edits":[]}"#)).bytes.len());
+    }
+
+    #[test]
+    fn framed_limit_is_conservative_relative_to_session_envelope() {
+        let dir=tempfile::tempdir().unwrap();
+        fs::write(dir.path().join("a.txt"),"alpha\n").unwrap();
+        let p=Project::new(dir.path()).unwrap();
+        let evidence=vec![p.read("a.txt").unwrap()];
+        // Padding is part of the decoded inner JSON text; the batch remains
+        // a valid abstention. Compare the unchanged #31 Session directly.
+        let small=r#"{"edits":[]}"#;
+        let base_len=MockFrame::reply(1,msg(small)).bytes.len()-4;
+        for size in [MAX_JSON_BYTES-1,MAX_JSON_BYTES,MAX_JSON_BYTES+1] {
+            let content=format!("{small}{}", " ".repeat(size-base_len));
+            let message=msg(&content);
+            let envelope=serde_json::to_vec(&message).unwrap().len();
+            let frame=MockFrame::reply(1,message.clone());
+            assert_eq!(frame.bytes.len(),size+4);
+            assert!(envelope <= MAX_JSON_BYTES);
+            let mut direct=Session::new(&p,&evidence,"batch").unwrap();
+            direct.exchange(req(),Kind::Batch,|_| Ok(message.clone())).unwrap();
+            direct.finish_edit(&Ok(tinybuilder::multi_edit::RoundOutcome::Abstained)).unwrap();
+            assert_eq!(direct.ledger.admitted_response_bytes,envelope);
+            let mut s=Session::new(&p,&evidence,"batch").unwrap();
+            let mut b=Boundary::new(FixedMock);
+            let outcome=s.exchange(req(),Kind::Batch,|r|b.exchange(&r,false,|_,_|Ok(frame)));
+            if size <= MAX_JSON_BYTES {
+                assert_eq!(outcome.unwrap(),message);
+                s.finish_edit(&Ok(tinybuilder::multi_edit::RoundOutcome::Abstained)).unwrap();
+                assert_eq!(b.ledger.response_wire_bytes_read,size+4);
+                assert_eq!(b.ledger.mock_output_units_observed,32);
+                assert_eq!(s.ledger.admitted_response_bytes,envelope);
+            } else {
+                fault(outcome.unwrap_err(),Fault::ResponseBudget);
+                assert_eq!(b.ledger.response_wire_bytes_read,4);
+                assert_eq!(b.ledger.mock_output_units_observed,0);
+                assert_eq!(s.ledger.admitted_response_bytes,0);
+                assert_eq!(s.ledger.callback_failures,1);
+            }
+        }
+    }
+
+    #[test]
     fn timeout_cancel_before_header_mid_body_and_eof() {
         for which in [Fault::Timeout,Fault::Cancelled] {
             let total=MockFrame::reply(1,msg("abc")).bytes.len();
@@ -337,6 +508,8 @@ mod tests {
             let expected=prompt.err().unwrap_or(Fault::ContextBudget);
             fault(b.exchange(&req(),false,|_,_| panic!("preflight must deny")).unwrap_err(),expected);
             assert_eq!(b.ledger.slots,0);
+            assert_eq!(b.ledger.failure_stage,Some(FailureStage::Preflight));
+            assert_eq!(b.ledger.response_wire_bytes_read,0);
         }
         for output in [Ok(1025),Ok(0),Err(Fault::EstimateUnavailable)] {
             let mut b=Boundary::new(Units{prompt:Ok(1),output});
@@ -344,6 +517,10 @@ mod tests {
             fault(b.exchange(&req(),false,ok).unwrap_err(),expected);
             assert_eq!(b.ledger.admitted_frames,0);
             assert_eq!(b.ledger.transport_submissions,1);
+            assert_eq!(b.ledger.failure_stage,Some(FailureStage::OutputValidation));
+            assert_eq!(b.ledger.mock_prompt_units,1);
+            assert_eq!(b.ledger.mock_output_units_observed,output.unwrap_or(0));
+            assert_eq!(b.ledger.response_wire_bytes_read,MockFrame::reply(1,msg(r#"{"edits":[]}"#)).bytes.len());
         }
     }
     #[test]
