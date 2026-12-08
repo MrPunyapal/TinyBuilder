@@ -1,0 +1,77 @@
+{
+  "comparison_date": "2026-12-08",
+  "repository": "MrPunyapal/TinyBuilder",
+  "member_name": "matched-report.json",
+  "member_size_bytes": 245001,
+  "member_sha256": "864d6bc638f3348aff3b682dece8ac6e720e39c9f09edaa3b98b8fc20481bf0c",
+  "reports_byte_identical": true,
+  "artifact_sources": [
+    {
+      "label": "historical PR #30",
+      "pr": 30,
+      "commit": "027282dd83c5dc80949b529d0dcdcda90892c49f",
+      "branch": "lab/matched-proposal-strategies",
+      "workflow_run_id": 47761731034,
+      "artifact_id": 16034176895,
+      "artifact_name": "matched-proposal-control-report",
+      "archive_sha256": "ee8b0ca8aa1690dd4824cc8b9e158f31694b2adb67a9c0ce368b418f608d5027",
+      "created_at": "2026-12-07T06:11:22Z",
+      "expires_at": "2026-12-21T06:11:21Z"
+    },
+    {
+      "label": "corrected integration PR #35",
+      "pr": 35,
+      "commit": "ea573322268f365b9c56a9b6885ba82ffe1bb118",
+      "branch": "codex/matched-strategies-integration",
+      "workflow_run_id": 48003065837,
+      "artifact_id": 16142322312,
+      "artifact_name": "matched-proposal-control-report",
+      "archive_sha256": "3d5c9be65d34c536b4439aa0eed00acec46255884a51d965e1a7d154539a1890",
+      "created_at": "2026-12-08T06:33:13Z",
+      "expires_at": "2026-12-22T06:33:12Z"
+    }
+  ],
+  "report": {
+    "manifest_sha256": "8cc7b2da0a892acd9ec67cbd2d9ecb528e2618bc2223be016241d8617b5cf192",
+    "total_rows": 330,
+    "reference_rows": 300,
+    "negative_control_rows": 30,
+    "semantic_correctness": null,
+    "semantic_observations": 0,
+    "round_limit_control": {
+      "callbacks": 4,
+      "fifth_denied": true
+    },
+    "arms": {
+      "single": {
+        "reference_panels": 60,
+        "ready": 50,
+        "full_reference_matches": 40
+      },
+      "batch": {
+        "reference_panels": 60,
+        "ready": 50,
+        "full_reference_matches": 46
+      },
+      "sequential": {
+        "reference_panels": 60,
+        "ready": 50,
+        "full_reference_matches": 46
+      },
+      "plan_sequential": {
+        "reference_panels": 60,
+        "ready": 50,
+        "full_reference_matches": 46
+      },
+      "curated_sequential": {
+        "reference_panels": 60,
+        "ready": 50,
+        "full_reference_matches": 46
+      }
+    }
+  },
+  "comparison": {
+    "method": "Downloaded each retained GitHub Actions artifact through the authorized GitHub connector; verified ZIP member and SHA-256 in memory; compared full matched-report.json byte strings.",
+    "result": "Exact byte equality. Consequently all serialized row keys, order, denominators, fields, request SHA-256 digests, readiness, attempted and staged edit counts, reference matching, abstention, malformed responses, stale evidence, budget outcomes and explicit semantic nulls match."
+  }
+}
