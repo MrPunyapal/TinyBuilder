@@ -1,10 +1,24 @@
 # TinyBuilder project status
 
-Dated snapshot: 2026-12-01. Verified remotely at authoring, not live status.
-Before acting, recheck [main](https://github.com/MrPunyapal/TinyBuilder/tree/main),
+Dated snapshot: 2026-12-07. Historical status below was verified remotely at
+authoring, not live status. Recheck [main](https://github.com/MrPunyapal/TinyBuilder/tree/main),
 [open PRs](https://github.com/MrPunyapal/TinyBuilder/pulls) and exact-head CI.
 Only local Codex can inspect its uncommitted work. Update this page when a
 milestone, owner, blocker or evidence changes materially.
+
+## 2026-12-07 PR #27 schema finding
+
+PR #27's callback batch decoder accepted a positional top-level Serde struct
+sequence despite its documented object-only JSON schema. A local regression
+reproduced acceptance at `05750c5230f853577682c57b4c7213913cfaaa42`; the
+experimental fix now enforces object form for the batch and each replacement,
+retains duplicate/unknown-field checks and rejects trailing JSON. The focused
+test and full locked Rust tests passed locally. Post-fix CI is still running;
+the candidate security workflow failed on `serde_json 1.0.140` advisories,
+unrelated to the source diff and requiring separate dependency
+triage. This is isolated lab-protocol validation, not product or model
+qualification.
+See [multi-edit schema evidence](research/2026-11-28-multi-edit-v3.md).
 
 ## Current milestone: Coding Intelligence v1
 

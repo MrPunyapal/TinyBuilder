@@ -121,3 +121,46 @@ existing grounded protocol and retrieval strategies remain unchanged.
 PR #28 retains independent evaluator ownership. Existing implementation and
 benchmark skills cover this mock-tested increment; no new reusable skill
 needed until actual runtime integration.
+
+## 2026-12-07 inner batch schema hardening
+
+The PR #27 callback decoder used derived Serde structs with
+`deny_unknown_fields`. A regression test on the exact pre-fix PR head
+`05750c5230f853577682c57b4c7213913cfaaa42` reproduced that the outer batch
+still accepted a positional struct sequence:
+`[[{"path":"b.php","old":"10","new":"20"}]]`. This is a wire-schema
+acceptance bug; it does not imply a failure in model reasoning. The test was
+temporary during reproduction, then converted to a permanent rejection case.
+
+The fix deserializes each schema struct from `MapAccess` only, using Serde's
+derived field validation through `MapAccessDeserializer`. It requires an
+object for the outer batch and every replacement while preserving duplicate
+and unknown-field rejection. It also explicitly requires the input stream to
+end after the object. Tests cover positional outer and inner shapes, repeated
+keys with same and differing values, malformed types, extra fields and
+trailing JSON. A rejected payload leaves both edit count and virtual source
+unchanged. No editing, approval, scope, freshness or command permissions were
+expanded. The implementation pattern mirrors the strict inner message object
+at [PR #32's mock decoder](https://github.com/MrPunyapal/TinyBuilder/blob/b2577e11bc28344f44f244668b36a08e7fe858e9/rust/examples/support/mock_transport.rs).
+
+On the exact pre-fix head, the targeted Rust reproduction passed by confirming
+the invalid positional payload parsed. After the fix, the focused negative
+test passed and `cargo test --manifest-path rust/Cargo.toml --all-targets
+--locked --quiet` passed (86 tests total across targets, including 80 library,
+4 release CLI and 2 example tests). The pre-fix exact-head checks had six
+successful Actions runs. Formatting check still reports pre-existing
+rustfmt differences in this repository, including compact statements in the
+original `multi_edit.rs`; no whole-file formatting churn was applied. At the
+first exact post-fix CI poll, Agent guidance passed; Python checks were still
+running; Rust and package workflows were queued. Candidate security evidence
+failed only in `cargo-advisories`: the existing lock pins `serde_json 1.0.140`,
+and the audit now reports RUSTSEC-2026-0649 and RUSTSEC-2026-0650. Both
+advisories were published on 2026-12-06 and list `serde_json 1.0.157` as fixed
+([0649](https://rustsec.org/advisories/RUSTSEC-2026-0649),
+[0650](https://rustsec.org/advisories/RUSTSEC-2026-0650)). This lock predates
+the schema patch; the previous exact-head security workflow passed, while the
+current audit reports these advisories. The dependency was not changed because
+PR #27 explicitly promises no Cargo dependency changes; treat the new audit finding as a
+separate release/security blocker. Full exact-head CI outcome is not yet known.
+No model inference, code execution, download, training, merge or release
+occurred.
