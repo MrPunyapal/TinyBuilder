@@ -14,7 +14,12 @@ from benchmarks.evidence_lanes import (
 class EvidenceLaneTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        cls.report_bytes = (EVIDENCE / "matched-report.json").read_bytes()
+        report_path = EVIDENCE / "matched-report.json"
+        if not report_path.is_file():
+            raise unittest.SkipTest("historical report is repository-only evidence")
+        # Git's Windows checkout may translate committed LF bytes to CRLF.
+        # The historical lane separately verifies the exact pinned Git blob.
+        cls.report_bytes = report_path.read_bytes().replace(b"\r\n", b"\n")
         cls.report = load_json(cls.report_bytes, "test report")
 
     def test_preserved_report_identity_and_denominators(self):

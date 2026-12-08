@@ -1,0 +1,23 @@
+{
+  "workflow_run_id": 48009844695,
+  "artifact_id": 16145346121,
+  "artifact_name": "corrected-matched-evidence-8b731f46db70ee8b9220f896d7560c694f883798",
+  "artifact_zip_sha256": "30d2e2ca7f178fa8691b65b7795b423a3d698d163f33a2fa5a90c8b2105d89cc",
+  "artifact_zip_size_bytes": 24035,
+  "artifact_created_at": "2026-12-08T07:21:53Z",
+  "artifact_expires_at": "2026-12-22T07:21:52Z",
+  "pr": 36,
+  "branch_head_commit": "091366bd870a0c721943d625f855ecfd747cfe7f",
+  "workflow_merge_commit": "8b731f46db70ee8b9220f896d7560c694f883798",
+  "artifact_member": "corrected-matched-report.json",
+  "member_size_bytes": 245001,
+  "member_sha256": "864d6bc638f3348aff3b682dece8ac6e720e39c9f09edaa3b98b8fc20481bf0c",
+  "source_identity": {
+    "cargo_lock_sha256": "d659f41c7a77c2af09f88b58c822f856c3a63414220e6718ca6241377373cea4",
+    "lane": "corrected-source-deterministic-controls",
+    "report_sha256": "864d6bc638f3348aff3b682dece8ac6e720e39c9f09edaa3b98b8fc20481bf0c",
+    "semantic_correctness": null,
+    "semantic_observations": 0,
+    "source_commit": "091366bd870a0c721943d625f855ecfd747cfe7f"
+  }
+}

@@ -60,3 +60,17 @@ jobs that consume the preserved #31/#32 artifact members. The original PR
 branches and reports must remain intact. Do not claim Tasks 4–6 complete until
 those corrected jobs prove the frozen ledgers, accounting rows and hostile
 controls on the integrated source.
+
+## PR #36 first exact-head run
+
+At head `091366bd870a0c721943d625f855ecfd747cfe7f`, the new two-lane workflow
+passed both jobs: [historical evidence](https://github.com/MrPunyapal/TinyBuilder/actions/runs/48009844695) and corrected regression. The generated corrected report and its
+source identity are preserved under [`evidence/corrected-runs/`](evidence/corrected-runs/):
+the report is 245,001 bytes with SHA-256
+`864d6bc638f3348aff3b682dece8ac6e720e39c9f09edaa3b98b8fc20481bf0c`, and
+records source commit `091366bd870a0c721943d625f855ecfd747cfe7f`, corrected lock
+SHA-256 `d659f41c...7373cea4`, explicit null correctness and zero semantic
+observations. This run artifact is separate from the preserved #30/#35 sources.
+
+The same head's broader CI found two packaging/Windows test issues; these
+failures remain recorded at [Python checks](https://github.com/MrPunyapal/TinyBuilder/actions/runs/48009844622) and [native deterministic checks](https://github.com/MrPunyapal/TinyBuilder/actions/runs/48009844651). Linux and macOS native checks passed, while Windows hashed a CRLF-translated worktree report. Python 3.12's source-distribution test lacked the repository-only evidence files; the 3.10 and 3.13 matrix jobs were cancelled after fail-fast. The test now normalizes checkout line endings for its file assertion and skips only when repository evidence is absent from an extracted package. The historical lane still validates the exact pinned Git blob and archive content, so that skip does not weaken CI evidence checks.
