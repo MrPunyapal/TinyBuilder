@@ -99,7 +99,7 @@ read-only, and model/runtime qualification requires separate owner approval.
 
 ## Follow-up assignment status — 2026-12-08
 
-PR #40 remains open and draft at `df598b154b05a301f0949929bb667afb4a59c21f`,
+The earlier draft PR #40 checkpoint was `df598b154b05a301f0949929bb667afb4a59c21f`,
 based on PR #39 `fe3a69d9b1c6950a0acc237e0172fd9c7d477352`. The source-bearing
 head `a549d3e06827284356bcf4b59717ec1d322c039c` passed all seven applicable
 workflows (16 jobs). The intervening PR #40 commit is documentation-only.
@@ -108,7 +108,7 @@ An independent review of the exact PR #40 head found both focused fixes sound
 and no further code blocker. It verified object-only Plan/Edit/Batch parsing,
 rejection of positional plans, edits and nested batch items, malformed
 accounting and no retry, plus closure after `finish_edit` accounting-invariant
-errors. The review did identify one current-head CI blocker:
+errors. The review did identify one CI blocker at that checkpoint:
 
 - The native deterministic Linux/macOS/Windows matrix passed.
 - The Rust native rewrite Linux and Windows jobs passed.
@@ -118,16 +118,10 @@ errors. The review did identify one current-head CI blocker:
   cancelled after 15m1s without running any steps; no cancellation reason was
   exposed. Linux and Windows passed again in the same run
   [48020614495](https://github.com/MrPunyapal/TinyBuilder/actions/runs/48020614495).
-- All other listed required checks on the current head passed. CodeRabbit was
+- All other listed required checks at that checkpoint passed. CodeRabbit was
   skipped because automatic reviews are disabled.
 
-The PR description now reports the successful deterministic macOS result, the
-cancelled Rust macOS result and the second cancellation. Both cancellations
-occurred after a 15-minute wait with no steps; the diagnostics expose no reason.
-This repeated outcome is infrastructure-blocked, not evidence of a source
-failure. No further retry is queued. Task 6 cannot close until the required
-Rust macOS job succeeds on the current PR head; a future retry should wait for
-runner availability or an owner decision.
+Both cancellations remain historical evidence for that checkpoint.
 
 Task 7's focused verification review found no additional narrow regression
 that justifies code changes. Existing tests cover object-only decoding,
@@ -148,8 +142,17 @@ Tasks 8 and 9 are documented on existing workstreams and were not repeated:
   `docs/research/2026-12-08-evaluator-and-runtime-readiness.md`. It remains a
   model-free evaluator/runtime readiness design, not qualification.
 
-The next justified action is for the owner to decide when to retry the
-infrastructure-blocked Rust macOS job. If it passes on the exact PR #40 head,
-keep the PR in draft and return it for human merge review; merge authorization
-remains separate. No candidate execution, model download, inference, training,
-release or merge was performed.
+## Main integration review — 2026-12-09
+
+PR #40 head `84c2ec8c443c5b2189db1a074c44abf27fcb1ab8` passed seven PR
+workflows (16 jobs): native deterministic (48120567979), scripted session
+(48120567502), mock transport (48120567748), evidence lanes (48120567534),
+Python (48120567035), agent guidance (48120567500), and Rust native rewrite
+(48120566975). Rust macOS job 147669683488 passed. The separate push Python
+matrix (48120544601) passed three jobs. CodeRabbit skipped.
+
+Main `dd9a2ee248817927597a044a595e498a5045301c` and all ten source PR heads
+(#27, #30–#37, and #39) are reachable from #40. The documentation
+reconciliation commits on top of #40. Use a merge commit to preserve ancestry.
+Review the new candidate's own CI against main before the owner decision.
+Protected qualification files and existing historical results match main.
