@@ -86,9 +86,7 @@ def validate_session_report(report: Any) -> None:
         if (values["attempted_edits"] != row.get("attempted_edits") or
                 values["abstentions"] != row.get("abstention_responses")):
             raise SessionEvidenceError("session edit or abstention total differs from frozen row")
-        expected_unparseable = int(
-            row["control"] == "malformed" and
-            row["arm"] not in ("plan_sequential", "curated_sequential"))
+        expected_unparseable = int(row["control"] == "malformed")
         if values["unparseable_edit_responses"] != expected_unparseable:
             raise SessionEvidenceError("malformed edit response ledger differs")
         for name in ("malformed_responses", "unparseable_edit_responses",

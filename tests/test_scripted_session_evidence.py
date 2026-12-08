@@ -41,8 +41,7 @@ class ScriptedSessionEvidenceTests(unittest.TestCase):
                 "response_content_bytes_observed": 0, "admitted_response_bytes": 1,
                 "attempted_edits": 0, "attempted_edit_bytes": 0,
                 "staged_edits": 0, "staged_edit_bytes": 0,
-                "unparseable_edit_responses": int(control == "malformed" and arm not in
-                    ("plan_sequential", "curated_sequential")),
+                "unparseable_edit_responses": int(control == "malformed"),
                 "malformed_responses": int(control == "malformed"),
                 "abstentions": 0, "unsupported_abstentions": unsupported,
                 "callback_failures": 0, "stale_before": 0,
