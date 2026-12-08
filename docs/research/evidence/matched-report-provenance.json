@@ -16,7 +16,8 @@
       "artifact_name": "matched-proposal-control-report",
       "archive_sha256": "ee8b0ca8aa1690dd4824cc8b9e158f31694b2adb67a9c0ce368b418f608d5027",
       "created_at": "2026-12-07T06:11:22Z",
-      "expires_at": "2026-12-21T06:11:21Z"
+      "expires_at": "2026-12-21T06:11:21Z",
+      "archive_path": "archives/pr30-historical-matched-report.zip"
     },
     {
       "label": "corrected integration PR #35",
@@ -28,7 +29,8 @@
       "artifact_name": "matched-proposal-control-report",
       "archive_sha256": "3d5c9be65d34c536b4439aa0eed00acec46255884a51d965e1a7d154539a1890",
       "created_at": "2026-12-08T06:33:13Z",
-      "expires_at": "2026-12-22T06:33:12Z"
+      "expires_at": "2026-12-22T06:33:12Z",
+      "archive_path": "archives/pr35-corrected-matched-report.zip"
     },
     {
       "label": "PR #31 scripted session",
@@ -136,5 +138,50 @@
     "method": "Downloaded each retained GitHub Actions artifact through the authorized GitHub connector; verified ZIP member and SHA-256 in memory; compared full matched-report.json byte strings.",
     "result": "Exact byte equality. Consequently all serialized row keys, order, denominators, fields, request SHA-256 digests, readiness, attempted and staged edit counts, reference matching, abstention, malformed responses, stale evidence, budget outcomes and explicit semantic nulls match."
   },
-  "archive_note": "Exact artifact ZIPs are retained under evidence/archives. Their ZIP and uncompressed member SHA-256 values were verified in memory against GitHub artifact digests and recorded provenance. Original historical source commits remain immutable; archived workflow outputs are not regenerated."
+  "archive_note": "Exact artifact ZIPs are retained under evidence/archives. Their ZIP and uncompressed member SHA-256 values were verified in memory against GitHub artifact digests and recorded provenance. Original historical source commits and locks remain immutable; historical binaries are not rerun.",
+  "source_snapshots": [
+    {
+      "label": "PR #30 historical source and lock",
+      "commit": "027282dd83c5dc80949b529d0dcdcda90892c49f",
+      "tree": "b2dbb8627a3ffecb26802c5904b55769628ca376",
+      "cargo_toml_sha256": "80cd0dd9ff4168e0dfb8ffbd810ba7fbc6f66e8ddacb0ffa91c549a2ed083437",
+      "cargo_lock_sha256": "056cbd9b4ceaee9135087ec371c165f4cb517bc041134848840244a380c21abf",
+      "matched_eval_sha256": "e1348852a4c31c5565fca5cf428abfbfae6290c5c24260028c3506e836e1b8bd"
+    },
+    {
+      "label": "PR #31 scripted-session source and lock",
+      "commit": "e892370b35eea4155b033f94d9268aefe8b19b5f",
+      "tree": "6f5507b8898a3472c021e357a2081b3c6d9ad131",
+      "cargo_toml_sha256": "80cd0dd9ff4168e0dfb8ffbd810ba7fbc6f66e8ddacb0ffa91c549a2ed083437",
+      "cargo_lock_sha256": "056cbd9b4ceaee9135087ec371c165f4cb517bc041134848840244a380c21abf",
+      "matched_eval_sha256": "e1348852a4c31c5565fca5cf428abfbfae6290c5c24260028c3506e836e1b8bd",
+      "session_checker_sha256": "d876e3be7dac698b9864a5fd82fe0ff0b2e0861f4e8e145ee59d98acbb39f7f8"
+    },
+    {
+      "label": "PR #32 corrected mock-transport source and lock",
+      "commit": "b2577e11bc28344f44f244668b36a08e7fe858e9",
+      "tree": "fdcf22f96bd5d318456b26f7b42894ac5b4376d2",
+      "cargo_toml_sha256": "80cd0dd9ff4168e0dfb8ffbd810ba7fbc6f66e8ddacb0ffa91c549a2ed083437",
+      "cargo_lock_sha256": "056cbd9b4ceaee9135087ec371c165f4cb517bc041134848840244a380c21abf",
+      "matched_eval_sha256": "e1348852a4c31c5565fca5cf428abfbfae6290c5c24260028c3506e836e1b8bd",
+      "session_checker_sha256": "d876e3be7dac698b9864a5fd82fe0ff0b2e0861f4e8e145ee59d98acbb39f7f8"
+    },
+    {
+      "label": "PR #34 corrected schema and Serde source and lock",
+      "commit": "7ac2ca45ade68af31274b12f7accb6e7bad35dac",
+      "tree": "53e0f9af726d12e0d9c92d7cbcf39350d95e2c20",
+      "cargo_toml_sha256": "0be51e99a94c1770fe7bf1367e39731cf469c626005a3f0b1f879c37487354ee",
+      "cargo_lock_sha256": "d659f41c7a77c2af09f88b58c822f856c3a63414220e6718ca6241377373cea4"
+    },
+    {
+      "label": "PR #34/#35 corrected source and lock",
+      "commit": "ea573322268f365b9c56a9b6885ba82ffe1bb118",
+      "tree": "741ef04cf9daf6570dbb2e3593cc06c838157a0a",
+      "cargo_toml_sha256": "0be51e99a94c1770fe7bf1367e39731cf469c626005a3f0b1f879c37487354ee",
+      "cargo_lock_sha256": "d659f41c7a77c2af09f88b58c822f856c3a63414220e6718ca6241377373cea4",
+      "matched_eval_sha256": "e1348852a4c31c5565fca5cf428abfbfae6290c5c24260028c3506e836e1b8bd"
+    }
+  ],
+  "historical_reexecution": "blocked_pending_security_review",
+  "corrected_reexecution": "authorized_in_this_assignment_for_deterministic_controls_only"
 }

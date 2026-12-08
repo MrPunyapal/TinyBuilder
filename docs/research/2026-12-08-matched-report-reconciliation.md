@@ -14,7 +14,9 @@ does not rerun either evaluator or candidate.
 Both workflow artifacts contained `matched-report.json`, exactly 245,001 bytes.
 Their uncompressed member SHA-256 was
 `864d6bc638f3348aff3b682dece8ac6e720e39c9f09edaa3b98b8fc20481bf0c` for both.
-The complete member byte strings compared equal. The archived copy is
+The complete member byte strings compared equal. Exact ZIP bytes for all four
+retained evidence artifacts (#30, #31, corrected #32, #35) are preserved under
+[`evidence/archives/`](evidence/archives/). The report copy is
 [`evidence/matched-report.json`](evidence/matched-report.json); separate
 artifact identities and provenance are recorded in
 [`evidence/matched-report-provenance.json`](evidence/matched-report-provenance.json).
