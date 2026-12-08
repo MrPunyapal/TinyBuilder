@@ -1,7 +1,8 @@
 //! Scripted-only session boundary. No real runtime, process, network or apply API.
 use super::{sha, Edit, Plan, MAX_PLAN_BYTES};
 use anyhow::{ensure, Context, Result};
-use serde::{Deserialize, Serialize};
+use serde::de::{value::MapAccessDeserializer, MapAccess, SeqAccess, Visitor};
+use serde::{Deserialize, Deserializer, Serialize};
 use serde_json::Value;
 use tinybuilder::{multi_edit::{RoundOutcome, MAX_EDITS, MAX_EDIT_BYTES, MAX_FRAGMENT_BYTES,
     MAX_FILES, MAX_FILE_BYTES, MAX_STATE_BYTES, MAX_JSON_BYTES, MAX_REQUEST_BYTES,
@@ -52,7 +53,66 @@ pub(super) struct Ledger {
 }
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
-struct Batch { edits: Vec<Edit> }
+struct Batch {
+    #[serde(deserialize_with = "object_vec")]
+    edits: Vec<Edit>,
+}
+
+// Serde's derived struct visitor also accepts positional JSON arrays. Keep the
+// inner model protocol object-only at admission, matching multi_edit's parser.
+fn object_only<'de, D, T>(deserializer: D) -> Result<T, D::Error>
+where
+    D: Deserializer<'de>,
+    T: Deserialize<'de>,
+{
+    struct ObjectVisitor<T>(std::marker::PhantomData<T>);
+    impl<'de, T: Deserialize<'de>> Visitor<'de> for ObjectVisitor<T> {
+        type Value = T;
+        fn expecting(&self, formatter: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+            formatter.write_str("a JSON object")
+        }
+        fn visit_map<A: MapAccess<'de>>(self, map: A) -> Result<T, A::Error> {
+            T::deserialize(MapAccessDeserializer::new(map))
+        }
+    }
+    deserializer.deserialize_map(ObjectVisitor(std::marker::PhantomData))
+}
+
+struct ObjectOnly<T>(T);
+impl<'de, T: Deserialize<'de>> Deserialize<'de> for ObjectOnly<T> {
+    fn deserialize<D: Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
+        object_only(deserializer).map(Self)
+    }
+}
+
+fn object_vec<'de, D, T>(deserializer: D) -> Result<Vec<T>, D::Error>
+where
+    D: Deserializer<'de>,
+    T: Deserialize<'de>,
+{
+    struct ObjectVecVisitor<T>(std::marker::PhantomData<T>);
+    impl<'de, T: Deserialize<'de>> Visitor<'de> for ObjectVecVisitor<T> {
+        type Value = Vec<T>;
+        fn expecting(&self, formatter: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+            formatter.write_str("a sequence of JSON objects")
+        }
+        fn visit_seq<A: SeqAccess<'de>>(self, mut sequence: A) -> Result<Vec<T>, A::Error> {
+            let mut values = Vec::new();
+            while let Some(value) = sequence.next_element::<ObjectOnly<T>>()? {
+                values.push(value.0);
+            }
+            Ok(values)
+        }
+    }
+    deserializer.deserialize_seq(ObjectVecVisitor(std::marker::PhantomData))
+}
+
+fn parse_object<T: for<'de> Deserialize<'de>>(raw: &str) -> Result<T> {
+    let mut deserializer = serde_json::Deserializer::from_str(raw);
+    let value = object_only(&mut deserializer).map_err(anyhow::Error::from)?;
+    deserializer.end().map_err(anyhow::Error::from)?;
+    Ok(value)
+}
 
 pub(super) struct Session<'a> {
     project: &'a Project,
@@ -188,7 +248,7 @@ impl<'a> Session<'a> {
             return Err(self.malformed(kind));
         }
         if matches!(kind, Kind::Plan | Kind::CuratedPlan) {
-            let plan: Plan = serde_json::from_str(raw).map_err(|_| self.malformed(kind))?;
+            let plan: Plan = parse_object(raw).map_err(|_| self.malformed(kind))?;
             if plan.plan.trim().is_empty() || plan.plan.len() > MAX_PLAN_BYTES {
                 return Err(self.malformed(kind));
             }
@@ -196,9 +256,9 @@ impl<'a> Session<'a> {
             let edits = if kind == Kind::Single {
                 // Keep the frozen unsupported single-abstention diagnostic.
                 if raw == "{\"edits\":[]}" { Vec::new() }
-                else { vec![serde_json::from_str::<Edit>(raw).map_err(|_| self.malformed(kind))?] }
+                else { vec![parse_object::<Edit>(raw).map_err(|_| self.malformed(kind))?] }
             } else {
-                serde_json::from_str::<Batch>(raw).map_err(|_| self.malformed(kind))?.edits
+                parse_object::<Batch>(raw).map_err(|_| self.malformed(kind))?.edits
             };
             let n = edits.len();
             let edit_bytes = edits.iter().map(|e| e.old.len() + e.new.len()).sum::<usize>();
@@ -308,6 +368,22 @@ mod tests {
         assert_eq!(s.ledger.unsupported_abstentions,1);
         assert_eq!(s.ledger.staged_edits,0);
         assert!(s.exchange(request(),Kind::Single,|_| panic!("retry")).is_err());
+    }
+    #[test]
+    fn inner_protocol_requires_objects_at_every_struct_boundary() {
+        for (arm, kind, raw) in [
+            ("plan_sequential", Kind::Plan, r#"["a plan"]"#),
+            ("single", Kind::Single, r#"["a.php","alpha","beta"]"#),
+            ("batch", Kind::Batch, r#"{"edits":[["a.php","alpha","beta"]]}"#),
+        ] {
+            let (_d, p, e, _) = fixture();
+            let mut s = Session::new(&p, &e, arm).unwrap();
+            let result = s.exchange(request(), kind, |_| Ok(reply(raw)));
+            assert!(result.is_err(), "accepted positional struct for {arm}: {raw}");
+            assert_eq!(s.ledger.malformed_responses, 1);
+            assert_eq!(s.ledger.admitted_response_bytes, 0);
+            assert!(s.exchange(request(), kind, |_| panic!("malformed session retried")).is_err());
+        }
     }
     #[test]
     fn stale_support_after_failed_callback_and_before_next_session_call() {
