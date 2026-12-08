@@ -25,8 +25,19 @@ Workflow path filters cover the full Rust source/example support dependency set,
 
 This remains a deterministic fixed mock transport. Actual model tokens, semantic observations, RAM, latency, llama.cpp compatibility, process cleanup and outer containment remain unqualified. Candidate admission remains denied. No historical or candidate source execution is part of the historical lane.
 
-## CI status
+## Exact-head closeout
 
-The exact PR #37 source head completed its applicable CI successfully before this Task 5 branch was created. PR #38 contains design-only evaluator and runtime readiness planning. This transport integration is not complete until both evidence lanes and all applicable exact-head cross-platform CI finish green.
+Task 5 is complete. Source-bearing PR #39 head 84b5b158d663ecc01706b57ea4095b2a8219ed54 passed the corrected mock transport comparison and all applicable PR workflows. The current branch head 3d1c87e15b629ea93427e8abd19273d344f22009 adds only the already verified corrected-run archive, its provenance and this closeout note; the source and workflow are unchanged.
 
-The corrected output from PR #39 head 84b5b158d663ecc01706b57ea4095b2a8219ed54 is retained at docs/research/evidence/corrected-runs/pr39-84b5b15-corrected-mock-transport.zip. Mock transport workflow run 48016493459 / artifact 16147643958 passed both the historical and corrected jobs. The corrected report and transport accounting members are each byte-identical to the archived PR #32 member. ZIP and member hashes are recorded in pr39-84b5b15-transport-provenance.json. Other exact-head PR checks were still in progress when this artifact was archived.
+All eight applicable workflow runs passed:
+
+- Historical and corrected evidence lanes: 48016851982.
+- Scripted runtime session controls: 48016851924.
+- Mock transport boundary controls: 48016851988.
+- Matched proposal strategy controls: 48016851932.
+- Native deterministic Linux/macOS/Windows: 48016852271.
+- Rust native rewrite Linux/macOS/Windows: 48016851940.
+- Python 3.10/3.12/3.13: 48016852212.
+- Agent guidance: 48016852144.
+
+Local Rust 1.99.0 tests passed 21/21. The corrected report and accounting from run 48016493459 / artifact 16147643958 are durably archived and byte-identical to the PR #32 members. No historical source was rebuilt or executed. Mock units remain synthetic; actual token usage and semantic observations remain null/zero.
