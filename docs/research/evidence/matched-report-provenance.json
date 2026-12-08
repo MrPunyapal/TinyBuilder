@@ -1,0 +1,187 @@
+{
+  "comparison_date": "2026-12-08",
+  "repository": "MrPunyapal/TinyBuilder",
+  "member_name": "matched-report.json",
+  "member_size_bytes": 245001,
+  "member_sha256": "864d6bc638f3348aff3b682dece8ac6e720e39c9f09edaa3b98b8fc20481bf0c",
+  "reports_byte_identical": true,
+  "artifact_sources": [
+    {
+      "label": "historical PR #30",
+      "pr": 30,
+      "commit": "027282dd83c5dc80949b529d0dcdcda90892c49f",
+      "branch": "lab/matched-proposal-strategies",
+      "workflow_run_id": 47761731034,
+      "artifact_id": 16034176895,
+      "artifact_name": "matched-proposal-control-report",
+      "archive_sha256": "ee8b0ca8aa1690dd4824cc8b9e158f31694b2adb67a9c0ce368b418f608d5027",
+      "created_at": "2026-12-07T06:11:22Z",
+      "expires_at": "2026-12-21T06:11:21Z",
+      "archive_path": "archives/pr30-historical-matched-report.zip"
+    },
+    {
+      "label": "corrected integration PR #35",
+      "pr": 35,
+      "commit": "ea573322268f365b9c56a9b6885ba82ffe1bb118",
+      "branch": "codex/matched-strategies-integration",
+      "workflow_run_id": 48003065837,
+      "artifact_id": 16142322312,
+      "artifact_name": "matched-proposal-control-report",
+      "archive_sha256": "3d5c9be65d34c536b4439aa0eed00acec46255884a51d965e1a7d154539a1890",
+      "created_at": "2026-12-08T06:33:13Z",
+      "expires_at": "2026-12-22T06:33:12Z",
+      "archive_path": "archives/pr35-corrected-matched-report.zip"
+    },
+    {
+      "label": "PR #31 scripted session",
+      "pr": 31,
+      "commit": "e892370b35eea4155b033f94d9268aefe8b19b5f",
+      "branch": "lab/scripted-runtime-session-v1",
+      "workflow_run_id": 47763534948,
+      "artifact_id": 16034533927,
+      "artifact_name": "scripted-session-evidence",
+      "archive_path": "archives/pr31-scripted-session-evidence.zip",
+      "archive_size_bytes": 54882,
+      "archive_sha256": "450edb7034899de60e30369f77a7d6af306c663d7f84fd71d58fd9f99be5e9cd",
+      "created_at": "2026-12-07T06:25:30Z",
+      "expires_at": "2026-12-21T06:25:30Z",
+      "members": [
+        {
+          "name": "session-baseline.json",
+          "size_bytes": 245001,
+          "sha256": "864d6bc638f3348aff3b682dece8ac6e720e39c9f09edaa3b98b8fc20481bf0c"
+        },
+        {
+          "name": "session-candidate.json",
+          "size_bytes": 465389,
+          "sha256": "35aad1ed775643a8505a223cbf712bf94fcb1c4299fa15e0e45287232ae23185"
+        },
+        {
+          "name": "session-summary.json",
+          "size_bytes": 2713,
+          "sha256": "43d39c9fa980841ca2b7f1fe1dfc2fb5db54e0891d7956521da978789f4ffba7"
+        }
+      ]
+    },
+    {
+      "label": "PR #32 corrected mock transport",
+      "pr": 32,
+      "commit": "b2577e11bc28344f44f244668b36a08e7fe858e9",
+      "branch": "lab/mock-transport-preflight-v1",
+      "workflow_run_id": 47787333288,
+      "artifact_id": 16045412517,
+      "artifact_name": "mock-transport-replay",
+      "archive_path": "archives/pr32-corrected-mock-transport-evidence.zip",
+      "archive_size_bytes": 66433,
+      "archive_sha256": "0324aeda9a2a940b63780eddf2045b5b3fff514704046bbe685b9fce50c45778",
+      "created_at": "2026-12-07T09:11:35Z",
+      "expires_at": "2026-12-21T09:11:33Z",
+      "members": [
+        {
+          "name": "transport-baseline.json",
+          "size_bytes": 465389,
+          "sha256": "35aad1ed775643a8505a223cbf712bf94fcb1c4299fa15e0e45287232ae23185"
+        },
+        {
+          "name": "transport-candidate.json",
+          "size_bytes": 465389,
+          "sha256": "35aad1ed775643a8505a223cbf712bf94fcb1c4299fa15e0e45287232ae23185"
+        },
+        {
+          "name": "transport-accounting.json",
+          "size_bytes": 128563,
+          "sha256": "c2e23c30b021a25cf426f0a73f83112f612a2a5d00258cd5ebbc93206d3bab4a"
+        }
+      ]
+    }
+  ],
+  "report": {
+    "manifest_sha256": "8cc7b2da0a892acd9ec67cbd2d9ecb528e2618bc2223be016241d8617b5cf192",
+    "total_rows": 330,
+    "reference_rows": 300,
+    "negative_control_rows": 30,
+    "semantic_correctness": null,
+    "semantic_observations": 0,
+    "round_limit_control": {
+      "callbacks": 4,
+      "fifth_denied": true
+    },
+    "arms": {
+      "single": {
+        "reference_panels": 60,
+        "ready": 50,
+        "full_reference_matches": 40
+      },
+      "batch": {
+        "reference_panels": 60,
+        "ready": 50,
+        "full_reference_matches": 46
+      },
+      "sequential": {
+        "reference_panels": 60,
+        "ready": 50,
+        "full_reference_matches": 46
+      },
+      "plan_sequential": {
+        "reference_panels": 60,
+        "ready": 50,
+        "full_reference_matches": 46
+      },
+      "curated_sequential": {
+        "reference_panels": 60,
+        "ready": 50,
+        "full_reference_matches": 46
+      }
+    }
+  },
+  "comparison": {
+    "method": "Downloaded each retained GitHub Actions artifact through the authorized GitHub connector; verified ZIP member and SHA-256 in memory; compared full matched-report.json byte strings.",
+    "result": "Exact byte equality. Consequently all serialized row keys, order, denominators, fields, request SHA-256 digests, readiness, attempted and staged edit counts, reference matching, abstention, malformed responses, stale evidence, budget outcomes and explicit semantic nulls match."
+  },
+  "archive_note": "Exact artifact ZIPs are retained under evidence/archives. Their ZIP and uncompressed member SHA-256 values were verified in memory against GitHub artifact digests and recorded provenance. Original historical source commits and locks remain immutable; historical binaries are not rerun.",
+  "source_snapshots": [
+    {
+      "label": "PR #30 historical source and lock",
+      "commit": "027282dd83c5dc80949b529d0dcdcda90892c49f",
+      "tree": "b2dbb8627a3ffecb26802c5904b55769628ca376",
+      "cargo_toml_sha256": "80cd0dd9ff4168e0dfb8ffbd810ba7fbc6f66e8ddacb0ffa91c549a2ed083437",
+      "cargo_lock_sha256": "056cbd9b4ceaee9135087ec371c165f4cb517bc041134848840244a380c21abf",
+      "matched_eval_sha256": "e1348852a4c31c5565fca5cf428abfbfae6290c5c24260028c3506e836e1b8bd"
+    },
+    {
+      "label": "PR #31 scripted-session source and lock",
+      "commit": "e892370b35eea4155b033f94d9268aefe8b19b5f",
+      "tree": "6f5507b8898a3472c021e357a2081b3c6d9ad131",
+      "cargo_toml_sha256": "80cd0dd9ff4168e0dfb8ffbd810ba7fbc6f66e8ddacb0ffa91c549a2ed083437",
+      "cargo_lock_sha256": "056cbd9b4ceaee9135087ec371c165f4cb517bc041134848840244a380c21abf",
+      "matched_eval_sha256": "e1348852a4c31c5565fca5cf428abfbfae6290c5c24260028c3506e836e1b8bd",
+      "session_checker_sha256": "d876e3be7dac698b9864a5fd82fe0ff0b2e0861f4e8e145ee59d98acbb39f7f8"
+    },
+    {
+      "label": "PR #32 corrected mock-transport source and lock",
+      "commit": "b2577e11bc28344f44f244668b36a08e7fe858e9",
+      "tree": "fdcf22f96bd5d318456b26f7b42894ac5b4376d2",
+      "cargo_toml_sha256": "80cd0dd9ff4168e0dfb8ffbd810ba7fbc6f66e8ddacb0ffa91c549a2ed083437",
+      "cargo_lock_sha256": "056cbd9b4ceaee9135087ec371c165f4cb517bc041134848840244a380c21abf",
+      "matched_eval_sha256": "e1348852a4c31c5565fca5cf428abfbfae6290c5c24260028c3506e836e1b8bd",
+      "session_checker_sha256": "d876e3be7dac698b9864a5fd82fe0ff0b2e0861f4e8e145ee59d98acbb39f7f8"
+    },
+    {
+      "label": "PR #34 corrected schema and Serde source and lock",
+      "commit": "7ac2ca45ade68af31274b12f7accb6e7bad35dac",
+      "tree": "53e0f9af726d12e0d9c92d7cbcf39350d95e2c20",
+      "cargo_toml_sha256": "0be51e99a94c1770fe7bf1367e39731cf469c626005a3f0b1f879c37487354ee",
+      "cargo_lock_sha256": "d659f41c7a77c2af09f88b58c822f856c3a63414220e6718ca6241377373cea4"
+    },
+    {
+      "label": "PR #34/#35 corrected source and lock",
+      "commit": "ea573322268f365b9c56a9b6885ba82ffe1bb118",
+      "tree": "741ef04cf9daf6570dbb2e3593cc06c838157a0a",
+      "cargo_toml_sha256": "0be51e99a94c1770fe7bf1367e39731cf469c626005a3f0b1f879c37487354ee",
+      "cargo_lock_sha256": "d659f41c7a77c2af09f88b58c822f856c3a63414220e6718ca6241377373cea4",
+      "matched_eval_sha256": "e1348852a4c31c5565fca5cf428abfbfae6290c5c24260028c3506e836e1b8bd"
+    }
+  ],
+  "historical_reexecution": "blocked_pending_security_review",
+  "corrected_reexecution": "authorized_in_this_assignment_for_deterministic_controls_only"
+}

@@ -1,0 +1,45 @@
+{
+  "repository": "MrPunyapal/TinyBuilder",
+  "pull_request": 39,
+  "branch": "codex/mock-transport-integration",
+  "source_commit": "84b5b158d663ecc01706b57ea4095b2a8219ed54",
+  "workflow": "Mock transport boundary controls",
+  "workflow_run_id": 48016493459,
+  "workflow_job": "corrected-regression",
+  "workflow_job_conclusion": "success",
+  "artifact_id": 16147643958,
+  "artifact_name": "corrected-mock-transport-evidence",
+  "artifact_created_at": "2026-12-08T08:07:33Z",
+  "artifact_size_bytes": 36154,
+  "archive_path": "pr39-84b5b15-corrected-mock-transport.zip",
+  "archive_sha256": "20d342e0299e01ce256dc7e5ab86c99d3b9e65f346f7846107dcc411ccbc9a21",
+  "members": [
+    {
+      "name": "transport-candidate.json",
+      "size_bytes": 465389,
+      "sha256": "35aad1ed775643a8505a223cbf712bf94fcb1c4299fa15e0e45287232ae23185"
+    },
+    {
+      "name": "transport-accounting.json",
+      "size_bytes": 128563,
+      "sha256": "c2e23c30b021a25cf426f0a73f83112f612a2a5d00258cd5ebbc93206d3bab4a"
+    },
+    {
+      "name": "transport-summary.json",
+      "size_bytes": 443,
+      "sha256": "296178a000ca68c26e55ab716639334b869b29cc3b18ccf307f7e14e36320d6f"
+    }
+  ],
+  "historical_comparison": {
+    "pull_request": 32,
+    "commit": "b2577e11bc28344f44f244668b36a08e7fe858e9",
+    "artifact_id": 16045412517,
+    "transport_candidate_sha256": "35aad1ed775643a8505a223cbf712bf94fcb1c4299fa15e0e45287232ae23185",
+    "transport_accounting_sha256": "c2e23c30b021a25cf426f0a73f83112f612a2a5d00258cd5ebbc93206d3bab4a",
+    "result": "both_members_byte_identical"
+  },
+  "unit_kind": "fixed_mock_not_tokens",
+  "actual_tokens": null,
+  "semantic_observations": 0,
+  "historical_source_execution": "not_performed"
+}
