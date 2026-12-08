@@ -82,16 +82,17 @@ PR #39 head `fe3a69d9b1c6950a0acc237e0172fd9c7d477352` had six exact-head
 workflows complete successfully at first observation; its Rust native and
 Python workflows were still running. The immediately preceding #39 head
 `3d1c87e15b629ea93427e8abd19273d344f22009` had eight of eight applicable
-workflows successful, with run IDs recorded in the #39 closeout note. Review
-head `c41f8361d75f683b9dc94ae971fde2dc0456e5f4` passed its historical,
-corrected-regression, session, transport, native deterministic, Python and
-agent-guidance checks; one macOS Rust native rewrite job was still pending at
-last observation. The final source head adds the terminal-close regression
-and needs fresh exact-head checks; its run IDs and results will be appended
-after completion.
+workflows successful, with run IDs recorded in the #39 closeout note. The
+final source head `a549d3e06827284356bcf4b59717ec1d322c039c` passed all seven
+applicable PR workflows (16 jobs total): historical/corrected evidence
+`48019377554`, scripted session `48019377640`, mock transport `48019377536`,
+native deterministic Linux/macOS/Windows `48019377493`, Rust native rewrite
+Linux/macOS/Windows `48019377490`, Python 3.10/3.12/3.13 `48019377651`, and
+agent guidance `48019377627`. Every run reports that exact head. The duplicate
+push-triggered Python matrix also passed (`48019370523`).
 
 Independent review was requested from TinyBuilder HQ on the source chain and
-the strict-object finding. A ChatGPT recommendation is advisory and is not
-counted as test or CI evidence. Candidate admission remains denied, the
-supported CLI remains read-only, and model/runtime qualification requires
-separate owner approval.
+the strict-object finding; no new response had arrived at the time of this
+closeout. A ChatGPT recommendation is advisory and is not counted as test or
+CI evidence. Candidate admission remains denied, the supported CLI remains
+read-only, and model/runtime qualification requires separate owner approval.
