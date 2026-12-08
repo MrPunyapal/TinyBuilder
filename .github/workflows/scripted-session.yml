@@ -3,16 +3,20 @@ on:
   pull_request:
     paths:
       - 'rust/examples/matched_proposal_eval.rs'
-      - 'rust/examples/support/scripted_session.rs'
-      - 'rust/src/multi_edit.rs'
-      - 'rust/src/grounded.rs'
+      - 'rust/examples/support/**'
+      - 'rust/src/**'
+      - 'rust/Cargo.toml'
       - 'benchmarks/matched_proposal_eval.py'
       - 'benchmarks/scripted_session_check.py'
       - 'benchmarks/scripted_session_evidence.py'
+      - 'benchmarks/evidence_lanes.py'
       - 'benchmarks/coding_v1_corpus.py'
       - 'rust/Cargo.lock'
-      - 'docs/research/evidence/archives/pr31-scripted-session-evidence.zip'
+      - 'docs/research/evidence/**'
+      - 'tests/test_evidence_lanes.py'
+      - 'tests/test_scripted_session_evidence.py'
       - '.github/workflows/scripted-session.yml'
+      - '.github/workflows/two-lane-evidence.yml'
 permissions:
   contents: read
 jobs:
