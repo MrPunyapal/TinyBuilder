@@ -282,6 +282,15 @@ impl<'a> Session<'a> {
     }
 
     pub fn finish_edit(&mut self, outcome: &Result<RoundOutcome>) -> Result<()> {
+        let result = self.finish_edit_inner(outcome);
+        if result.is_err() {
+            self.closed = true;
+            self.pending = None;
+        }
+        result
+    }
+
+    fn finish_edit_inner(&mut self, outcome: &Result<RoundOutcome>) -> Result<()> {
         let pending = self.pending.take();
         match outcome {
             Ok(RoundOutcome::Staged(preview)) => {
@@ -384,6 +393,16 @@ mod tests {
             assert_eq!(s.ledger.admitted_response_bytes, 0);
             assert!(s.exchange(request(), kind, |_| panic!("malformed session retried")).is_err());
         }
+    }
+    #[test]
+    fn accounting_invariant_failure_closes_session() {
+        let (_d, p, e, _) = fixture();
+        let mut s = Session::new(&p, &e, "sequential").unwrap();
+        s.exchange(request(), Kind::Sequential, |_| Ok(reply(&edit("alpha", "beta"))))
+            .unwrap();
+        assert!(s.finish_edit(&Ok(RoundOutcome::Abstained)).is_err());
+        assert!(s.exchange(request(), Kind::Sequential, |_| panic!("invariant failure retried")).is_err());
+        assert_eq!(s.ledger.denied_steps, 1);
     }
     #[test]
     fn stale_support_after_failed_callback_and_before_next_session_call() {

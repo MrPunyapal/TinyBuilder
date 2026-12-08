@@ -56,11 +56,19 @@ The review branch adds an object-only deserializer for session admission,
 requires object elements in edit arrays, and retains duplicate/unknown-field
 and end-of-input checks. Regression tests reject positional plan, single-edit
 and nested batch-item arrays, verify malformed accounting, and verify the
-session closes after rejection. Local `cargo +1.99.0 test --manifest-path
-rust/Cargo.toml --locked --offline --example matched_proposal_eval` passes
-22/22, including all original 21 transport/session tests. The source fix is
-on the review branch stacked over #39; cross-platform CI at that exact head
-must pass before the complete review can close.
+session closes after rejection.
+
+The same audit found that an accounting invariant failure in `finish_edit`
+returned an error after clearing its pending entry but left the session open.
+`finish_edit` now closes the session on any invariant error. Its regression
+test forces a pending/stage mismatch and confirms a subsequent callback is
+denied. Local `cargo +1.99.0 test --manifest-path rust/Cargo.toml --locked
+--offline --example matched_proposal_eval` passes 23/23, including all
+original 21 transport/session tests and four new checks across these findings.
+The two focused fixes are stacked over #39; cross-platform CI at the final
+exact head must pass before the complete review can close. The repository-wide
+`cargo fmt --check` reports formatting differences in many existing Rust
+files, so no unrelated tree-wide reformat was made.
 
 No additional narrow regression gap was justified in the reviewed surfaces:
 duplicate keys and trailing bytes are rejected by the strict decoders;
@@ -74,9 +82,12 @@ PR #39 head `fe3a69d9b1c6950a0acc237e0172fd9c7d477352` had six exact-head
 workflows complete successfully at first observation; its Rust native and
 Python workflows were still running. The immediately preceding #39 head
 `3d1c87e15b629ea93427e8abd19273d344f22009` had eight of eight applicable
-workflows successful, with run IDs recorded in the #39 closeout note. The
-strict-decoder correction has its own descendant review head and must receive
-fresh exact-head checks; its final run IDs and result will be appended here
+workflows successful, with run IDs recorded in the #39 closeout note. Review
+head `c41f8361d75f683b9dc94ae971fde2dc0456e5f4` passed its historical,
+corrected-regression, session, transport, native deterministic, Python and
+agent-guidance checks; one macOS Rust native rewrite job was still pending at
+last observation. The final source head adds the terminal-close regression
+and needs fresh exact-head checks; its run IDs and results will be appended
 after completion.
 
 Independent review was requested from TinyBuilder HQ on the source chain and
