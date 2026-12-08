@@ -1,0 +1,66 @@
+name: Scripted runtime session controls
+on:
+  pull_request:
+    paths:
+      - 'rust/examples/matched_proposal_eval.rs'
+      - 'rust/examples/support/scripted_session.rs'
+      - 'rust/src/multi_edit.rs'
+      - 'rust/src/grounded.rs'
+      - 'benchmarks/matched_proposal_eval.py'
+      - 'benchmarks/scripted_session_check.py'
+      - 'benchmarks/scripted_session_evidence.py'
+      - 'benchmarks/coding_v1_corpus.py'
+      - 'rust/Cargo.lock'
+      - 'docs/research/evidence/archives/pr31-scripted-session-evidence.zip'
+      - '.github/workflows/scripted-session.yml'
+permissions:
+  contents: read
+jobs:
+  historical-evidence:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065
+        with:
+          python-version: '3.12'
+      - name: Verify historical session identity and archived ledgers only
+        run: python -m benchmarks.scripted_session_evidence historical
+
+  corrected-regression:
+    needs: historical-evidence
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065
+        with:
+          python-version: '3.12'
+      - run: rustup toolchain install 1.88.0 --profile minimal
+      - run: cargo +1.88.0 fetch --manifest-path rust/Cargo.toml --locked
+      - name: Run current corrected session controls
+        shell: bash
+        run: |
+          set -euo pipefail
+          cargo +1.88.0 test --manifest-path rust/Cargo.toml --locked --offline --example matched_proposal_eval
+          python -m unittest discover -s tests -p test_scripted_session_evidence.py -v
+          python -m benchmarks.matched_proposal_eval manifest > "$RUNNER_TEMP/matched-input.json"
+          cargo +1.88.0 run --manifest-path rust/Cargo.toml --locked --offline --example matched_proposal_eval < "$RUNNER_TEMP/matched-input.json" > "$RUNNER_TEMP/session-candidate.json"
+          python -m benchmarks.scripted_session_evidence compare "$RUNNER_TEMP/session-candidate.json" | tee "$RUNNER_TEMP/session-summary.json"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: corrected-scripted-session-evidence
+          path: |
+            ${{ runner.temp }}/session-candidate.json
+            ${{ runner.temp }}/session-summary.json
+          if-no-files-found: warn
+          retention-days: 14
