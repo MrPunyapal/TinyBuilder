@@ -27,3 +27,11 @@ The preceding PR #36 exact head a20f17e340ab1a35ffa8035ab649e552c58304fc passed 
 PR #37 exact-head runs 48012827142 and 48013333676 / 48013333734 exposed integration defects. The first session verifier addressed the archived ZIP without its evidence directory prefix; the corrected matched-report lane also expected the expanded report with per-row ledgers to be byte-identical to the earlier report. The archive path and exact frozen-field projection were corrected. A later run then showed that planning arms also produce an edit callback for malformed controls, so their archived ledgers correctly record one unparseable edit response. The validator now expects this for all five arms. The archived PR #31 source and runner were never executed; historical verification only read the immutable archive and report.
 
 Do not mark the session integration complete before both evidence jobs and all applicable CI finish green on the current head.
+
+## Exact-head closeout
+
+Task 4 is complete at PR #37 head db9afd634dc4fa14be428a166d982661f3a1680a. All seven applicable workflows passed: historical/corrected evidence (48014852813), scripted-session controls (48014852974), matched proposal controls (48014852987), native deterministic Linux/macOS/Windows (48014852970), Rust native rewrite Linux/macOS/Windows (48014852891), Python 3.10/3.12/3.13 (48014853063), and agent guidance (48014852907). All runs used the exact PR head.
+
+The archived corrected session output is from the source-identical run 48014284121 at head 9a84c449f5f4338d3544fc7b94e18157b96b6bf2. That run's historical and corrected session jobs passed, and the report SHA-256 matches the historical PR #31 session candidate. The later db9afd6 commit only adds that already verified artifact/provenance and documentation; the exact db9afd6 run repeated the corrected comparison successfully.
+
+Independent source review through the existing TinyBuilder project is requested; the prior Maintainer guidance on this workstream specifically required durable artifact provenance, no historical source replay, and complete workflow path coverage. The session workflow now covers the Rust source tree, example support, manifest/lock, evaluator and evidence helpers, evidence directory, tests and affected workflows.
