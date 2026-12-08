@@ -20,4 +20,8 @@ This remains a trusted scripted callback fixture. It does not qualify llama.cpp 
 
 The preceding PR #36 exact head a20f17e340ab1a35ffa8035ab649e552c58304fc passed four workflows: the historical and corrected evidence jobs, native deterministic Linux/macOS/Windows jobs, Python 3.10/3.12/3.13 packaging and test jobs, and agent guidance checks. The earlier Windows line-ending and source-distribution failures were fixed and remain documented on PR #36.
 
-This session integration's exact-head checks are pending until its draft PR is pushed. Do not mark the session integration complete before both evidence jobs and all applicable CI finish green.
+## First exact-head CI findings
+
+PR #37 head bd4d2eca465091c11802b1fb6eac71ecba6c0fda exposed two integration defects. Historical session verification passed in the general evidence workflow, but the session-specific verifier addressed the archived ZIP without its evidence directory prefix. The corrected session workflow failed on that same path issue. Separately, the inherited matched-report lane required the expanded session report to be whole-file identical to the earlier report; the session adapter intentionally adds per-row ledgers. The projection check now requires every frozen matched-report field and row to equal the historical report, while the dedicated session lane separately requires full report bytes to equal the archived PR #31 session candidate. No historical evaluator replay was involved. These corrections are under a new commit and require a fresh exact-head run.
+
+Do not mark the session integration complete before both evidence jobs and all applicable CI finish green on the current head.

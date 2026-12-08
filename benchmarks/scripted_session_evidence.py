@@ -119,8 +119,9 @@ def historical_candidate() -> bytes:
     if len(sources) != 1:
         raise SessionEvidenceError("original PR #31 source artifact is missing")
     source = sources[0]
+    archive_path = evidence_lanes._safe_archive_path(source["archive_path"])
     archive_bytes = evidence_lanes._git_bytes(
-        evidence_lanes.ROOT, ANCHOR, source["archive_path"])
+        evidence_lanes.ROOT, ANCHOR, archive_path)
     if _sha(archive_bytes) != ARCHIVE_SHA256 or source.get("archive_sha256") != ARCHIVE_SHA256:
         raise SessionEvidenceError("original PR #31 archive digest differs")
     try:

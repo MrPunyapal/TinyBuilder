@@ -233,9 +233,33 @@ def compare_corrected(candidate_path: Path) -> None:
     candidate = candidate_path.read_bytes()
     candidate_report = load_json(candidate, str(candidate_path))
     validate_report(candidate_report)
-    if candidate != archived:
-        raise EvidenceError("corrected report differs from the preserved historical report")
-    print(f"Corrected report is byte-identical to historical evidence: {sha256(candidate)}")
+    if candidate == archived:
+        print(f"Corrected report is byte-identical to historical evidence: {sha256(candidate)}")
+        return
+
+    # The scripted-session integration adds a separate ledger to each row.
+    # Retain exact equality for the frozen matched-report projection, then
+    # verify the complete expanded artifact in the session evidence lane.
+    session_rows = candidate_report.get("trials", [])
+    if session_rows and all("session_ledger" in row for row in session_rows):
+        from .scripted_session_evidence import validate_session_report
+
+        validate_session_report(candidate_report)
+        projection = {
+            **candidate_report,
+            "trials": [
+                {key: value for key, value in row.items() if key != "session_ledger"}
+                for row in session_rows
+            ],
+        }
+        historical_report = load_json(archived, "preserved report")
+        if projection == historical_report:
+            print(
+                "Corrected matched-report fields exactly match historical evidence; "
+                "session ledgers are verified separately."
+            )
+            return
+    raise EvidenceError("corrected report differs from the preserved historical report")
 
 
 def main(argv: list[str] | None = None) -> int:
