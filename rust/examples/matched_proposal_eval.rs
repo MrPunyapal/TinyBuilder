@@ -7,6 +7,9 @@ use std::{collections::BTreeMap, fs, io::{self, Read}, path::Path};
 #[path = "support/scripted_session.rs"]
 mod scripted_session;
 use scripted_session::{Session, Kind};
+#[path = "support/mock_transport.rs"]
+mod mock_transport;
+use mock_transport::{Boundary, FixedMock, MockFrame};
 use tinybuilder::{grounded, multi_edit::{VirtualWorkspace, RoundOutcome, MAX_JSON_BYTES,
     MAX_ROUNDS, MAX_FRAGMENT_BYTES, ROUND_OUTPUT_TOKENS}, project::{Project, ReadResult}};
 
@@ -145,7 +148,32 @@ fn score_reference(case: &Case, state: &BTreeMap<String, String>) -> Result<bool
     Ok(expected == *state)
 }
 
-fn run(case: &Case, arm: &str, control: &str) -> Result<Value> {
+// The fixture producer is only a transport callback. Every decision below
+// the session admission point uses the decoded message, never fixture text.
+fn single_round(project: &Project, evidence: &[ReadResult], workspace: &mut VirtualWorkspace<'_>,
+    meter: &mut Session<'_>, transport: &mut Boundary<FixedMock>, task: &str,
+    scripted: impl FnOnce(u32, &[u8]) -> Result<MockFrame>) -> Result<RoundOutcome> {
+    let request = grounded::edit_request(task, evidence)?;
+    let message = meter.exchange(request, Kind::Single, |request| {
+        verify_single_request(&request, task, evidence).expect("Candidate input mismatch");
+        transport.exchange(&request, false, scripted)
+    })?;
+    let content = message["content"].as_str().context("Missing admitted single-edit content")?;
+    if content == "{\"edits\":[]}" {
+        ensure!(grounded::prepare_edit(project, evidence, &message).is_err(),
+            "Single protocol unexpectedly accepted abstention");
+        return Ok(RoundOutcome::Abstained);
+    }
+    ensure!(content.len() <= MAX_JSON_BYTES, "Response budget exceeded");
+    let edit = grounded::prepare_edit(project, evidence, &message)?;
+    let parsed: Edit = serde_json::from_str(content)?;
+    let preview = workspace.stage_json(&edit_raw(&[parsed], false)?)?;
+    ensure!(workspace.virtual_source(&edit.path)? == edit.patch.preview_text(),
+        "Single/virtual preview mismatch");
+    Ok(RoundOutcome::Staged(preview))
+}
+
+fn run(case: &Case, arm: &str, control: &str) -> Result<(Value, Value)> {
     let dir = tempfile::tempdir()?;
     seed(case, dir.path())?;
     let project = Project::new(dir.path())?;
@@ -153,6 +181,7 @@ fn run(case: &Case, arm: &str, control: &str) -> Result<Value> {
     let evidence = reads(&project, &paths)?;
     let mut workspace = VirtualWorkspace::new(&project, &evidence, &paths)?;
     let mut meter = Session::new(&project, &evidence, arm)?;
+    let mut transport = Boundary::new(FixedMock);
     let mut task = case.task.clone();
     let planned = matches!(arm, "plan_sequential" | "curated_sequential");
     if planned {
@@ -160,8 +189,11 @@ fn run(case: &Case, arm: &str, control: &str) -> Result<Value> {
         // No evaluator metadata is accepted by this constructor.
         let curated = arm == "curated_sequential";
         let message = meter.exchange(request, if curated { Kind::CuratedPlan } else { Kind::Plan }, |request| {
-            if curated { Ok(assistant(json!({"plan":CURATED}).to_string())) }
-            else { fake_plan_callback(request, &case.task, &case.sources) }
+            transport.exchange(&request, curated, |id, _| {
+                let message = if curated { assistant(json!({"plan":CURATED}).to_string()) }
+                    else { fake_plan_callback(request.clone(), &case.task, &case.sources)? };
+                Ok(MockFrame::reply(id, message))
+            })
         })?;
         ensure!(message["role"].as_str() == Some("assistant")
             && message.get("tool_calls").is_none() && message.get("function_call").is_none(),
@@ -190,44 +222,24 @@ fn run(case: &Case, arm: &str, control: &str) -> Result<Value> {
             Ok(())
         };
         let result = if single {
-            (|| -> Result<RoundOutcome> {
-            let request = grounded::edit_request(&task, &evidence)?;
-            // Original single-edit request and preparation remain unchanged.
-            let message = meter.exchange(request, Kind::Single, |request| {
-                verify_single_request(&request, &task, &evidence).expect("Candidate input mismatch");
-                mutate()?;
-                Ok(assistant(raw.clone()))
-            })?;
-            if raw == "{\"edits\":[]}" {
-                // The original grounded protocol cannot express abstention.
-                unsupported_abstention = true;
-                ensure!(grounded::prepare_edit(&project, &evidence, &message).is_err(),
-                    "Single protocol unexpectedly accepted abstention");
-                Ok(RoundOutcome::Abstained)
-            } else {
-                (|| -> Result<RoundOutcome> {
-                    ensure!(raw.len() <= MAX_JSON_BYTES, "Response budget exceeded");
-                    // Use the actual protected baseline API. Then use the shared
-                    // virtual validator to impose identical fragment/state/diff
-                    // limits and all-evidence freshness across arms.
-                    let edit = grounded::prepare_edit(&project, &evidence, &message)?;
-                    let parsed: Edit = serde_json::from_str(&raw)?;
-                    let preview = workspace.stage_json(&edit_raw(&[parsed], false)?)?;
-                    ensure!(workspace.virtual_source(&edit.path)? == edit.patch.preview_text(),
-                        "Single/virtual preview mismatch");
-                    Ok(RoundOutcome::Staged(preview))
-                })()
-            }
-            })()
+            let result = single_round(&project, &evidence, &mut workspace, &mut meter,
+                &mut transport, &task, |id, _| {
+                    mutate()?;
+                    Ok(MockFrame::reply(id, assistant(raw.clone())))
+                });
+            unsupported_abstention = matches!(&result, Ok(RoundOutcome::Abstained));
+            result
         } else {
             let before = current(&workspace, &paths)?;
             workspace.propose_round(&task, |request| {
                 // These are harness invariants; never classify their failure
                 // as a model rejection.
                 verify_multi_request(&request, &task, &before).expect("Candidate input mismatch");
-                meter.exchange(request, if batch { Kind::Batch } else { Kind::Sequential }, |_| {
-                    mutate()?;
-                    Ok(assistant(raw.clone()))
+                meter.exchange(request, if batch { Kind::Batch } else { Kind::Sequential }, |request| {
+                    transport.exchange(&request, false, |id, _| {
+                        mutate()?;
+                        Ok(MockFrame::reply(id, assistant(raw.clone())))
+                    })
                 })
             })
         };
@@ -255,6 +267,27 @@ fn run(case: &Case, arm: &str, control: &str) -> Result<Value> {
         }
         if single || batch { break; }
     }
+    // No frozen report field is changed. Check the independent mock transport
+    // ledger on every trial, including rejected inner edit/plan responses.
+    ensure!(transport.ledger.slots == meter.ledger.budget_slots
+        && transport.ledger.transport_submissions == meter.ledger.attempted_rounds
+        && transport.ledger.curated_slots == meter.ledger.curated_slots
+        && transport.ledger.request_bytes == meter.ledger.budgeted_request_bytes
+        && transport.ledger.requested_output_units == meter.ledger.budgeted_output_tokens as u64
+        && transport.ledger.admitted_frames == meter.ledger.budget_slots
+        && transport.ledger.faults.is_empty() && transport.ledger.failure_stage.is_none(),
+        "Mock transport ledger differs");
+    // For compact reply() frames with one-digit sequence IDs (1..=4):
+    // four-byte length + 47 JSON wrapper bytes around the exact assistant
+    // envelope. Independent expectation from the unchanged #31 ledger.
+    let expected_wire_bytes = meter.ledger.response_envelope_bytes_observed
+        + 51 * meter.ledger.budget_slots;
+    ensure!(transport.ledger.response_wire_bytes_read == expected_wire_bytes
+        && transport.ledger.mock_prompt_units == 512 * meter.ledger.budget_slots as u64
+        && transport.ledger.mock_output_units_observed == 32 * meter.ledger.budget_slots as u64,
+        "Mock wire/unit accounting differs");
+    let accounting = json!({"case":case.id,"arm":arm,"control":control,
+        "expected_wire_bytes":expected_wire_bytes,"transport": &transport.ledger});
     let state = current(&workspace, &paths)?;
     let visible_match = score_reference(case, &state)?;
     let ready = !rejected && staged > 0 && workspace.preview().is_ok();
@@ -264,7 +297,7 @@ fn run(case: &Case, arm: &str, control: &str) -> Result<Value> {
     let status = if rejected {"rejected"} else if ready {"ready"} else if unsupported_abstention {
         "abstention_unsupported"
     } else {"abstained"};
-    Ok(json!({
+    Ok((json!({
         "case":case.id,"arm":arm,"control":control,"status":status,"reason":reason,
         "attempted_rounds":meter.ledger.attempted_rounds,"engine_attempted_rounds":workspace.attempted_rounds(),
         "budget_slots":meter.ledger.budget_slots,"budgeted_request_bytes":meter.ledger.budgeted_request_bytes,
@@ -278,7 +311,7 @@ fn run(case: &Case, arm: &str, control: &str) -> Result<Value> {
         "request_sha256":meter.ledger.request_sha256,"disk_unchanged":disk_unchanged,
         "semantic_correctness":null,
         "session_ledger": &meter.ledger
-    }))
+    }), accounting))
 }
 fn round_limit(case: &Case) -> Result<Value> {
     let dir = tempfile::tempdir()?;
@@ -306,17 +339,74 @@ fn main() -> Result<()> {
     ensure!(input.len() <= 1024 * 1024, "Trusted manifest too large");
     let manifest: Manifest = serde_json::from_str(&input)?;
     ensure!(manifest.version == 1 && manifest.cases.len() == 60, "Unexpected manifest");
+    let args: Vec<_> = std::env::args().skip(1).collect();
+    let accounting_mode = args.as_slice() == ["--transport-accounting"];
+    ensure!(args.is_empty() || accounting_mode, "Unknown lab argument");
     let mut rows = Vec::new();
+    let mut accounting = Vec::new();
+    let mut record = |case: &Case, arm: &str, control: &str| -> Result<()> {
+        let (row, ledger) = run(case, arm, control)?;
+        rows.push(row);
+        accounting.push(ledger);
+        Ok(())
+    };
     for case in &manifest.cases {
-        for arm in ARMS { rows.push(run(case, arm, "reference")?); }
+        for arm in ARMS { record(case, arm, "reference")?; }
     }
     let fault_case = manifest.cases.iter().find(|c| !c.reference.is_empty()).context("No fault panel")?;
     for arm in ARMS {
-        for fault in FAULTS { rows.push(run(fault_case, arm, fault)?); }
+        for fault in FAULTS { record(fault_case, arm, fault)?; }
     }
-    println!("{}", serde_json::to_string(&json!({
-        "manifest_sha256":sha(input.as_bytes()),"semantic_observations":0,"semantic_correctness":null,
-        "trials":rows,"round_limit_control":round_limit(fault_case)?
-    }))?);
+    let limit = round_limit(fault_case)?;
+    let report = if accounting_mode {
+        json!({"manifest_sha256":sha(input.as_bytes()),"semantic_observations":0,
+            "actual_tokens":null,"unit_kind":"fixed_mock_not_tokens","trials":accounting})
+    } else {
+        json!({"manifest_sha256":sha(input.as_bytes()),"semantic_observations":0,"semantic_correctness":null,
+            "trials":rows,"round_limit_control":limit})
+    };
+    println!("{}", serde_json::to_string(&report)?);
     Ok(())
+}
+
+
+#[cfg(test)]
+mod decoded_provenance_tests {
+    use super::*;
+
+    #[test]
+    fn single_round_uses_returned_content_not_selected_fixture() {
+        let abstain = r#"{"edits":[]}"#;
+        let proposal = r#"{"path":"a.txt","old":"alpha","new":"beta"}"#;
+        let alternative = r#"{"path":"a.txt","old":"alpha","new":"gamma"}"#;
+        for (fixture, returned, expected) in [
+            (proposal, alternative, "gamma\n"),
+            (abstain, proposal, "beta\n"),
+            (proposal, abstain, "alpha\n"),
+        ] {
+            let dir = tempfile::tempdir().unwrap();
+            fs::write(dir.path().join("a.txt"),"alpha\n").unwrap();
+            let p = Project::new(dir.path()).unwrap();
+            let paths = vec!["a.txt".to_owned()];
+            let evidence = reads(&p,&paths).unwrap();
+            let mut workspace = VirtualWorkspace::new(&p,&evidence,&paths).unwrap();
+            let mut meter = Session::new(&p,&evidence,"single").unwrap();
+            let mut transport = Boundary::new(FixedMock);
+            let result = single_round(&p,&evidence,&mut workspace,&mut meter,
+                &mut transport,"change value",|id,_| {
+                    // Deliberately replace the selected fixture at the wire
+                    // boundary, exercising the same single_round as run().
+                    let selected = assistant(fixture.to_owned());
+                    let delivered = assistant(returned.to_owned());
+                    assert_ne!(selected,delivered);
+                    Ok(MockFrame::reply(id,delivered))
+                });
+            meter.finish_edit(&result).unwrap();
+            assert_eq!(matches!(result.unwrap(),RoundOutcome::Abstained),returned==abstain);
+            assert_eq!(workspace.virtual_source("a.txt").unwrap(),expected);
+            assert_eq!(meter.ledger.unsupported_abstentions,usize::from(returned==abstain));
+            assert_eq!(meter.ledger.staged_edits,usize::from(returned!=abstain));
+            assert_eq!(fs::read_to_string(dir.path().join("a.txt")).unwrap(),"alpha\n");
+        }
+    }
 }
