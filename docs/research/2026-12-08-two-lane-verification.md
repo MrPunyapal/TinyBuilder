@@ -61,6 +61,11 @@ branches and reports must remain intact. Do not claim Tasks 4–6 complete until
 those corrected jobs prove the frozen ledgers, accounting rows and hostile
 controls on the integrated source.
 
+`.gitattributes` marks the evidence directory as byte-preserving (`-text`) so
+JSON and ZIP evidence cannot be silently rewritten by Windows line-ending
+conversion. The verifier reads the pinned commit blobs directly regardless of
+the working tree's configured checkout behavior.
+
 ## PR #36 first exact-head run
 
 At head `091366bd870a0c721943d625f855ecfd747cfe7f`, the new two-lane workflow
