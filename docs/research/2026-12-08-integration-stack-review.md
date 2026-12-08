@@ -96,3 +96,60 @@ the strict-object finding; no new response had arrived at the time of this
 closeout. A ChatGPT recommendation is advisory and is not counted as test or
 CI evidence. Candidate admission remains denied, the supported CLI remains
 read-only, and model/runtime qualification requires separate owner approval.
+
+## Follow-up assignment status — 2026-12-08
+
+PR #40 remains open and draft at `df598b154b05a301f0949929bb667afb4a59c21f`,
+based on PR #39 `fe3a69d9b1c6950a0acc237e0172fd9c7d477352`. The source-bearing
+head `a549d3e06827284356bcf4b59717ec1d322c039c` passed all seven applicable
+workflows (16 jobs). The intervening PR #40 commit is documentation-only.
+
+An independent review of the exact PR #40 head found both focused fixes sound
+and no further code blocker. It verified object-only Plan/Edit/Batch parsing,
+rejection of positional plans, edits and nested batch items, malformed
+accounting and no retry, plus closure after `finish_edit` accounting-invariant
+errors. The review did identify one current-head CI blocker:
+
+- The native deterministic Linux/macOS/Windows matrix passed.
+- The Rust native rewrite Linux and Windows jobs passed.
+- Its `macos-15, aarch64-apple-darwin` job (`147620121943`) was cancelled after
+  15 minutes; no cancellation reason was exposed.
+- Only that cancelled job was rerun. Attempt 3, job `147657368735`, was also
+  cancelled after 15m1s without running any steps; no cancellation reason was
+  exposed. Linux and Windows passed again in the same run
+  [48020614495](https://github.com/MrPunyapal/TinyBuilder/actions/runs/48020614495).
+- All other listed required checks on the current head passed. CodeRabbit was
+  skipped because automatic reviews are disabled.
+
+The PR description now reports the successful deterministic macOS result, the
+cancelled Rust macOS result and the second cancellation. Both cancellations
+occurred after a 15-minute wait with no steps; the diagnostics expose no reason.
+This repeated outcome is infrastructure-blocked, not evidence of a source
+failure. No further retry is queued. Task 6 cannot close until the required
+Rust macOS job succeeds on the current PR head; a future retry should wait for
+runner availability or an owner decision.
+
+Task 7's focused verification review found no additional narrow regression
+that justifies code changes. Existing tests cover object-only decoding,
+duplicate/unknown fields and trailing JSON, callback/session closure,
+cumulative budgets, freshness, virtual staging and evidence provenance. The
+dossier's earlier determination that no additional narrow regression was
+justified remains the conclusion.
+
+Tasks 8 and 9 are documented on existing workstreams and were not repeated:
+
+- PR #28 remains open at `50c5af833f5a11ac67264594f892a3d6147cb6f0`. Its
+  Phase 3 readiness plan marks current-main reconciliation outstanding,
+  candidate admission denied and outer containment unqualified. Historical
+  Wasmtime 48.0.11, lock and 36/36 trusted-control results are not fresh
+  current-main qualification.
+- Draft PR #38 is at `75b2d0abd85c0c11bf9561989f39c16c20000f2f`; its exact-head
+  listed checks pass. The design note is
+  `docs/research/2026-12-08-evaluator-and-runtime-readiness.md`. It remains a
+  model-free evaluator/runtime readiness design, not qualification.
+
+The next justified action is for the owner to decide when to retry the
+infrastructure-blocked Rust macOS job. If it passes on the exact PR #40 head,
+keep the PR in draft and return it for human merge review; merge authorization
+remains separate. No candidate execution, model download, inference, training,
+release or merge was performed.
