@@ -28,3 +28,5 @@ This remains a deterministic fixed mock transport. Actual model tokens, semantic
 ## CI status
 
 The exact PR #37 source head completed its applicable CI successfully before this Task 5 branch was created. PR #38 contains design-only evaluator and runtime readiness planning. This transport integration is not complete until both evidence lanes and all applicable exact-head cross-platform CI finish green.
+
+The corrected output from PR #39 head 84b5b158d663ecc01706b57ea4095b2a8219ed54 is retained at docs/research/evidence/corrected-runs/pr39-84b5b15-corrected-mock-transport.zip. Mock transport workflow run 48016493459 / artifact 16147643958 passed both the historical and corrected jobs. The corrected report and transport accounting members are each byte-identical to the archived PR #32 member. ZIP and member hashes are recorded in pr39-84b5b15-transport-provenance.json. Other exact-head PR checks were still in progress when this artifact was archived.
