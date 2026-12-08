@@ -34,6 +34,16 @@ The comparison gate does not infer semantic correctness, model capability,
 actual token use, RAM, latency, or runtime compatibility. Its positive result
 is deterministic test and evidence-preservation evidence only.
 
+The local Windows build with the already-installed Rust 1.99.0 compiled the
+corrected example offline, but its generated manifest digest was
+`d9236a95f1c81d574755bada999802c949243d4afcc0bf19070273b22b3a9b7e`, not the
+historical `8cc7b2da...`. Inspection found that the Windows worktree has CRLF
+checkout bytes for the embedded corpus source while the Git blob has LF bytes.
+That local output is therefore not accepted as corrected-lane evidence. The
+workflow deliberately runs on Ubuntu with the pinned 1.88.0 toolchain, matching
+the original report-producing environment; its result must pass before this
+lane is considered complete.
+
 ## Workflow coverage and continuation
 
 `.github/workflows/two-lane-evidence.yml` covers all Rust modules and support
