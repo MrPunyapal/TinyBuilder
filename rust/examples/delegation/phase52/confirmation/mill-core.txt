@@ -1,0 +1,5 @@
+fn grind_rye() -> u32 { 17 }
+fn kiln_heat() -> u32 { 32 }
+fn mill_next() -> u32 { grind_rye() }
+// fn kiln_heat() -> u32 { 99 }
+fn siloDry() -> u32 { 6 }

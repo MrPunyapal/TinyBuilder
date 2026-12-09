@@ -1,0 +1,6 @@
+module Harbor
+  def tide_mark; 4; end
+  def berth_label; "east"; end
+  def tide_report; tide_mark; end
+  def berthLabel; "west"; end
+end

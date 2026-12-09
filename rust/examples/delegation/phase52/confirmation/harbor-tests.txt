@@ -1,0 +1,4 @@
+def test_tide_bound; assert_equal 4, tide_mark; end
+def test_berth; assert_equal "east", berth_label; end
+def proxy; berth_label; end
+def test_west; assert_equal "west", berthLabel; end

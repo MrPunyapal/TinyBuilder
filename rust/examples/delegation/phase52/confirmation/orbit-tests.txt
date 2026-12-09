@@ -1,0 +1,3 @@
+test("epoch rollover", () => { expect(epochSlot()).toBe(8); });
+function epochProxy() { return epochSlot(); }
+function unrelatedSlot() { return 42; }
