@@ -184,6 +184,7 @@ fn result(case: &Case, worker: &Worker, status: &str, findings: Vec<Value>) -> V
 enum Fault {
     Incomplete,
     Integrity,
+    Unverified,
 }
 
 fn bound_identity(case: &Case, worker: &Worker, value: &Value) -> Result<(), Fault> {
@@ -213,9 +214,10 @@ fn verify(case: &Case, worker: &Worker, value: &Value, cost: &mut Cost) -> Resul
             Err(Fault::Integrity)
         };
     }
-    if findings.is_empty() || (case.kind == "explain_behavior" && findings.len() != 1) {
+    if findings.is_empty() {
         return Err(Fault::Incomplete);
     }
+    let mut incomplete = case.kind == "explain_behavior" && findings.len() != 1;
     cost.verification += 1;
     let mut accessed = BTreeSet::new();
     let mut evidence = BTreeSet::new();
@@ -233,18 +235,20 @@ fn verify(case: &Case, worker: &Worker, value: &Value, cost: &mut Cost) -> Resul
             return Err(Fault::Integrity);
         }
         if accessed.insert(path) && !cost.charge_source(src.len()) {
-            return Err(Fault::Incomplete);
+            return Err(Fault::Unverified);
         }
         let exact = src.lines().nth(line - 1).ok_or(Fault::Integrity)?;
         if f["evidence"] != exact || !evidence.insert((path.into(), line)) {
             return Err(Fault::Integrity);
         }
         // Real and in-scope text can still be irrelevant to the question.
-        if !relevant(case, exact) {
-            return Err(Fault::Incomplete);
-        }
+        incomplete |= !relevant(case, exact);
     }
-    Ok((status.into(), evidence))
+    if incomplete {
+        Err(Fault::Incomplete)
+    } else {
+        Ok((status.into(), evidence))
+    }
 }
 
 fn direct(case: &Case, worker: &Worker, strong: bool, cost: &mut Cost) -> Answer {
@@ -350,14 +354,10 @@ struct Deferred<'a> {
     body: &'a Value,
 }
 
-fn project(
-    reply: &Value,
-    profile: Profile,
-    session: u64,
-    case: &Case,
-    worker: &Worker,
-    cost: &mut Cost,
-) -> Result<Value, Fault> {
+fn decode_reply(reply: &Value, request_id: usize) -> Result<(&Value, usize), Fault> {
+    if reply["id"] != request_id || reply["jsonrpc"] != "2.0" {
+        return Err(Fault::Integrity);
+    }
     let structured = reply["result"]
         .get("structuredContent")
         .ok_or(Fault::Integrity)?;
@@ -368,15 +368,18 @@ fn project(
     if &parsed != structured {
         return Err(Fault::Integrity);
     }
-    bound_identity(case, worker, structured)?;
+    Ok((structured, text.len()))
+}
+fn project(
+    structured: &Value,
+    text_len: usize,
+    profile: Profile,
+    session: u64,
+    case: &Case,
+    worker: &Worker,
+    cost: &mut Cost,
+) -> Result<Value, Fault> {
     let findings = structured["findings"].as_array().ok_or(Fault::Integrity)?;
-    if findings.iter().any(|f| {
-        !f["path"]
-            .as_str()
-            .is_some_and(|p| case.paths.iter().any(|s| s == p))
-    }) {
-        return Err(Fault::Integrity);
-    }
     let canonical = byte_len(structured);
     cost.serializations += 1;
     if (case.control == "projection_cut" || matches!(profile, Profile::Budgeted))
@@ -402,15 +405,11 @@ fn project(
     }
     cost.projected_findings += findings.len();
     cost.projected += match profile {
-        Profile::Text => text.len(),
-        Profile::Both => canonical + text.len(),
+        Profile::Text => text_len,
+        Profile::Both => canonical + text_len,
         _ => canonical,
     };
-    Ok(if matches!(profile, Profile::Text) {
-        parsed
-    } else {
-        structured.clone()
-    })
+    Ok(structured.clone())
 }
 fn deferred(
     handle: &Deferred<'_>,
@@ -534,38 +533,62 @@ fn delegate(
     cost.source += server.worker.source - before.0;
     assert_eq!(server.worker.fixture_hashes, before.2);
 
-    finish_delegation(reply.as_ref(), profile, session, case, &server.worker, cost)
+    finish_delegation(
+        reply.as_ref(),
+        id,
+        profile,
+        session,
+        case,
+        &server.worker,
+        cost,
+    )
 }
 fn finish_delegation(
     reply: Option<&Value>,
+    request_id: usize,
     profile: Profile,
     session: u64,
     case: &Case,
     worker: &Worker,
     cost: &mut Cost,
 ) -> (Answer, bool, bool) {
-    let mut incomplete = false;
-    match reply {
-        None => return (empty("abstained"), false, true),
-        Some(reply) if reply.get("error").is_some() => return (empty("abstained"), false, true),
-        Some(reply) => match project(reply, profile, session, case, worker, cost) {
-            Err(Fault::Integrity) => {
-                cost.integrity_failures += 1;
-                return (empty("abstained"), false, true);
-            }
-            Err(Fault::Incomplete) => incomplete = true,
-            Ok(outcome) => match verify(case, worker, &outcome, cost) {
-                Err(Fault::Integrity) => {
-                    cost.integrity_failures += 1;
-                    return (empty("abstained"), false, true);
-                }
-                Err(Fault::Incomplete) => {}
-                Ok(a) if a.0 == "completed" => return (a, true, false),
-                Ok(a) if !identifier(&case.q) => return (a, false, false),
-                Ok(_) => {}
-            },
-        },
+    let Some(reply) = reply else {
+        return (empty("abstained"), false, true);
+    };
+    if reply.get("error").is_some() {
+        return (empty("abstained"), false, true);
     }
+    let Ok((structured, text_len)) = decode_reply(reply, request_id) else {
+        cost.integrity_failures += 1;
+        return (empty("abstained"), false, true);
+    };
+    let verified = verify(case, worker, structured, cost);
+    if matches!(verified, Err(Fault::Integrity)) {
+        cost.integrity_failures += 1;
+        return (empty("abstained"), false, true);
+    }
+    if matches!(verified, Err(Fault::Unverified)) {
+        return (empty("abstained"), false, true);
+    }
+    let incomplete = match project(structured, text_len, profile, session, case, worker, cost) {
+        Err(Fault::Integrity) => {
+            cost.integrity_failures += 1;
+            return (empty("abstained"), false, true);
+        }
+        Err(Fault::Unverified) => return (empty("abstained"), false, true),
+        Err(Fault::Incomplete) => true,
+        Ok(_) => {
+            if let Ok(a) = verified {
+                if a.0 == "completed" {
+                    return (a, true, false);
+                }
+                if !identifier(&case.q) {
+                    return (a, false, false);
+                }
+            }
+            false
+        }
+    };
     if case.control == "projection_cut"
         || cost.files >= MAX_FILES
         || cost.source >= cost.source_ceiling()
@@ -831,7 +854,7 @@ fn phase53_matched_pilot() {
     }
     assert_eq!(
         hash(&serde_json::to_vec(&report).unwrap()),
-        "8f139caf19ae648c00f89ceb506c7b42097b821b667f6f17e40b70c26e71b753"
+        "8e5c42f719f9463055b1f516c78b3b09c659bf71a00b682d57b06dcaa486abbd"
     );
     for cold in [true, false] {
         for arm in ["C", "D"] {
@@ -960,7 +983,7 @@ fn supervisor_controls_use_separate_development_snapshot() {
         ..c.clone()
     };
     assert!(deferred(&record, 1, &bad_scope, &server.worker, &mut Cost::default()).is_err());
-    let wrap = |body: Value| json!({"result":{"structuredContent":body,"content":[{"type":"text","text":serde_json::to_string(&body).unwrap()}]}});
+    let wrap = |body: Value| json!({"id":42,"jsonrpc":"2.0","result":{"structuredContent":body,"content":[{"type":"text","text":serde_json::to_string(&body).unwrap()}]}});
     let mut stale = fake.clone();
     stale["snapshot"] = json!("wrong");
     let mut wrong_path = fake.clone();
@@ -971,6 +994,7 @@ fn supervisor_controls_use_separate_development_snapshot() {
         let mut accounting = Cost::default();
         let outcome = finish_delegation(
             Some(&forged),
+            42,
             Profile::Structured,
             1,
             &c,
@@ -1014,4 +1038,108 @@ fn supervisor_controls_use_separate_development_snapshot() {
     assert!(exchange(&mut server, &rpc(13, "ping", json!({})))
         .0
         .is_none());
+}
+
+#[test]
+fn integrity_precedes_recoverable_incompleteness() {
+    static DEV: Sources = &[
+        ("a", "fn value() -> u32 { 7 }\n"),
+        (
+            "b",
+            "// value is inert documentation\nfn next() -> u32 { value() }\n",
+        ),
+    ];
+    let worker = Worker::new(DEV);
+    let c = Case {
+        id: "dev".into(),
+        corpus: "dev".into(),
+        band: "small".into(),
+        kind: "trace_relationships".into(),
+        q: "value".into(),
+        paths: vec!["a".into(), "b".into()],
+        control: "none".into(),
+    };
+    let valid = finding(&worker, 1, "b", 1, "fn next() -> u32 { value() }");
+    let irrelevant = finding(&worker, 1, "b", 0, "// value is inert documentation");
+    let mut bad = valid.clone();
+    bad["content_sha256"] = json!("forged");
+    let envelope = |body: &Value, id| {
+        json!({"id":id,"jsonrpc":"2.0","result":{"structuredContent":body,
+        "content":[{"type":"text","text":serde_json::to_string(body).unwrap()}]}})
+    };
+    for profile in [Profile::Structured, Profile::Budgeted] {
+        for findings in [
+            vec![irrelevant.clone(), bad.clone()],
+            vec![bad.clone(), irrelevant.clone()],
+        ] {
+            let value = result(&c, &worker, "completed", findings);
+            let mut cost = Cost::default();
+            let r = finish_delegation(
+                Some(&envelope(&value, 9)),
+                9,
+                profile,
+                1,
+                &c,
+                &worker,
+                &mut cost,
+            );
+            assert_eq!(r.0 .0, "abstained");
+            assert_eq!(cost.integrity_failures, 1);
+            assert_eq!((cost.recovery, cost.projected), (0, 0));
+        }
+    }
+    let behavior = Case {
+        kind: "explain_behavior".into(),
+        ..c.clone()
+    };
+    let value = result(
+        &behavior,
+        &worker,
+        "completed",
+        vec![finding(&worker, 0, "a", 0, "fn value() -> u32 { 7 }"), bad],
+    );
+    let mut cost = Cost::default();
+    let _ = finish_delegation(
+        Some(&envelope(&value, 9)),
+        9,
+        Profile::Structured,
+        1,
+        &behavior,
+        &worker,
+        &mut cost,
+    );
+    assert_eq!((cost.integrity_failures, cost.recovery), (1, 0));
+    let value = result(&c, &worker, "completed", vec![valid]);
+    let mut exhausted = Cost {
+        source_ceiling: Some(0),
+        ..Cost::default()
+    };
+    let r = finish_delegation(
+        Some(&envelope(&value, 9)),
+        9,
+        Profile::Budgeted,
+        1,
+        &c,
+        &worker,
+        &mut exhausted,
+    );
+    assert_eq!(r.0 .0, "abstained");
+    assert_eq!(
+        (exhausted.source, exhausted.recovery, exhausted.projected),
+        (0, 0, 0)
+    );
+    let mut replay = Cost::default();
+    let _ = finish_delegation(
+        Some(&envelope(&value, 8)),
+        9,
+        Profile::Structured,
+        1,
+        &c,
+        &worker,
+        &mut replay,
+    );
+    assert_eq!(
+        (replay.integrity_failures, replay.source, replay.recovery),
+        (1, 0, 0)
+    );
 }
