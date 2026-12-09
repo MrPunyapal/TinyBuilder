@@ -1,4 +1,6 @@
-# Temporary standalone integration candidate — NOT RELEASE QUALIFIED
+# Standalone integration candidate for development testing
+
+Public distribution is on hold.
 
 Base: `2a71515788b6fe4a1326776f39d926b86c2de667`.
 

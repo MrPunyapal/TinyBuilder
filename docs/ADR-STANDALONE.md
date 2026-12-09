@@ -1,4 +1,4 @@
-# ADR — Shared standalone architecture
+# Architecture decision record for the standalone build
 
 Status: accepted architecture decision; implementation and qualification pending.
 

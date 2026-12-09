@@ -1,10 +1,28 @@
 # TinyBuilder project status
 
-Dated snapshot: 2026-12-07. Historical status below was verified remotely at
-authoring, not live status. Recheck [main](https://github.com/MrPunyapal/TinyBuilder/tree/main),
-[open PRs](https://github.com/MrPunyapal/TinyBuilder/pulls) and exact-head CI.
-Only local Codex can inspect its uncommitted work. Update this page when a
-milestone, owner, blocker or evidence changes materially.
+## December 9, 2026
+
+Phase 5 research is complete. Development is on pause. [PR #44](https://github.com/MrPunyapal/TinyBuilder/pull/44)
+brought the reviewed work from #42 and #43 into
+[main at 633be29](https://github.com/MrPunyapal/TinyBuilder/commit/633be2913e1c626c8e10649bd765ae5c1af3006a).
+Six project CI workflows passed on that commit.
+
+- The [compact formats](research/2026-12-09-efficient-evidence-delegation.md)
+  used more bytes than direct inspection. In the
+  [offline inspection study](research/2026-12-09-phase53-pilot.md), direct
+  inspection answered 20 of 24 cases. Delegation and automatic routing each
+  answered 19. Keep direct inspection as the default for these tasks and the
+  other methods in the experiments.
+- The [portable evaluator PR](https://github.com/MrPunyapal/TinyBuilder/pull/28)
+  was closed as deferred. Its branch is preserved.
+- The standalone 0.1 preview remains on hold. The
+  [readiness plans](research/2026-12-08-evaluator-and-runtime-readiness.md)
+  cover the pending runtime, clean-machine, and evaluator checks. Run candidates
+  only after the evaluator is qualified and the owner approves.
+- See [open pull requests](https://github.com/MrPunyapal/TinyBuilder/pulls)
+  and [CI runs](https://github.com/MrPunyapal/TinyBuilder/actions) for live state.
+
+The following sections preserve the December 7 snapshot.
 
 ## 2026-12-07 PR #27 schema finding
 
@@ -20,7 +38,7 @@ includes the dependency update and passed cross-platform CI at PR #40 head
 qualification.
 See [multi-edit schema evidence](research/2026-11-28-multi-edit-v3.md).
 
-## Current milestone: Coding Intelligence v1
+## December 7 research milestone
 
 The [normalized retrieval lab candidate](research/2026-11-27-retrieval-intelligence-v2.md)
 reached 12/12 complete tasks in development. The
@@ -187,7 +205,7 @@ approved isolated evaluator.
   local agent reports three verified inner archives and Windows 10/10 genuine
   reads on an elevated development PC. Clean-host gates remain open.
 
-## Next handoff
+## December 7 handoff
 
 Recheck exact-head CI. The integrated lab retains the original proposal paths,
 historical evidence and controls. Legacy generated-code execution is disabled.

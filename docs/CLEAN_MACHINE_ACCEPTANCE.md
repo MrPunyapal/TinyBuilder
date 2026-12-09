@@ -1,4 +1,4 @@
-# Native clean-machine acceptance — release gate, not completed
+# Pending clean-machine checks for the native release
 
 Test exact successful candidate artifacts from the same Git commit on Windows
 x64, macOS ARM64 and Linux x64 separately. Use a fresh VM/physical test host

@@ -6,7 +6,7 @@ For the current narrower native 0.1.0 product target, see [release contract](REL
 
 ## Historical source CLI assessment
 
-**Source-based experimental preview readiness (historical)** — local validation completed on
+**Historical source preview.** Local validation completed on
 2026-11-16. See the [Windows validation report](../benchmarks/results/2026-11-16-windows-preview-validation.md).
 This recommendation covers the documented experimental CLI, with unreliable
 validation edits and unproven model-selected MCP use disclosed. Official package,
@@ -40,7 +40,7 @@ were published by this validation task.
 - [x] Actual trial counts and resource limitations reported without
       extrapolating three trials into general reliability.
 
-## Known evidence — not new experiments
+## Recorded results
 
 The [November 16 report](../benchmarks/results/2026-11-16-windows-preview-validation.md)
 records two complete matched validation comparisons: eight and twelve rounds,
@@ -80,7 +80,7 @@ with actual reads in all three, and the targeted native MCP experiment made no
 model-selected call (0/1). These observations preserve the experimental-only
 classification; earlier benchmark reports and their historical counts are unchanged.
 
-## Separate standalone release gate — NOT QUALIFIED
+## Pending checks for the standalone release
 
 The completed checklist above is historical source-CLI evidence only. For each of Windows x64, macOS ARM64 and Linux x64 independently, record the candidate commit, artifact digest, native runner/OS version, hardware, runtime build and model digest, test report links and reviewer. Mark unsupported or untested combinations explicitly.
 

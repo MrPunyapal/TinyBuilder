@@ -68,7 +68,7 @@ Use the pre-existing marker, dependencies and Git protections described in
 [PATCH_LAB.md](PATCH_LAB.md). The runner uses no weight downloader. It retains
 sanitized events and scores in `pilot.json`.
 
-## Observations — 2026-11-27
+## Observations from 2026-11-27
 
 Windows i7-12700H CPU b12359, Laravel disposable baseline
 `b8f1471d477b127cc62674e9f37110e2dc80d8c4`. Both GGUF headers report file type

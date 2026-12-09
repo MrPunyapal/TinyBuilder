@@ -1,4 +1,4 @@
-# TinyBuilder 0.1 candidate — not qualified for public distribution
+# TinyBuilder 0.1 candidate for development testing
 
 This unsigned experimental portable package contains the native Rust CLI and a
 pinned llama.cpp runtime. No model weights or lab executables are included.
