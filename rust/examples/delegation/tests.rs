@@ -236,8 +236,9 @@ fn matched_fixture_benchmark() {
     assert_eq!(cases.len(), 12);
     assert_eq!(
         snapshot(),
-        "7b9af0b3f52793827abedbd026cba239613066ca7e6f718da5eceec3663511ac"
+        "dd88f2c6ec1d01b4fe2a7389cdbdf0f465e318e0926ed87876daf97a77096b09"
     );
+
     let mut normalized = Vec::new();
     for _ in 0..2 {
         let mut reports = Vec::new();

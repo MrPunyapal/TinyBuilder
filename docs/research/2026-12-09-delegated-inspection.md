@@ -144,14 +144,14 @@ Windows, Rust 1.99.0, two normalized repetitions:
 | Metric | Direct | Delegated |
 |---|---:|---:|
 | Fully correct | 12/12 | 12/12 |
-| Source bytes inspected | 4,992 | 4,992 |
-| Source bytes delivered | 4,992 | 408 |
-| Total serialized interface payload | 9,300 | 13,671 |
+| Source bytes inspected | 4,956 | 4,956 |
+| Source bytes delivered | 4,956 | 408 |
+| Total serialized interface payload | 9,228 | 13,671 |
 | Calls per task after setup | 1 bundle | 1 tool call |
-| Observed per-suite matcher or call loop time | 357–659 µs | 1,633–2,744 µs |
+| Observed per-suite matcher or call loop time | 377 µs | 1,703–1,764 µs |
 
 Delegation reduced median repository context by 92% but increased aggregate
-payload by 47%. The count includes both directions of initialization and tool
+payload by 48%. The count includes both directions of initialization and tool
 discovery (1,457 bytes) and per-call requests and replies. These micro-timings
 combine internal processing and interface overhead, exclude startup/I/O,
 and vary by run. The size and latency results establish no LLM token,
@@ -160,13 +160,13 @@ for unsupported natural language and budget exhaustion was exercised separately.
 Reproduction: cargo +1.99.0 test --manifest-path rust/Cargo.toml --locked
 --offline --example delegated_inspection -- --nocapture.
 
-Fixture snapshot: 7b9af0b3f52793827abedbd026cba239613066ca7e6f718da5eceec3663511ac.
+Fixture snapshot: dd88f2c6ec1d01b4fe2a7389cdbdf0f465e318e0926ed87876daf97a77096b09.
 Fixture SHA-256 values in manifest order-independent naming:
 
-- message.fixture: 5e1e899ff382e811a89a4b446a1ad83fcdd905d8a030ec325ccb2fb04374973d.
-- number.fixture: 60c8f524dd826cbb336229f13afbbfd9c61dda541384ccc686b13f33e6bef68f.
-- prefix.fixture: 4fc826078e57cc61e94bfd854377ea89550f3e508663f466a4cd357c9667e106.
-- manifest.json: 9c979235f9344af3e9d959c971850a40c58e7a56965be027e07c6aa04f4e84b5.
+- message.fixture: 31321996bfa997f4db303701351ffd534f0a0126ce414404911122498b0bb811.
+- number.fixture: c6a42a58e4738d162b8b053c3eb6e4297088cafb13854ba37bb46e23b1712b0f.
+- prefix.fixture: 6ef7b10ca2d803c5b9aeb8b22bec3bd0a26176b2f15792f1adba46dabffd240d.
+- manifest.json: d23015d081bdac22abf94ce8fef9ce5b02eaa809c19759085e7bbaf03119b827.
 
 Eight targeted tests exercise lifecycle and simulated negotiation, unauthorized
 and path alias denial, stale identity, write and command denial, prompt
@@ -238,3 +238,9 @@ existing design and historical measurements.
 Existing project instructions already cover the permission, evidence and
 release rules for this experiment. No project-wide guidance change is needed
 based on one fixture benchmark.
+
+The initial Windows worktree retained a CRLF at the end of each fixture
+from before the scoped LF policy existed. The initial pin described those
+worktree bytes. Linux CI exposed the mismatch. The pin, hashes and measurements
+above use clean-checkout LF bytes. The committed fixture and answer blobs did
+not change, and no scoring threshold or expected answer was adjusted.
