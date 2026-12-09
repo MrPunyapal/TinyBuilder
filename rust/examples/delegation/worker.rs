@@ -29,9 +29,16 @@ fn hash(bytes: &[u8]) -> String {
     format!("{:x}", Sha256::digest(bytes))
 }
 
+#[cfg(test)]
 fn snapshot() -> String {
+    snapshot_for(FILES)
+}
+
+type Sources = &'static [(&'static str, &'static str)];
+
+fn snapshot_for(files: Sources) -> String {
     let mut digest = Sha256::new();
-    for (path, source) in FILES {
+    for (path, source) in files {
         // Include lengths so concatenated inputs cannot alias.
         for bytes in [path.as_bytes(), source.as_bytes()] {
             digest.update((bytes.len() as u64).to_be_bytes());
@@ -189,25 +196,39 @@ fn match_line(kind: Kind, symbol: &str, line: &str) -> Option<&'static str> {
 }
 
 struct Worker {
+    files: Sources,
     source: usize,
     snapshot: String,
     file_hashes: Vec<String>,
+    #[cfg(test)]
+    fixture_traversals: usize,
+    #[cfg(test)]
+    fixture_hashes: usize,
 }
 
 impl Default for Worker {
     fn default() -> Self {
+        Self::new(FILES)
+    }
+}
+
+impl Worker {
+    fn new(files: Sources) -> Self {
         Self {
+            files,
             source: 0,
-            snapshot: snapshot(),
-            file_hashes: FILES
+            snapshot: snapshot_for(files),
+            #[cfg(test)]
+            fixture_traversals: 0,
+            #[cfg(test)]
+            fixture_hashes: files.len() * 2,
+            file_hashes: files
                 .iter()
                 .map(|(_, source)| hash(source.as_bytes()))
                 .collect(),
         }
     }
-}
 
-impl Worker {
     fn inspect(&mut self, raw: Value, cancelled: impl Fn() -> bool) -> Option<Outcome> {
         if !raw.is_object() || !raw.get("limits")?.is_object() {
             return None;
@@ -239,7 +260,7 @@ impl Worker {
         if request.snapshot != answer.snapshot
             || request.paths.iter().enumerate().any(|(i, path)| {
                 request.paths[..i].contains(path)
-                    || !FILES.iter().any(|(allowed, _)| *allowed == path)
+                    || !self.files.iter().any(|(allowed, _)| *allowed == path)
             })
         {
             return Some(answer);
@@ -261,7 +282,7 @@ impl Worker {
         answer.status = "abstained";
         answer.limitations =
             "fixture syntax and lexical references only; no semantic or exhaustive analysis";
-        for ((path, source), digest) in FILES.iter().zip(&self.file_hashes) {
+        for ((path, source), digest) in self.files.iter().zip(&self.file_hashes) {
             if !request.paths.iter().any(|requested| requested == path) {
                 continue;
             }
@@ -284,6 +305,10 @@ impl Worker {
             self.source = next_session.unwrap();
             answer.accounting.source_bytes = next_task.unwrap();
             answer.accounting.files += 1;
+            #[cfg(test)]
+            {
+                self.fixture_traversals += 1;
+            }
             for (i, line) in source.lines().enumerate() {
                 if cancelled() {
                     answer.status = "cancelled";
@@ -335,7 +360,7 @@ fn error(id: Value, code: i32, message: &'static str) -> Value {
     json!({"jsonrpc":"2.0","id":id,"error":{"code":code,"message":message}})
 }
 
-fn tool_schema(snapshot: &str) -> Value {
+fn tool_schema(snapshot: &str, files: Sources) -> Value {
     let counter = json!({"type":"integer","minimum":1});
     json!({"name":TOOL, "description":"Inspect only the embedded public fixture snapshot",
     "annotations":{"readOnlyHint":true},
@@ -347,7 +372,7 @@ fn tool_schema(snapshot: &str) -> Value {
             "question":{"type":"string","minLength":1,"maxLength":2048,"description":"UTF-8 input cap is 2048 bytes; inspection supports a single ASCII identifier up to 80 bytes."},
             "snapshot":{"const":snapshot},
             "paths":{"type":"array","minItems":1,"maxItems":8,"uniqueItems":true,
-                "items":{"enum":FILES.iter().map(|(path,_)|path).collect::<Vec<_>>()}},
+                "items":{"enum":files.iter().map(|(path,_)|path).collect::<Vec<_>>()}},
             "limits":{"type":"object","additionalProperties":false,"required":["files","source_bytes","findings"],
                 "properties":{"files":counter,"source_bytes":counter,"findings":counter}}
         }
@@ -419,7 +444,7 @@ impl Server {
             }
             "ping" => json!({}),
             "tools/list" if self.state == State::Ready => {
-                json!({"tools":[tool_schema(&self.worker.snapshot)]})
+                json!({"tools":[tool_schema(&self.worker.snapshot, self.worker.files)]})
             }
             "tools/call" if self.state == State::Ready => {
                 let params = &raw["params"];
@@ -507,3 +532,7 @@ pub fn main() -> io::Result<()> {
 #[cfg(test)]
 #[path = "tests.rs"]
 mod tests;
+
+#[cfg(test)]
+#[path = "phase52/experiment.rs"]
+mod phase52;
