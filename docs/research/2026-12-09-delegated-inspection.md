@@ -163,7 +163,7 @@ Reproduction: cargo +1.99.0 test --manifest-path rust/Cargo.toml --locked
 Fixture snapshot: 7b9af0b3f52793827abedbd026cba239613066ca7e6f718da5eceec3663511ac.
 Fixture SHA-256 values in manifest order-independent naming:
 
-- message.fixture: 5e1e899ff382e811a89a4b446a1ad83fcddb905d8a030ec325ccb2fb04374973d.
+- message.fixture: 5e1e899ff382e811a89a4b446a1ad83fcdd905d8a030ec325ccb2fb04374973d.
 - number.fixture: 60c8f524dd826cbb336229f13afbbfd9c61dda541384ccc686b13f33e6bef68f.
 - prefix.fixture: 4fc826078e57cc61e94bfd854377ea89550f3e508663f466a4cd357c9667e106.
 - manifest.json: 9c979235f9344af3e9d959c971850a40c58e7a56965be027e07c6aa04f4e84b5.
@@ -238,4 +238,3 @@ existing design and historical measurements.
 Existing project instructions already cover the permission, evidence and
 release rules for this experiment. No project-wide guidance change is needed
 based on one fixture benchmark.
-
