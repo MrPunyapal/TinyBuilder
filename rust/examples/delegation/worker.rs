@@ -188,9 +188,23 @@ fn match_line(kind: Kind, symbol: &str, line: &str) -> Option<&'static str> {
     }
 }
 
-#[derive(Default)]
 struct Worker {
     source: usize,
+    snapshot: String,
+    file_hashes: Vec<String>,
+}
+
+impl Default for Worker {
+    fn default() -> Self {
+        Self {
+            source: 0,
+            snapshot: snapshot(),
+            file_hashes: FILES
+                .iter()
+                .map(|(_, source)| hash(source.as_bytes()))
+                .collect(),
+        }
+    }
 }
 
 impl Worker {
@@ -214,7 +228,7 @@ impl Worker {
         }
         let mut answer = Outcome {
             task_id: request.task_id,
-            snapshot: snapshot(),
+            snapshot: self.snapshot.clone(),
             status: "denied",
             limitations: "snapshot or requested scope is unauthorized",
             findings: Vec::new(),
@@ -231,7 +245,11 @@ impl Worker {
             return Some(answer);
         }
         let symbol = request.question.as_str();
-        if symbol.len() > 80
+        if !symbol
+            .bytes()
+            .next()
+            .is_some_and(|b| b.is_ascii_alphabetic() || b == b'_')
+            || symbol.len() > 80
             || !symbol
                 .bytes()
                 .all(|b| b.is_ascii_alphanumeric() || b == b'_')
@@ -243,7 +261,7 @@ impl Worker {
         answer.status = "abstained";
         answer.limitations =
             "fixture syntax and lexical references only; no semantic or exhaustive analysis";
-        for (path, source) in FILES {
+        for ((path, source), digest) in FILES.iter().zip(&self.file_hashes) {
             if !request.paths.iter().any(|requested| requested == path) {
                 continue;
             }
@@ -266,7 +284,6 @@ impl Worker {
             self.source = next_session.unwrap();
             answer.accounting.source_bytes = next_task.unwrap();
             answer.accounting.files += 1;
-            let digest = hash(source.as_bytes());
             for (i, line) in source.lines().enumerate() {
                 if cancelled() {
                     answer.status = "cancelled";
@@ -311,23 +328,24 @@ struct Server {
     state: State,
     input: usize,
     frames: usize,
+    ids: Vec<Value>,
 }
 
 fn error(id: Value, code: i32, message: &'static str) -> Value {
     json!({"jsonrpc":"2.0","id":id,"error":{"code":code,"message":message}})
 }
 
-fn tool_schema() -> Value {
+fn tool_schema(snapshot: &str) -> Value {
     let counter = json!({"type":"integer","minimum":1});
     json!({"name":TOOL, "description":"Inspect only the embedded public fixture snapshot",
     "annotations":{"readOnlyHint":true},
     "inputSchema":{"type":"object","additionalProperties":false,
         "required":["version","task_id","task_type","question","snapshot","paths","limits"],
         "properties":{
-            "version":{"const":1},"task_id":{"type":"string","maxLength":64},
+            "version":{"type":"integer","const":1},"task_id":{"type":"string","minLength":1,"maxLength":64,"description":"UTF-8 input cap is 64 bytes."},
             "task_type":{"enum":["locate_source","trace_relationships","explain_behavior","find_tests"]},
-            "question":{"type":"string","maxLength":2048},
-            "snapshot":{"const":snapshot()},
+            "question":{"type":"string","minLength":1,"maxLength":2048,"description":"UTF-8 input cap is 2048 bytes; inspection supports a single ASCII identifier up to 80 bytes."},
+            "snapshot":{"const":snapshot},
             "paths":{"type":"array","minItems":1,"maxItems":8,"uniqueItems":true,
                 "items":{"enum":FILES.iter().map(|(path,_)|path).collect::<Vec<_>>()}},
             "limits":{"type":"object","additionalProperties":false,"required":["files","source_bytes","findings"],
@@ -380,6 +398,11 @@ impl Server {
             // Calls are synchronous. A cancel received here cannot refer to an active call.
             return None;
         }
+        if self.ids.contains(&id) {
+            return Some(error(id, -32600, "request ID already used"));
+        }
+        // The frame budget also bounds the number of tracked IDs.
+        self.ids.push(id.clone());
         let result = match method {
             "initialize" if self.state == State::Open => {
                 let params = &raw["params"];
@@ -395,13 +418,17 @@ impl Server {
                     "serverInfo":{"name":"tinybuilder-fixture-inspection","version":"0.1"}})
             }
             "ping" => json!({}),
-            "tools/list" if self.state == State::Ready => json!({"tools":[tool_schema()]}),
+            "tools/list" if self.state == State::Ready => {
+                json!({"tools":[tool_schema(&self.worker.snapshot)]})
+            }
             "tools/call" if self.state == State::Ready => {
                 let params = &raw["params"];
-                if !params
-                    .as_object()
-                    .is_some_and(|p| p.len() == 2 && p.contains_key("arguments"))
-                {
+                if !params.as_object().is_some_and(|p| {
+                    p.contains_key("arguments")
+                        && p.keys()
+                            .all(|k| matches!(k.as_str(), "name" | "arguments" | "_meta"))
+                        && p.get("_meta").is_none_or(Value::is_object)
+                }) {
                     return Some(error(id, -32602, "invalid tool parameters"));
                 }
                 if params["name"] != TOOL {
@@ -411,8 +438,8 @@ impl Server {
                 else {
                     return Some(error(id, -32602, "invalid arguments"));
                 };
-                // structuredContent carries the result. The text entry is a short summary.
-                json!({"content":[{"type":"text","text":outcome.status}],"structuredContent":outcome})
+                let text = serde_json::to_string(&outcome).ok()?;
+                json!({"content":[{"type":"text","text":text}],"structuredContent":outcome})
             }
             "initialize" | "tools/list" | "tools/call" => {
                 return Some(error(id, -32600, "invalid lifecycle state"))

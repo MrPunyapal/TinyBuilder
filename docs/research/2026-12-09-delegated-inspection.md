@@ -55,7 +55,7 @@ does not resolve calls, scope, control flow or arbitrary natural language.
 Hash-pinned snippets expose enough evidence to inspect a claim independently.
 
 Each valid call goes through input validation, snapshot authorization and
-inspection before returning. One synchronous task per session. A serialized
+inspection before returning. A session can handle multiple sequential requests, with one active task at a time. A serialized
 line is capped at 16 KiB, including its newline. Question limit is 2 KiB UTF-8,
 files 8, inspected source 32 KiB, findings 16, and serialized reply 8 KiB
 including newline. The reply cap charges JSON-RPC and tool metadata too.
@@ -77,8 +77,7 @@ This partial adapter pins MCP revision 2025-06-18 as a published common target.
 It replies with that revision during initialization, waits for initialized,
 advertises tools, supports ping and serves newline-delimited JSON-RPC over
 stdio. It offers its single revision if another is requested. A client that
-cannot use it should disconnect. It provides structuredContent and a fixed
-status text summary. In-memory transcripts simulate both clients and injected
+cannot use it should disconnect. It provides structuredContent and a text block containing the same serialized outcome. In-memory transcripts simulate both clients and injected
 streams exercise framing. No actual client version, live registration,
 automatic fallback, structured-content presentation or client cancellation
 compatibility has been proven.
@@ -130,7 +129,7 @@ supervising model. Use only the public synthetic corpus for this lab.
 
 Twelve hand-authored positive cases, three per category on Rust, JavaScript and
 Ruby syntax patterns, use the manifest frozen in e689bda. Expected path and line
-pairs belong only to the scorer. Both arms inspect the same fixture bytes and
+pairs belong only to the scorer. The original measurements below are from the LF-corrected a054e87 checkpoint. Both arms inspect the same fixture bytes and
 use the same matching rules, so this isolates source delivery versus the
 delegated interface. The direct arm receives complete permitted files.
 The delegated arm receives cited lines. A complete correct answer requires the
@@ -244,3 +243,32 @@ from before the scoped LF policy existed. The initial pin described those
 worktree bytes. Linux CI exposed the mismatch. The pin, hashes and measurements
 above use clean-checkout LF bytes. The committed fixture and answer blobs did
 not change, and no scoring threshold or expected answer was adjusted.
+
+## Independent review correction
+
+The follow-up pins the frozen manifest digest and requires 12/12 on both arms
+without altering the original study threshold or expected answers. Worker
+initialization hashes all embedded content once; per-task accounting charges
+only admitted source scans. A denied request adds zero source bytes. The
+128 KiB cumulative cap is tested with an injected near-limit counter; the tiny
+fixture corpus reaches the frame cap first in a natural session.
+
+MCP requests now use unique IDs within the bounded session. The adapter rejects
+duplicates without inspection. Optional object metadata on a tool call is
+inert. UTF-8 byte caps supplement JSON Schema character limits. Identifiers
+must start with an ASCII letter or underscore. The text fallback contains
+the same evidence, accounting and limitations as structuredContent and both
+are charged to the unchanged response cap.
+
+The corrected Windows benchmark still scores 12/12 on both arms, with 4,956
+source bytes inspected per arm and 408 delivered by delegation (92% median
+reduction). The modeled payload is 9,228 bytes direct and 20,908 delegated
+(126.6% higher, including 1,656 bytes of initialization and discovery).
+The original 13,671-byte delegation result remains above for comparison.
+The direct count covers the request and full-source bundle, excluding its
+local answer. Delegation counts both directions of setup and each call,
+including the duplicate text representation. These are deliberately distinct
+measurement boundaries, so this is not a matched end-to-end client wire or
+latency comparison. A symmetric excerpt-based baseline belongs in a separate
+frozen experiment. Observed loop timings were 377–750 us direct and
+1,710–3,512 us delegated on Windows. Nine focused tests passed locally.

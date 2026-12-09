@@ -37,10 +37,10 @@ fn setup(client: &str, version: &str) -> Server {
     server
 }
 
-fn call(server: &mut Server, args: Value) -> Value {
+fn call(server: &mut Server, id: i32, args: Value) -> Value {
     process(
         server,
-        rpc(2, "tools/call", json!({"name":TOOL,"arguments":args})),
+        rpc(id, "tools/call", json!({"name":TOOL,"arguments":args})),
     )
     .unwrap()
 }
@@ -52,24 +52,37 @@ fn both_client_transcripts_and_lifecycle() {
         let listed = process(&mut server, rpc(3, "tools/list", json!({}))).unwrap();
         assert_eq!(listed["result"]["tools"].as_array().unwrap().len(), 1);
         assert_eq!(listed["result"]["tools"][0]["name"], TOOL);
-        let result = call(&mut server, request("locate_source", "alpha"));
+        let result = call(&mut server, 2, request("locate_source", "alpha"));
+        let fallback: Value =
+            serde_json::from_str(result["result"]["content"][0]["text"].as_str().unwrap()).unwrap();
+        assert_eq!(fallback, result["result"]["structuredContent"]);
+        let source_before = server.worker.source;
+        assert_eq!(
+            call(&mut server, 2, request("locate_source", "alpha"))["error"]["code"],
+            -32600
+        );
+        assert_eq!(server.worker.source, source_before);
         assert_eq!(result["id"], 2);
         assert_eq!(result["result"]["structuredContent"]["status"], "completed");
         assert_eq!(result["result"]["structuredContent"]["model_free"], true);
-        for (method, params, code) in [
+        for (index, (method, params, code)) in [
             ("unknown", json!({}), -32601),
             ("tools/call", json!({"name":"exec"}), -32602),
             ("tools/call", json!({"name":TOOL,"arguments":[]}), -32602),
-        ] {
+        ]
+        .into_iter()
+        .enumerate()
+        {
             assert_eq!(
-                process(&mut server, rpc(5, method, params)).unwrap()["error"]["code"],
+                process(&mut server, rpc(5 + index as i32, method, params)).unwrap()["error"]
+                    ["code"],
                 code
             );
         }
     }
     let mut server = Server::default();
     assert_eq!(
-        call(&mut server, request("locate_source", "alpha"))["error"]["code"],
+        call(&mut server, 2, request("locate_source", "alpha"))["error"]["code"],
         -32600
     );
 }
@@ -233,6 +246,10 @@ fn untrusted_text_and_unsupported_reasoning() {
 fn matched_fixture_benchmark() {
     let cases: Vec<(String, String, String, usize)> =
         serde_json::from_str(include_str!("manifest.json")).unwrap();
+    assert_eq!(
+        hash(include_bytes!("manifest.json")),
+        "d23015d081bdac22abf94ce8fef9ce5b02eaa809c19759085e7bbaf03119b827"
+    );
     assert_eq!(cases.len(), 12);
     assert_eq!(
         snapshot(),
@@ -258,7 +275,8 @@ fn matched_fixture_benchmark() {
         let mut delegated_correct = 0;
         let mut direct_time = 0;
         let mut delegated_time = 0;
-        for (kind, symbol, expected_path, expected_line) in &cases {
+        for (index, (kind, symbol, expected_path, expected_line)) in cases.iter().enumerate() {
+            let id = 10 + index as i32;
             let args = request(kind, symbol);
             let k: Kind = serde_json::from_value(json!(kind)).unwrap();
             let total: usize = FILES.iter().map(|(_, s)| s.len()).sum();
@@ -273,7 +291,7 @@ fn matched_fixture_benchmark() {
                 .collect();
             direct_time += started.elapsed().as_micros();
             let started = Instant::now();
-            let response = call(&mut server, args.clone());
+            let response = call(&mut server, id, args.clone());
             delegated_time += started.elapsed().as_micros();
             let body = &response["result"]["structuredContent"];
             let findings = body["findings"].as_array().unwrap();
@@ -303,12 +321,15 @@ fn matched_fixture_benchmark() {
             let direct_payload = serde_json::to_vec(&json!({"request":args,"files":FILES}))
                 .unwrap()
                 .len();
-            let delegate_payload =
-                serde_json::to_vec(&rpc(2, "tools/call", json!({"name":TOOL,"arguments":args})))
-                    .unwrap()
-                    .len()
-                    + serde_json::to_vec(&response).unwrap().len()
-                    + 2;
+            let delegate_payload = serde_json::to_vec(&rpc(
+                id,
+                "tools/call",
+                json!({"name":TOOL,"arguments":args}),
+            ))
+            .unwrap()
+            .len()
+                + serde_json::to_vec(&response).unwrap().len()
+                + 2;
             reports.push((
                 total,
                 evidence_bytes,
@@ -328,6 +349,7 @@ fn matched_fixture_benchmark() {
             .all(|r| r.4["accounting"]["source_bytes"] == r.0));
         println!("inspected_each={inspected} delegated_source_delivered={delivered} snapshot={} cases={} direct_correct={direct_correct} delegated_correct={delegated_correct} median_context_reduction_pct={median} direct_payload={direct_payload} delegated_payload={delegated_payload} discovery_bytes={discovery_bytes} direct_us={direct_time} delegated_us={delegated_time}", snapshot(), cases.len());
         assert!(delegated_correct >= 11 && delegated_correct >= direct_correct);
+        assert_eq!((direct_correct, delegated_correct), (12, 12));
         assert!(median >= 30);
         if normalized.is_empty() {
             normalized = reports;
@@ -348,11 +370,41 @@ fn wire_allowances_at_boundary() {
     let over = bounded_reply(id, json!("x".repeat(RESPONSE - fixed)));
     assert_eq!(over["error"]["code"], -32603);
     let mut server = Server::default();
-    let mut frame = br#"{"jsonrpc":"2.0","id":3,"method":"ping"}"#.to_vec();
-    frame.resize(FRAME, b' ');
-    for _ in 0..(SESSION_INPUT / FRAME) {
+    for id in 0..(SESSION_INPUT / FRAME) {
+        let mut frame = serde_json::to_vec(&rpc(id as i32, "ping", json!({}))).unwrap();
+        frame.resize(FRAME, b' ');
         assert_eq!(server.handle(&frame).unwrap()["result"], json!({}));
     }
     assert_eq!(server.handle(b" ").unwrap()["error"]["code"], -32600);
     assert!(server.handle(b"{}").is_none());
+}
+
+#[test]
+fn metadata_and_subset_cannot_enlarge_authority() {
+    let mut server = setup("test", MCP);
+    let mut args = request("locate_source", "alpha");
+    args["paths"] = json!(["number.rs"]);
+    let params =
+        json!({"name":TOOL,"arguments":args,"_meta":{"root":"/","paths":[".env"],"exec":true}});
+    let result = process(&mut server, rpc(10, "tools/call", params)).unwrap();
+    let body = &result["result"]["structuredContent"];
+    assert_eq!(body["status"], "completed");
+    assert_eq!(
+        body["accounting"],
+        json!({"files":1,"source_bytes":FILES[0].1.len()})
+    );
+    assert_eq!(server.worker.source, FILES[0].1.len());
+    let mut invalid = request("locate_source", "alpha");
+    invalid["task_id"] = json!("é".repeat(33));
+    assert_eq!(call(&mut server, 11, invalid)["error"]["code"], -32602);
+    let params = json!({"name":TOOL,"arguments":request("locate_source","alpha"),"_meta":[]});
+    assert_eq!(
+        process(&mut server, rpc(12, "tools/call", params)).unwrap()["error"]["code"],
+        -32602
+    );
+    for (id, symbol) in [(13, "3"), (14, "3alpha")] {
+        let result = call(&mut server, id, request("locate_source", symbol));
+        assert_eq!(result["result"]["structuredContent"]["status"], "abstained");
+    }
+    assert_eq!(server.worker.source, FILES[0].1.len());
 }
