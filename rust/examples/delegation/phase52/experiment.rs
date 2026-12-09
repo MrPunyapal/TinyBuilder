@@ -412,6 +412,10 @@ fn suite(
 
 fn frozen_confirmation() -> (Vec<Case>, BTreeMap<String, BTreeSet<Span>>) {
     assert_eq!(
+        snapshot_for(CONFIRM),
+        "41db5efe95d1e6b00b9aa509c2fefac6803b03897608e2306ab123d455449178"
+    );
+    assert_eq!(
         hash(CASES.as_bytes()),
         "449eef8bf2d0b98515dd783898a87631b6018e618488223da7260631e0d5b9db"
     );
@@ -442,11 +446,28 @@ fn paired_representation_and_session_benchmark() {
             query,
         });
     }
-    assert!(suite(FILES, &cases, &gold, 12, false).1.is_empty());
+    let (original, original_misses, _) = suite(FILES, &cases, &gold, 12, false);
+    assert!(original_misses.is_empty());
+    assert_eq!(
+        [original.direct, original.a, original.b, original.c],
+        [9610, 20836, 20164, 18466]
+    );
     let (cases, gold) = frozen_confirmation();
     for n in [1, 4, 12, 24] {
         for cold in [true, false] {
-            suite(CONFIRM, &cases, &gold, n, cold);
+            let (metrics, _, _) = suite(CONFIRM, &cases, &gold, n, cold);
+            if n == 24 && !cold {
+                assert_eq!(
+                    [
+                        metrics.direct,
+                        metrics.direct_compact,
+                        metrics.a,
+                        metrics.b,
+                        metrics.c
+                    ],
+                    [19911, 19057, 41464, 39632, 35737]
+                );
+            }
         }
     }
     let (result, failures, mut proportions) = suite(CONFIRM, &cases, &gold, 28, false);

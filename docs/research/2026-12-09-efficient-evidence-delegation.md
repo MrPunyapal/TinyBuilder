@@ -76,7 +76,7 @@ The scorer alone reads confirmation/gold.json. It checks status and exact
 ordered-case evidence sets, exact 1-based ranges, full-file SHA-256 and
 matching source text, and rejects duplicate findings. Both request and gold
 files and all six sources are pinned by the freeze commit. The test pins the
-request manifest and gold SHA-256 values, and records snapshot
+request manifest and gold SHA-256 values, and asserts snapshot
 41db5efe95d1e6b00b9aa509c2fefac6803b03897608e2306ab123d455449178.
 Rust-like mill, JavaScript-like orbital, and Ruby-like harbor fixtures are
 hand-authored independent of the original fixtures. They remain inert text.
@@ -254,3 +254,15 @@ context or privileged operation is built here.
 | 12 | Draft PR and offline suite; platform workflow covers experiment | Current CI and independent review tracked on PR |
 
 No project-wide skill changes are justified by this standalone experiment.
+
+## Independent review follow-up
+
+The reviewer accepted the negative-result experiment subject to current CI.
+The benchmark now asserts the frozen source snapshot and all reported warm
+12-original and 24-confirmation comparator totals. The compact decoder is
+only a representation decoder. It does not authenticate arbitrary excerpt
+text, classification, accounting or proof of line existence on its own.
+Acceptance in the experiment requires canonical equality and the trusted
+source scorer. Deployment would first require standalone verified evidence
+admission and real dictionary establishment and reconnect tests. The modeled
+C metadata cost is not a deployed negotiation protocol measurement.
