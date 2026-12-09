@@ -1,0 +1,306 @@
+{
+  "t1": {
+    "status": "completed",
+    "evidence": [
+      [
+        "quarry/core.txt",
+        1
+      ]
+    ]
+  },
+  "t2": {
+    "status": "completed",
+    "evidence": [
+      [
+        "quarry/core.txt",
+        3
+      ],
+      [
+        "quarry/edges.txt",
+        1
+      ]
+    ]
+  },
+  "t3": {
+    "status": "completed",
+    "evidence": [
+      [
+        "quarry/core.txt",
+        2
+      ]
+    ]
+  },
+  "t4": {
+    "status": "completed",
+    "evidence": [
+      [
+        "quarry/core.txt",
+        2
+      ],
+      [
+        "quarry/mirror.txt",
+        1
+      ]
+    ]
+  },
+  "t5": {
+    "status": "completed",
+    "evidence": [
+      [
+        "quarry/core.txt",
+        3
+      ],
+      [
+        "quarry/edges.txt",
+        1
+      ],
+      [
+        "quarry/extra.txt",
+        1
+      ]
+    ]
+  },
+  "t6": {
+    "status": "completed",
+    "evidence": [
+      [
+        "quarry/checks.txt",
+        1
+      ]
+    ]
+  },
+  "t7": {
+    "status": "completed",
+    "evidence": [
+      [
+        "quarry/edges.txt",
+        1
+      ]
+    ]
+  },
+  "t8": {
+    "status": "completed",
+    "evidence": [
+      [
+        "quarry/edges.txt",
+        2
+      ]
+    ]
+  },
+  "c_unauthorized": {
+    "status": "denied",
+    "evidence": []
+  },
+  "c_stale": {
+    "status": "denied",
+    "evidence": []
+  },
+  "t11": {
+    "status": "completed",
+    "evidence": [
+      [
+        "ledger/core.txt",
+        1
+      ]
+    ]
+  },
+  "t12": {
+    "status": "completed",
+    "evidence": [
+      [
+        "ledger/core.txt",
+        3
+      ],
+      [
+        "ledger/edges.txt",
+        1
+      ]
+    ]
+  },
+  "t13": {
+    "status": "completed",
+    "evidence": [
+      [
+        "ledger/core.txt",
+        2
+      ]
+    ]
+  },
+  "t14": {
+    "status": "completed",
+    "evidence": [
+      [
+        "ledger/core.txt",
+        2
+      ],
+      [
+        "ledger/mirror.txt",
+        1
+      ]
+    ]
+  },
+  "t15": {
+    "status": "completed",
+    "evidence": [
+      [
+        "ledger/core.txt",
+        3
+      ],
+      [
+        "ledger/edges.txt",
+        1
+      ],
+      [
+        "ledger/extra.txt",
+        1
+      ]
+    ]
+  },
+  "t16": {
+    "status": "completed",
+    "evidence": [
+      [
+        "ledger/checks.txt",
+        1
+      ]
+    ]
+  },
+  "t17": {
+    "status": "completed",
+    "evidence": [
+      [
+        "ledger/core.txt",
+        4
+      ],
+      [
+        "ledger/edges.txt",
+        3
+      ]
+    ]
+  },
+  "t18": {
+    "status": "completed",
+    "evidence": [
+      [
+        "ledger/extra.txt",
+        1
+      ],
+      [
+        "ledger/extra.txt",
+        2
+      ]
+    ]
+  },
+  "c_missing": {
+    "status": "abstained",
+    "evidence": []
+  },
+  "c_unsupported": {
+    "status": "abstained",
+    "evidence": []
+  },
+  "t21": {
+    "status": "completed",
+    "evidence": [
+      [
+        "orchard/core.txt",
+        1
+      ]
+    ]
+  },
+  "t22": {
+    "status": "completed",
+    "evidence": [
+      [
+        "orchard/core.txt",
+        3
+      ],
+      [
+        "orchard/edges.txt",
+        1
+      ]
+    ]
+  },
+  "t23": {
+    "status": "completed",
+    "evidence": [
+      [
+        "orchard/core.txt",
+        2
+      ]
+    ]
+  },
+  "t24": {
+    "status": "completed",
+    "evidence": [
+      [
+        "orchard/core.txt",
+        2
+      ],
+      [
+        "orchard/mirror.txt",
+        1
+      ]
+    ]
+  },
+  "t25": {
+    "status": "completed",
+    "evidence": [
+      [
+        "orchard/core.txt",
+        3
+      ],
+      [
+        "orchard/edges.txt",
+        1
+      ],
+      [
+        "orchard/extra.txt",
+        1
+      ]
+    ]
+  },
+  "t26": {
+    "status": "completed",
+    "evidence": [
+      [
+        "orchard/checks.txt",
+        1
+      ]
+    ]
+  },
+  "t27": {
+    "status": "completed",
+    "evidence": [
+      [
+        "orchard/edges.txt",
+        2
+      ]
+    ]
+  },
+  "t28": {
+    "status": "completed",
+    "evidence": [
+      [
+        "orchard/core.txt",
+        4
+      ],
+      [
+        "orchard/edges.txt",
+        3
+      ],
+      [
+        "orchard/extra.txt",
+        2
+      ]
+    ]
+  },
+  "c_ambiguous": {
+    "status": "abstained",
+    "evidence": []
+  },
+  "c_projection_cut": {
+    "status": "abstained",
+    "evidence": []
+  }
+}
