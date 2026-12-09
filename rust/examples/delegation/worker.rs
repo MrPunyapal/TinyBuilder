@@ -536,3 +536,7 @@ mod tests;
 #[cfg(test)]
 #[path = "phase52/experiment.rs"]
 mod phase52;
+
+#[cfg(test)]
+#[path = "phase53/pilot.rs"]
+mod phase53;
