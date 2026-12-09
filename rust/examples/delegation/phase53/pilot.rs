@@ -988,8 +988,7 @@ fn supervisor_controls_use_separate_development_snapshot() {
     stale["snapshot"] = json!("wrong");
     let mut wrong_path = fake.clone();
     wrong_path["findings"][0]["path"] = json!(".env");
-    let mismatch =
-        json!({"result":{"structuredContent":fake,"content":[{"type":"text","text":"{}"}]}});
+    let mismatch = json!({"id":42,"jsonrpc":"2.0","result":{"structuredContent":fake,"content":[{"type":"text","text":"{}"}]}});
     for forged in [mismatch, wrap(stale), wrap(wrong_path), wrap(fake)] {
         let mut accounting = Cost::default();
         let outcome = finish_delegation(
