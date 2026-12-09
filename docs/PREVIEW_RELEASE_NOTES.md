@@ -1,8 +1,11 @@
-# Draft release notes for the standalone preview
+# Historical draft of the Python standalone release notes
 
-For internal review until the release is approved.
+These notes record an earlier Python packaging plan. See the
+[current native 0.1 release requirements](RELEASE_0_1.md).
 
-TinyBuilder is a free MIT-licensed local-first coding assistant. This candidate is intended to bundle Python 3.12 and llama.cpp, use separately selected GGUF models and provide a shared terminal experience. Windows x64, macOS ARM64 and Linux x64 are targets, not yet supported claims.
+The earlier plan called for bundling Python 3.12 and llama.cpp, with GGUF
+models installed separately. The planned targets were Windows x64, macOS ARM64,
+and Linux x64.
 
 Before publication replace pending entries with verified release metadata: candidate commit/tag, platform and minimum OS/CPU, artifact filename/exact bytes/SHA-256, signature and notarization status, runtime build, model catalog revision/license/digest/bytes, actual storage paths, CPU and acceleration evidence, known issues and links to acceptance runs. Publish only qualified combinations; omit unavailable artifacts rather than invent URLs. Attach notices and applicable license texts. Obtain explicit maintainer approval.
 

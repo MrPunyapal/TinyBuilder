@@ -2,18 +2,23 @@
 
 ## December 9, 2026
 
-Phase 5 is on pause. [PR #44](https://github.com/MrPunyapal/TinyBuilder/pull/44)
+Phase 5 research is complete. Development is on pause. [PR #44](https://github.com/MrPunyapal/TinyBuilder/pull/44)
 brought the reviewed work from #42 and #43 into
 [main at 633be29](https://github.com/MrPunyapal/TinyBuilder/commit/633be2913e1c626c8e10649bd765ae5c1af3006a).
 Six project CI workflows passed on that commit.
 
-- The [offline inspection study](research/2026-12-09-phase53-pilot.md) found
-  that delegation lost one answer that direct inspection got right. Direct
-  inspection remains the default for the evaluated tasks.
-- The standalone 0.1 preview remains on hold. The current
+- The [compact formats](research/2026-12-09-efficient-evidence-delegation.md)
+  used more bytes than direct inspection. In the
+  [offline inspection study](research/2026-12-09-phase53-pilot.md), direct
+  inspection answered 20 of 24 cases. Delegation and automatic routing each
+  answered 19. Keep direct inspection as the default for these tasks and the
+  other methods in the experiments.
+- The [portable evaluator PR](https://github.com/MrPunyapal/TinyBuilder/pull/28)
+  was closed as deferred. Its branch is preserved.
+- The standalone 0.1 preview remains on hold. The
   [readiness plans](research/2026-12-08-evaluator-and-runtime-readiness.md)
-  cover runtime, clean-machine, and evaluator checks. Keep candidate execution
-  separate until the evaluator is qualified and approved.
+  cover the pending runtime, clean-machine, and evaluator checks. Run candidates
+  only after the evaluator is qualified and the owner approves.
 - See [open pull requests](https://github.com/MrPunyapal/TinyBuilder/pulls)
   and [CI runs](https://github.com/MrPunyapal/TinyBuilder/actions) for live state.
 

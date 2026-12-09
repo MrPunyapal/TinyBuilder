@@ -1,8 +1,9 @@
 # TinyBuilder documentation
 
 TinyBuilder is an experimental command-line tool for inspecting source code.
-The Rust CLI can read and search files on its own, or answer questions using a
-local model. The Python prototype includes optional Laravel Boost support.
+The read-only Rust CLI can read and search files on its own, or answer
+questions using a local model. The Python prototype can edit files and run
+commands with permission. It also supports Laravel Boost over MCP.
 
 ## Getting started
 

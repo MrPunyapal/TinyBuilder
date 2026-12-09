@@ -1,6 +1,9 @@
-# Draft setup guide for the standalone preview
+# Historical setup plan for the standalone preview
 
-The following is the intended user journey. Exact buttons, filenames, paths, supported versions and model choices must be confirmed against the accepted candidate before publication. Today the [source quick start](QUICKSTART.md) remains the documented route.
+This guide records an earlier Python packaging plan, including proposed
+installers, model downloads, and write permissions. See the
+[current native 0.1 release requirements](RELEASE_0_1.md) for supported scope
+and the [Python quickstart](QUICKSTART.md) to run the prototype from source.
 
 ## Choose and verify an artifact
 

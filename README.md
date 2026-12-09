@@ -1,13 +1,14 @@
 # TinyBuilder
 
 TinyBuilder is an experimental command-line tool for inspecting source code
-with optional local models. The Rust CLI reads, searches, and inspects projects
-without a model. For model-assisted questions, it uses llama.cpp and a GGUF
-file you supply.
+with optional local models. The read-only Rust CLI reads, searches, and
+inspects projects without a model. For questions that use a model, it works
+with llama.cpp and a GGUF file you supply. File editing, command execution,
+and MCP are features of the separate Python prototype.
 
 The standalone 0.1 preview is on hold pending runtime, model, and clean-machine
 checks. The Python prototype is available from source for development and
-benchmarks.
+benchmarks. See the [release requirements](docs/RELEASE_0_1.md).
 
 - [Documentation](docs/index.md)
 - [Build the Rust CLI](rust/README.md)
@@ -45,13 +46,14 @@ troubleshooting.
 Native tool calling is the default. The optional strict JSON protocol accepts a
 single validated JSON object and supports five local tools. The optional
 `constrained` profile asks the server to apply a JSON schema. It requires
-server support for `response_format`. Requests to write files or run commands
-still require explicit permissions.
+server support for `response_format`.
 
-Use `--allow-write` and `--allow-exec` only in a trusted disposable project.
-To allow a specific command, give its exact argument array. See the
-[security guide](docs/SECURITY.md) for details about subprocesses and
-isolation.
+The Python CLI requires `--allow-write` for local file edits and `--allow-exec`
+for local commands. Use these flags only in a trusted disposable project.
+Without `--exec-command`, `--allow-exec` permits arbitrary commands under your
+account. An exact argument array controls which process starts. That process
+can still change files or launch other commands. See the
+[security guide](docs/SECURITY.md) for isolation requirements.
 
 ```bash
 tinybuilder chat 'Run the tests' --project /path/to/disposable-app --allow-exec \
@@ -69,7 +71,9 @@ php artisan boost:install
 
 Use native tool calling with the [example configuration](examples/mcp.json).
 TinyBuilder starts `php artisan boost:mcp` from the Laravel project directory
-and discovers the server's available tools. Configure only servers you trust.
+and discovers the server's available tools. MCP servers run separately and
+can write files or run commands regardless of TinyBuilder's local permission
+flags. Configure only servers you trust.
 
 ```bash
 tinybuilder chat "Use Boost to inspect my Laravel version and suggest a test" \
