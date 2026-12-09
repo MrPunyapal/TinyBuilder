@@ -1,4 +1,4 @@
-# Laracon March 2027 — ten-minute demonstration draft
+# Draft for the ten-minute Laracon demonstration in March 2027
 
 No successful standalone rehearsal or recording is asserted.
 

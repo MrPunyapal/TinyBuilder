@@ -1,8 +1,8 @@
-# TinyBuilder quick start — experimental preview
+# Python prototype quickstart
 
-TinyBuilder is a **local-first experimental coding agent**, not a production-safe
-autonomous programmer or an OS sandbox. It does not ship weights, train models,
-or require paid APIs.
+The Python prototype connects to a local model server. Install a model
+separately before running it. Use a trusted project and start with read-only
+inspection.
 
 ## Windows PowerShell
 

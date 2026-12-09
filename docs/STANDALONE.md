@@ -1,4 +1,4 @@
-# Standalone onboarding — draft, not a download announcement
+# Draft setup guide for the standalone preview
 
 The following is the intended user journey. Exact buttons, filenames, paths, supported versions and model choices must be confirmed against the accepted candidate before publication. Today the [source quick start](QUICKSTART.md) remains the documented route.
 
@@ -58,6 +58,6 @@ Before upgrading, back up preferences and any irreplaceable local data, close th
 
 Report ordinary reproducible bugs at the [issue tracker](https://github.com/MrPunyapal/TinyBuilder/issues): candidate SHA/version, OS/architecture, CPU/RAM/GPU, model revision/quantization, reproduction steps, expected/actual result and reviewed sanitized diagnostics. Omit secrets, absolute personal paths, private source, prompts/transcripts and memory files. For vulnerabilities follow [security reporting](SECURITY.md). Contributors should follow [CONTRIBUTING](../CONTRIBUTING.md) and the source quick start.
 
-### Provisional catalog entry — developer evidence only
+### Model catalog entry used in development
 
 The [model-manager PR](https://github.com/MrPunyapal/TinyBuilder/pull/11) reports the official Qwen2.5-Coder-1.5B-Instruct Q4_K_M GGUF pointer: `qwen2.5-coder-1.5b-instruct-q4_k_m.gguf`, 1,117,320,768 bytes, SHA-256 `cc324af070c2ecbfd324a30884d2f951a7ff756aba85cb811a6ec436933bb046`, Apache-2.0 as declared by the upstream card. The [immutable upload revision](https://huggingface.co/Qwen/Qwen2.5-Coder-1.5B-Instruct-GGUF/commit/2ab9f8f42af02fc212effaef7c4850c885e965f4) identifies the metadata, not downloaded bytes verified by this documentation workstream. Verify the pinned license and complete file before release. This entry is neither a recommendation nor a default and is not runtime-qualified.

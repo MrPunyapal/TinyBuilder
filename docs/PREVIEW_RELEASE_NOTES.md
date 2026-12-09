@@ -1,4 +1,6 @@
-# Proposed standalone experimental preview notes — DO NOT PUBLISH
+# Draft release notes for the standalone preview
+
+For internal review until the release is approved.
 
 TinyBuilder is a free MIT-licensed local-first coding assistant. This candidate is intended to bundle Python 3.12 and llama.cpp, use separately selected GGUF models and provide a shared terminal experience. Windows x64, macOS ARM64 and Linux x64 are targets, not yet supported claims.
 

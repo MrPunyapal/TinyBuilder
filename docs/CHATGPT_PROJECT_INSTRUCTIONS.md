@@ -1,4 +1,4 @@
-# TinyBuilder — ChatGPT project instructions
+# TinyBuilder instructions for ChatGPT projects
 
 Copy the text inside the block into TinyBuilder's Project instructions. This
 bootstrap intentionally points to repository guidance instead of duplicating
