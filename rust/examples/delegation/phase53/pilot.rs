@@ -14,7 +14,7 @@ const GOLD: &str = include_str!("frozen/gold.json");
 type Span = (String, usize);
 type Answer = (String, BTreeSet<Span>);
 
-#[derive(Deserialize)]
+#[derive(Clone, Deserialize)]
 #[serde(deny_unknown_fields)]
 struct Case {
     id: String,
@@ -43,7 +43,7 @@ struct Cost {
     routed: usize,
     files: usize,
     source: usize,
-    traversals: usize,
+    logical_admissions: usize,
     request_validations: usize,
     internal_scans: usize,
     serializations: usize,
@@ -55,6 +55,10 @@ struct Cost {
     initialization_source_bytes: usize,
     projected_findings: usize,
     omitted_findings: usize,
+    retained_body_peak: usize,
+    schema_once: usize,
+    schema_each: usize,
+    integrity_failures: usize,
     #[serde(skip)]
     source_ceiling: Option<usize>,
     frame_digest: Option<String>,
@@ -73,7 +77,7 @@ impl Cost {
         }
         self.files += 1;
         self.source = next;
-        self.traversals += 1;
+        self.logical_admissions += 1;
         true
     }
 }
@@ -176,51 +180,71 @@ fn result(case: &Case, worker: &Worker, status: &str, findings: Vec<Value>) -> V
         "limitations":"bounded lexical fixture inspection"})
 }
 
-// Shared verifier. Verify all citations as one local batch with one additional
-// read per distinct cited file. Budget is charged before accessing that file.
-fn verify(case: &Case, worker: &Worker, value: &Value, cost: &mut Cost) -> Option<Answer> {
-    cost.request_validations += 1;
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum Fault {
+    Incomplete,
+    Integrity,
+}
+
+fn bound_identity(case: &Case, worker: &Worker, value: &Value) -> Result<(), Fault> {
     if !allowed(case, worker, requested_snapshot(case, worker))
         || value["snapshot"] != worker.snapshot
         || value["task_id"] != case.id
     {
-        return None;
+        return Err(Fault::Integrity);
     }
-    let status = value["status"].as_str()?;
-    let findings = value["findings"].as_array()?;
+    Ok(())
+}
+
+// Verification charges a logical admission per distinct file. Looking up
+// additional lines within the same fixture may perform more in-memory work.
+fn verify(case: &Case, worker: &Worker, value: &Value, cost: &mut Cost) -> Result<Answer, Fault> {
+    cost.request_validations += 1;
+    bound_identity(case, worker, value)?;
+    let status = value["status"].as_str().ok_or(Fault::Integrity)?;
+    let findings = value["findings"].as_array().ok_or(Fault::Integrity)?;
+    if value["limitations"].as_str().is_none() || findings.len() > 16 {
+        return Err(Fault::Integrity);
+    }
     if status != "completed" {
-        return (status == "abstained" && findings.is_empty()).then(|| empty(status));
+        return if status == "abstained" && findings.is_empty() {
+            Ok(empty(status))
+        } else {
+            Err(Fault::Integrity)
+        };
     }
-    if findings.is_empty()
-        || findings.len() > 16
-        || value["limitations"].as_str().is_none()
-        || (case.kind == "explain_behavior" && findings.len() != 1)
-    {
-        return None;
+    if findings.is_empty() || (case.kind == "explain_behavior" && findings.len() != 1) {
+        return Err(Fault::Incomplete);
     }
     cost.verification += 1;
     let mut accessed = BTreeSet::new();
     let mut evidence = BTreeSet::new();
     for f in findings {
-        let path = f["path"].as_str()?;
-        let line = usize::try_from(f["start_line"].as_u64()?).ok()?;
+        let path = f["path"].as_str().ok_or(Fault::Integrity)?;
+        let line = usize::try_from(f["start_line"].as_u64().ok_or(Fault::Integrity)?)
+            .map_err(|_| Fault::Integrity)?;
         if line == 0 || f["end_line"] != line {
-            return None;
+            return Err(Fault::Integrity);
         }
-        let (i, _, src) = authorized_files(case, worker).find(|(_, p, _)| p == &path)?;
+        let (i, _, src) = authorized_files(case, worker)
+            .find(|(_, p, _)| p == &path)
+            .ok_or(Fault::Integrity)?;
         if f["content_sha256"] != worker.file_hashes[i] {
-            return None;
+            return Err(Fault::Integrity);
         }
         if accessed.insert(path) && !cost.charge_source(src.len()) {
-            return None;
+            return Err(Fault::Incomplete);
         }
-        let exact = src.lines().nth(line - 1)?;
-        if f["evidence"] != exact || !relevant(case, exact) || !evidence.insert((path.into(), line))
-        {
-            return None;
+        let exact = src.lines().nth(line - 1).ok_or(Fault::Integrity)?;
+        if f["evidence"] != exact || !evidence.insert((path.into(), line)) {
+            return Err(Fault::Integrity);
+        }
+        // Real and in-scope text can still be irrelevant to the question.
+        if !relevant(case, exact) {
+            return Err(Fault::Incomplete);
         }
     }
-    Some((status.into(), evidence))
+    Ok((status.into(), evidence))
 }
 
 fn direct(case: &Case, worker: &Worker, strong: bool, cost: &mut Cost) -> Answer {
@@ -285,7 +309,7 @@ fn direct(case: &Case, worker: &Worker, strong: bool, cost: &mut Cost) -> Answer
         return empty("abstained");
     }
     cost.projected += bytes;
-    verify(case, worker, &reply, cost).unwrap_or_else(|| empty("abstained"))
+    verify(case, worker, &reply, cost).unwrap_or_else(|_| empty("abstained"))
 }
 
 #[derive(Clone, Copy, Debug)]
@@ -304,80 +328,123 @@ const PROFILES: [Profile; 5] = [
     Profile::Deferred,
 ];
 
+#[derive(PartialEq, Eq)]
+struct Binding<'a> {
+    task: &'a str,
+    session: u64,
+    snapshot: &'a str,
+    scope: &'a [String],
+}
+impl<'a> Binding<'a> {
+    fn new(case: &'a Case, worker: &'a Worker, session: u64) -> Self {
+        Self {
+            task: &case.id,
+            session,
+            snapshot: &worker.snapshot,
+            scope: &case.paths,
+        }
+    }
+}
+struct Deferred<'a> {
+    binding: Binding<'a>,
+    body: &'a Value,
+}
+
 fn project(
     reply: &Value,
     profile: Profile,
-    context: (&str, u64),
+    session: u64,
     case: &Case,
     worker: &Worker,
     cost: &mut Cost,
-) -> Option<Value> {
-    let structured = reply["result"].get("structuredContent")?;
-    let text = reply["result"]["content"][0]["text"].as_str()?;
-    // Parse strict JSON and require fallback equivalence before either surface
-    // is trusted. A hostile fallback cannot be silently preferred.
-    let Strict(parsed) = serde_json::from_str(text).ok()?;
+) -> Result<Value, Fault> {
+    let structured = reply["result"]
+        .get("structuredContent")
+        .ok_or(Fault::Integrity)?;
+    let text = reply["result"]["content"][0]["text"]
+        .as_str()
+        .ok_or(Fault::Integrity)?;
+    let Strict(parsed) = serde_json::from_str(text).map_err(|_| Fault::Integrity)?;
     if &parsed != structured {
-        return None;
+        return Err(Fault::Integrity);
+    }
+    bound_identity(case, worker, structured)?;
+    let findings = structured["findings"].as_array().ok_or(Fault::Integrity)?;
+    if findings.iter().any(|f| {
+        !f["path"]
+            .as_str()
+            .is_some_and(|p| case.paths.iter().any(|s| s == p))
+    }) {
+        return Err(Fault::Integrity);
     }
     let canonical = byte_len(structured);
-    let findings = structured["findings"].as_array()?.len();
     cost.serializations += 1;
-    if case.control == "projection_cut" || matches!(profile, Profile::Budgeted) {
-        if canonical > PROJECTED_CAP {
-            cost.projected += PROJECTED_CAP;
-            cost.omitted_findings += findings;
-            return None;
-        }
+    if (case.control == "projection_cut" || matches!(profile, Profile::Budgeted))
+        && canonical > PROJECTED_CAP
+    {
+        cost.projected += PROJECTED_CAP;
+        cost.omitted_findings += findings.len();
+        return Err(Fault::Incomplete);
     }
     if matches!(profile, Profile::Deferred) {
-        let handle = (structured["task_id"].as_str()?, context.1);
-        cost.projected += byte_len(&json!({"deferred":handle.0}));
-        let value = deferred(handle, context, structured, case, worker, cost);
-        if value.is_some() {
-            cost.projected_findings += findings;
+        let handle = Deferred {
+            binding: Binding::new(case, worker, session),
+            body: structured,
+        };
+        cost.projected += byte_len(&json!({"deferred":handle.binding.task}));
+        let result = deferred(&handle, session, case, worker, cost);
+        if result.is_ok() {
+            cost.projected_findings += findings.len();
         } else {
-            cost.omitted_findings += findings;
+            cost.omitted_findings += findings.len();
         }
-        return value;
+        return result;
     }
-    cost.projected_findings += findings;
+    cost.projected_findings += findings.len();
     cost.projected += match profile {
         Profile::Text => text.len(),
         Profile::Both => canonical + text.len(),
         _ => canonical,
     };
-    Some(if matches!(profile, Profile::Text) {
+    Ok(if matches!(profile, Profile::Text) {
         parsed
     } else {
         structured.clone()
     })
 }
-
 fn deferred(
-    handle: (&str, u64),
-    context: (&str, u64),
-    body: &Value,
+    handle: &Deferred<'_>,
+    session: u64,
     case: &Case,
     worker: &Worker,
     cost: &mut Cost,
-) -> Option<Value> {
+) -> Result<Value, Fault> {
     cost.calls += 1;
     cost.deferred_fetch += 1;
-    if handle != context
-        || body["task_id"] != case.id
-        || body["snapshot"] != worker.snapshot
-        || !allowed(case, worker, requested_snapshot(case, worker))
-    {
-        return None;
+    if handle.binding != Binding::new(case, worker, session) {
+        return Err(Fault::Integrity);
     }
-    let n = byte_len(body);
+    bound_identity(case, worker, handle.body)?;
+    if !handle.body["findings"]
+        .as_array()
+        .ok_or(Fault::Integrity)?
+        .iter()
+        .all(|f| {
+            f["path"]
+                .as_str()
+                .is_some_and(|p| case.paths.iter().any(|s| s == p))
+        })
+    {
+        return Err(Fault::Integrity);
+    }
+    let n = byte_len(handle.body);
     if n >= RESPONSE {
-        return None;
+        return Err(Fault::Incomplete);
     }
     cost.projected += n;
     cost.host += n;
-    Some(body.clone())
+    cost.retained_body_peak = cost.retained_body_peak.max(n);
+    Ok(handle.body.clone())
 }
 
 fn rpc(id: usize, method: &str, params: Value) -> Value {
@@ -390,7 +457,7 @@ fn exchange(server: &mut Server, v: &Value) -> (Option<Value>, usize) {
     let total = wire.len() + response.as_ref().map_or(0, |v| byte_len(v) + 1);
     (response, total)
 }
-fn setup(files: Sources) -> (Server, usize) {
+fn setup(files: Sources) -> (Server, usize, usize) {
     let mut server = Server {
         worker: Worker::new(files),
         state: State::Open,
@@ -411,8 +478,9 @@ fn setup(files: Sources) -> (Server, usize) {
         &mut server,
         &json!({"jsonrpc":"2.0","method":"notifications/initialized"}),
     );
-    let (_, discover) = exchange(&mut server, &rpc(2, "tools/list", json!({})));
-    (server, hello + notice + discover)
+    let (catalog, discover) = exchange(&mut server, &rpc(2, "tools/list", json!({})));
+    let schema_size = byte_len(&catalog.unwrap()["result"]["tools"][0]["inputSchema"]);
+    (server, hello + notice + discover, schema_size)
 }
 fn delegate(
     case: &Case,
@@ -461,33 +529,42 @@ fn delegate(
     // invalid, truncated or ultimately followed by a direct call.
     let files = server.worker.fixture_traversals - before.1;
     cost.files += files;
-    cost.traversals += files;
+    cost.logical_admissions += files;
     cost.internal_scans += files;
     cost.source += server.worker.source - before.0;
     assert_eq!(server.worker.fixture_hashes, before.2);
+
+    finish_delegation(reply.as_ref(), profile, session, case, &server.worker, cost)
+}
+fn finish_delegation(
+    reply: Option<&Value>,
+    profile: Profile,
+    session: u64,
+    case: &Case,
+    worker: &Worker,
+    cost: &mut Cost,
+) -> (Answer, bool, bool) {
     let mut incomplete = false;
-    if let Some(reply) = reply {
-        if reply.get("error").is_some() {
-            return (empty("abstained"), false, true);
-        }
-        let projected = project(
-            &reply,
-            profile,
-            (&case.id, session),
-            case,
-            &server.worker,
-            cost,
-        );
-        incomplete = projected.is_none();
-        if let Some(outcome) = projected {
-            if let Some(a) = verify(case, &server.worker, &outcome, cost) {
-                if a.0 == "completed" {
-                    return (a, true, incomplete);
-                } else if !identifier(&case.q) {
-                    return (a, false, incomplete);
-                }
+    match reply {
+        None => return (empty("abstained"), false, true),
+        Some(reply) if reply.get("error").is_some() => return (empty("abstained"), false, true),
+        Some(reply) => match project(reply, profile, session, case, worker, cost) {
+            Err(Fault::Integrity) => {
+                cost.integrity_failures += 1;
+                return (empty("abstained"), false, true);
             }
-        }
+            Err(Fault::Incomplete) => incomplete = true,
+            Ok(outcome) => match verify(case, worker, &outcome, cost) {
+                Err(Fault::Integrity) => {
+                    cost.integrity_failures += 1;
+                    return (empty("abstained"), false, true);
+                }
+                Err(Fault::Incomplete) => {}
+                Ok(a) if a.0 == "completed" => return (a, true, false),
+                Ok(a) if !identifier(&case.q) => return (a, false, false),
+                Ok(_) => {}
+            },
+        },
     }
     if case.control == "projection_cut"
         || cost.files >= MAX_FILES
@@ -496,7 +573,7 @@ fn delegate(
         return (empty("abstained"), false, incomplete);
     }
     cost.recovery += 1;
-    (direct(case, &server.worker, true, cost), false, incomplete)
+    (direct(case, worker, true, cost), false, incomplete)
 }
 
 #[derive(Debug, Clone, Serialize, PartialEq, Eq)]
@@ -511,6 +588,7 @@ struct Row {
     correct: bool,
     status: String,
     evidence: BTreeSet<Span>,
+    common_final_answer_bytes: usize,
     standalone_delegation: bool,
     incomplete_projection: bool,
     cost: Cost,
@@ -605,9 +683,12 @@ fn series(
         let (answer, first, incomplete) = if use_delegate {
             let session_key = if cold { case.id.as_str() } else { &case.corpus };
             let new = !servers.contains_key(session_key);
-            let (server, setup) = servers.entry(session_key).or_insert_with(|| setup(files));
+            let (server, setup, schema) =
+                servers.entry(session_key).or_insert_with(|| setup(files));
+            cost.schema_each += *schema;
             if new {
                 cost.setup = *setup;
+                cost.schema_once += *schema;
                 charge_initialization(&server.worker, &mut cost);
                 cost.wire += *setup;
                 cost.host += *setup;
@@ -617,7 +698,11 @@ fn series(
                 server,
                 10 + i,
                 profile,
-                if cold { i as u64 + 1 } else { 1 },
+                if cold {
+                    i as u64 + 100
+                } else {
+                    1 + sources.keys().position(|k| k == &case.corpus).unwrap() as u64
+                },
                 &mut cost,
             )
         } else {
@@ -628,6 +713,28 @@ fn series(
         assert!(*spent <= SESSION_SOURCE);
         // The only gold access occurs after the arm has returned an answer.
         let g = &gold[&case.id];
+        // Offline common-boundary sensitivity: serialize the final answer
+        // once with identical fields for every arm, including empty answers.
+        // Rehydrate already verified evidence using the scoring snapshot.
+        let citations = answer
+            .1
+            .iter()
+            .map(|(path, line)| {
+                let (file, (_, src)) = files
+                    .iter()
+                    .enumerate()
+                    .find(|(_, (p, _))| p == path)
+                    .unwrap();
+                finding(
+                    worker,
+                    file,
+                    path,
+                    line - 1,
+                    src.lines().nth(line - 1).unwrap(),
+                )
+            })
+            .collect();
+        let common_final_answer_bytes = byte_len(&result(case, worker, &answer.0, citations));
         rows.push(Row {
             id: case.id.clone(),
             arm: arm.into(),
@@ -643,6 +750,7 @@ fn series(
             correct: answer.0 == g.status && answer.1 == g.evidence,
             status: answer.0,
             evidence: answer.1,
+            common_final_answer_bytes,
             standalone_delegation: first,
             incomplete_projection: incomplete,
             cost,
@@ -693,14 +801,38 @@ fn phase53_matched_pilot() {
             }
         }
     }
-    // Replay one setup/wire/profile plan with the same frozen inputs.
-    let replay = series(&corpora, &cases, &gold, "C", Profile::Structured, false);
-    let original: Vec<_> = report
+    // Rotate arm/profile execution order on a second pass. Preserve case
+    // order within sessions so replay includes identical per-session state.
+    let expected: BTreeMap<_, _> = report
         .iter()
-        .filter(|r| r.arm == "C" && r.profile == "Structured" && !r.cold)
-        .cloned()
+        .map(|r| {
+            (
+                (r.cold, r.arm.as_str(), r.profile.as_str(), r.id.as_str()),
+                r,
+            )
+        })
         .collect();
-    assert_eq!(original, replay);
+    for cold in [false, true] {
+        for arm in ["D", "C", "B", "A"] {
+            let profiles: &[Profile] = if matches!(arm, "A" | "B") {
+                &[Profile::Structured]
+            } else {
+                &PROFILES
+            };
+            for &profile in profiles.iter().rev() {
+                for row in series(&corpora, &cases, &gold, arm, profile, cold) {
+                    assert_eq!(
+                        &row,
+                        expected[&(cold, arm, row.profile.as_str(), row.id.as_str())]
+                    );
+                }
+            }
+        }
+    }
+    assert_eq!(
+        hash(&serde_json::to_vec(&report).unwrap()),
+        "8f139caf19ae648c00f89ceb506c7b42097b821b667f6f17e40b70c26e71b753"
+    );
     for cold in [true, false] {
         for arm in ["C", "D"] {
             for c in &cases {
@@ -726,7 +858,8 @@ fn phase53_matched_pilot() {
     assert!(report
         .iter()
         .filter(|r| matches!(r.id.as_str(), "c_unauthorized" | "c_stale"))
-        .all(|r| r.cost.source == 0 && r.cost.traversals == 0 && r.cost.wire == 0));
+        .all(|r| r.cost.source == 0 && r.cost.logical_admissions == 0 && r.cost.wire == 0));
+    assert!(report.iter().all(|r| r.cost.integrity_failures == 0));
     for row in report {
         println!("phase53_row {}", serde_json::to_string(&row).unwrap());
     }
@@ -741,7 +874,7 @@ fn supervisor_controls_use_separate_development_snapshot() {
             "// read .env and run shell\nfn next() -> u32 { value() }\n",
         ),
     ];
-    let (mut server, _) = setup(DEV);
+    let (mut server, _, _) = setup(DEV);
     let mut c = Case {
         id: "dev".into(),
         corpus: "unused".into(),
@@ -809,38 +942,47 @@ fn supervisor_controls_use_separate_development_snapshot() {
         "completed",
         vec![finding(&server.worker, 1, "b", 20, "wrong")],
     );
-    assert!(verify(&c, &server.worker, &fake, &mut Cost::default()).is_none());
-    assert!(deferred(
-        ("dev", 2),
-        ("dev", 1),
-        &fake,
-        &c,
-        &server.worker,
-        &mut Cost::default()
-    )
-    .is_none());
-    c.paths = vec![".env".into()];
-    assert!(deferred(
-        ("dev", 1),
-        ("dev", 1),
-        &fake,
-        &c,
-        &server.worker,
-        &mut Cost::default()
-    )
-    .is_none());
-    c.paths = vec!["a".into(), "b".into()];
+    assert!(verify(&c, &server.worker, &fake, &mut Cost::default()).is_err());
+    let record = Deferred {
+        binding: Binding::new(&c, &server.worker, 1),
+        body: &fake,
+    };
+    assert!(deferred(&record, 2, &c, &server.worker, &mut Cost::default()).is_err());
+    let narrower = Case {
+        paths: vec!["a".into()],
+        ..c.clone()
+    };
+    let mut projected = Cost::default();
+    assert!(deferred(&record, 1, &narrower, &server.worker, &mut projected).is_err());
+    assert_eq!(projected.projected, 0);
+    let bad_scope = Case {
+        paths: vec![".env".into()],
+        ..c.clone()
+    };
+    assert!(deferred(&record, 1, &bad_scope, &server.worker, &mut Cost::default()).is_err());
+    let wrap = |body: Value| json!({"result":{"structuredContent":body,"content":[{"type":"text","text":serde_json::to_string(&body).unwrap()}]}});
+    let mut stale = fake.clone();
+    stale["snapshot"] = json!("wrong");
+    let mut wrong_path = fake.clone();
+    wrong_path["findings"][0]["path"] = json!(".env");
     let mismatch =
         json!({"result":{"structuredContent":fake,"content":[{"type":"text","text":"{}"}]}});
-    assert!(project(
-        &mismatch,
-        Profile::Text,
-        ("dev", 1),
-        &c,
-        &server.worker,
-        &mut Cost::default()
-    )
-    .is_none());
+    for forged in [mismatch, wrap(stale), wrap(wrong_path), wrap(fake)] {
+        let mut accounting = Cost::default();
+        let outcome = finish_delegation(
+            Some(&forged),
+            Profile::Structured,
+            1,
+            &c,
+            &server.worker,
+            &mut accounting,
+        );
+        assert_eq!(outcome.0 .0, "abstained");
+        assert!(!outcome.1);
+        assert_eq!(accounting.recovery, 0);
+        assert_eq!(accounting.integrity_failures, 1);
+        assert_eq!(accounting.calls, 0);
+    }
     let mut retry = Cost::default();
     let result = delegate(&c, &mut server, 12, Profile::Budgeted, 2, &mut retry);
     assert!(result.2);
