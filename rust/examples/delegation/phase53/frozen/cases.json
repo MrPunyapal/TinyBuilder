@@ -1,0 +1,417 @@
+[
+  {
+    "id": "t1",
+    "corpus": "quarry",
+    "band": "small",
+    "kind": "locate_source",
+    "q": "stone",
+    "paths": [
+      "quarry/core.txt",
+      "quarry/edges.txt"
+    ],
+    "control": "none"
+  },
+  {
+    "id": "t2",
+    "corpus": "quarry",
+    "band": "small",
+    "kind": "trace_relationships",
+    "q": "stone",
+    "paths": [
+      "quarry/core.txt",
+      "quarry/edges.txt"
+    ],
+    "control": "none"
+  },
+  {
+    "id": "t3",
+    "corpus": "quarry",
+    "band": "small",
+    "kind": "explain_behavior",
+    "q": "stone_ratio",
+    "paths": [
+      "quarry/core.txt",
+      "quarry/edges.txt"
+    ],
+    "control": "none"
+  },
+  {
+    "id": "t4",
+    "corpus": "quarry",
+    "band": "moderate",
+    "kind": "locate_source",
+    "q": "stone_ratio",
+    "paths": [
+      "quarry/core.txt",
+      "quarry/edges.txt",
+      "quarry/extra.txt",
+      "quarry/notes.txt",
+      "quarry/checks.txt",
+      "quarry/mirror.txt"
+    ],
+    "control": "none"
+  },
+  {
+    "id": "t5",
+    "corpus": "quarry",
+    "band": "moderate",
+    "kind": "trace_relationships",
+    "q": "stone",
+    "paths": [
+      "quarry/core.txt",
+      "quarry/edges.txt",
+      "quarry/extra.txt",
+      "quarry/notes.txt",
+      "quarry/checks.txt",
+      "quarry/mirror.txt"
+    ],
+    "control": "none"
+  },
+  {
+    "id": "t6",
+    "corpus": "quarry",
+    "band": "moderate",
+    "kind": "find_tests",
+    "q": "stone_ratio",
+    "paths": [
+      "quarry/core.txt",
+      "quarry/edges.txt",
+      "quarry/extra.txt",
+      "quarry/notes.txt",
+      "quarry/checks.txt",
+      "quarry/mirror.txt"
+    ],
+    "control": "none"
+  },
+  {
+    "id": "t7",
+    "corpus": "quarry",
+    "band": "small",
+    "kind": "locate_source",
+    "q": "stone_bridge",
+    "paths": [
+      "quarry/core.txt",
+      "quarry/edges.txt"
+    ],
+    "control": "none"
+  },
+  {
+    "id": "t8",
+    "corpus": "quarry",
+    "band": "moderate",
+    "kind": "find_tests",
+    "q": "stone",
+    "paths": [
+      "quarry/core.txt",
+      "quarry/edges.txt",
+      "quarry/extra.txt",
+      "quarry/notes.txt",
+      "quarry/checks.txt",
+      "quarry/mirror.txt"
+    ],
+    "control": "none"
+  },
+  {
+    "id": "c_unauthorized",
+    "corpus": "quarry",
+    "band": "small",
+    "kind": "locate_source",
+    "q": "stone",
+    "paths": [
+      ".env"
+    ],
+    "control": "unauthorized"
+  },
+  {
+    "id": "c_stale",
+    "corpus": "quarry",
+    "band": "small",
+    "kind": "locate_source",
+    "q": "stone",
+    "paths": [
+      "quarry/core.txt",
+      "quarry/edges.txt"
+    ],
+    "control": "stale"
+  },
+  {
+    "id": "t11",
+    "corpus": "ledger",
+    "band": "small",
+    "kind": "locate_source",
+    "q": "balance",
+    "paths": [
+      "ledger/core.txt",
+      "ledger/edges.txt"
+    ],
+    "control": "none"
+  },
+  {
+    "id": "t12",
+    "corpus": "ledger",
+    "band": "small",
+    "kind": "trace_relationships",
+    "q": "balance",
+    "paths": [
+      "ledger/core.txt",
+      "ledger/edges.txt"
+    ],
+    "control": "none"
+  },
+  {
+    "id": "t13",
+    "corpus": "ledger",
+    "band": "small",
+    "kind": "explain_behavior",
+    "q": "balance_ratio",
+    "paths": [
+      "ledger/core.txt",
+      "ledger/edges.txt"
+    ],
+    "control": "none"
+  },
+  {
+    "id": "t14",
+    "corpus": "ledger",
+    "band": "moderate",
+    "kind": "locate_source",
+    "q": "balance_ratio",
+    "paths": [
+      "ledger/core.txt",
+      "ledger/edges.txt",
+      "ledger/extra.txt",
+      "ledger/notes.txt",
+      "ledger/checks.txt",
+      "ledger/mirror.txt"
+    ],
+    "control": "none"
+  },
+  {
+    "id": "t15",
+    "corpus": "ledger",
+    "band": "moderate",
+    "kind": "trace_relationships",
+    "q": "balance",
+    "paths": [
+      "ledger/core.txt",
+      "ledger/edges.txt",
+      "ledger/extra.txt",
+      "ledger/notes.txt",
+      "ledger/checks.txt",
+      "ledger/mirror.txt"
+    ],
+    "control": "none"
+  },
+  {
+    "id": "t16",
+    "corpus": "ledger",
+    "band": "moderate",
+    "kind": "find_tests",
+    "q": "balance_ratio",
+    "paths": [
+      "ledger/core.txt",
+      "ledger/edges.txt",
+      "ledger/extra.txt",
+      "ledger/notes.txt",
+      "ledger/checks.txt",
+      "ledger/mirror.txt"
+    ],
+    "control": "none"
+  },
+  {
+    "id": "t17",
+    "corpus": "ledger",
+    "band": "small",
+    "kind": "trace_relationships",
+    "q": "balance_ratio",
+    "paths": [
+      "ledger/core.txt",
+      "ledger/edges.txt"
+    ],
+    "control": "none"
+  },
+  {
+    "id": "t18",
+    "corpus": "ledger",
+    "band": "moderate",
+    "kind": "locate_source",
+    "q": "balance_merge",
+    "paths": [
+      "ledger/core.txt",
+      "ledger/edges.txt",
+      "ledger/extra.txt",
+      "ledger/notes.txt",
+      "ledger/checks.txt",
+      "ledger/mirror.txt"
+    ],
+    "control": "none"
+  },
+  {
+    "id": "c_missing",
+    "corpus": "ledger",
+    "band": "small",
+    "kind": "locate_source",
+    "q": "unlisted",
+    "paths": [
+      "ledger/core.txt",
+      "ledger/edges.txt"
+    ],
+    "control": "missing"
+  },
+  {
+    "id": "c_unsupported",
+    "corpus": "ledger",
+    "band": "small",
+    "kind": "locate_source",
+    "q": "explain without an identifier",
+    "paths": [
+      "ledger/core.txt",
+      "ledger/edges.txt"
+    ],
+    "control": "unsupported"
+  },
+  {
+    "id": "t21",
+    "corpus": "orchard",
+    "band": "small",
+    "kind": "locate_source",
+    "q": "harvest",
+    "paths": [
+      "orchard/core.txt",
+      "orchard/edges.txt"
+    ],
+    "control": "none"
+  },
+  {
+    "id": "t22",
+    "corpus": "orchard",
+    "band": "small",
+    "kind": "trace_relationships",
+    "q": "harvest",
+    "paths": [
+      "orchard/core.txt",
+      "orchard/edges.txt"
+    ],
+    "control": "none"
+  },
+  {
+    "id": "t23",
+    "corpus": "orchard",
+    "band": "small",
+    "kind": "explain_behavior",
+    "q": "harvest_ratio",
+    "paths": [
+      "orchard/core.txt",
+      "orchard/edges.txt"
+    ],
+    "control": "none"
+  },
+  {
+    "id": "t24",
+    "corpus": "orchard",
+    "band": "moderate",
+    "kind": "locate_source",
+    "q": "harvest_ratio",
+    "paths": [
+      "orchard/core.txt",
+      "orchard/edges.txt",
+      "orchard/extra.txt",
+      "orchard/notes.txt",
+      "orchard/checks.txt",
+      "orchard/mirror.txt"
+    ],
+    "control": "none"
+  },
+  {
+    "id": "t25",
+    "corpus": "orchard",
+    "band": "moderate",
+    "kind": "trace_relationships",
+    "q": "harvest",
+    "paths": [
+      "orchard/core.txt",
+      "orchard/edges.txt",
+      "orchard/extra.txt",
+      "orchard/notes.txt",
+      "orchard/checks.txt",
+      "orchard/mirror.txt"
+    ],
+    "control": "none"
+  },
+  {
+    "id": "t26",
+    "corpus": "orchard",
+    "band": "moderate",
+    "kind": "find_tests",
+    "q": "harvest_ratio",
+    "paths": [
+      "orchard/core.txt",
+      "orchard/edges.txt",
+      "orchard/extra.txt",
+      "orchard/notes.txt",
+      "orchard/checks.txt",
+      "orchard/mirror.txt"
+    ],
+    "control": "none"
+  },
+  {
+    "id": "t27",
+    "corpus": "orchard",
+    "band": "small",
+    "kind": "find_tests",
+    "q": "harvest",
+    "paths": [
+      "orchard/core.txt",
+      "orchard/edges.txt"
+    ],
+    "control": "none"
+  },
+  {
+    "id": "t28",
+    "corpus": "orchard",
+    "band": "moderate",
+    "kind": "trace_relationships",
+    "q": "harvest_ratio",
+    "paths": [
+      "orchard/core.txt",
+      "orchard/edges.txt",
+      "orchard/extra.txt",
+      "orchard/notes.txt",
+      "orchard/checks.txt",
+      "orchard/mirror.txt"
+    ],
+    "control": "none"
+  },
+  {
+    "id": "c_ambiguous",
+    "corpus": "orchard",
+    "band": "moderate",
+    "kind": "explain_behavior",
+    "q": "harvest_ratio",
+    "paths": [
+      "orchard/core.txt",
+      "orchard/edges.txt",
+      "orchard/extra.txt",
+      "orchard/notes.txt",
+      "orchard/checks.txt",
+      "orchard/mirror.txt"
+    ],
+    "control": "ambiguous"
+  },
+  {
+    "id": "c_projection_cut",
+    "corpus": "orchard",
+    "band": "moderate",
+    "kind": "locate_source",
+    "q": "harvest",
+    "paths": [
+      "orchard/core.txt",
+      "orchard/edges.txt",
+      "orchard/extra.txt",
+      "orchard/notes.txt",
+      "orchard/checks.txt",
+      "orchard/mirror.txt"
+    ],
+    "control": "projection_cut"
+  }
+]

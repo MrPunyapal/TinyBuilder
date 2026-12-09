@@ -1,0 +1,3 @@
+function greet() { return "hello"; }
+function farewell() { return "bye"; }
+function welcome() { return greet(); }

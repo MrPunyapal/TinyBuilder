@@ -1,0 +1,4 @@
+function epochSlot() { return 8; }
+function driftLimit() { return 3; }
+function driftProbe() { return driftLimit(); }
+function note() { return "epochSlot"; }

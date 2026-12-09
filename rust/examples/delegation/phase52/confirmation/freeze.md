@@ -1,0 +1,3 @@
+# Confirmation freeze
+
+24 positive cases and four separate expected abstentions. Freeze exact file and line pairs before evaluation. Scorer requires exact set equality, completed status for positives, abstained status for negatives, no duplicate findings, valid line contents and file hashes. An ambiguous definition with both exact matches is intentional. Explicit references exclude string literals, comments and test assertions. All source is synthetic inert text. The three lineages use separate hand-authored Rust-like, JavaScript-like and Ruby-like patterns. Each task permits both files of its lineage. No tuning against this confirmation set after results. Historical fixtures and scoring remain separate.

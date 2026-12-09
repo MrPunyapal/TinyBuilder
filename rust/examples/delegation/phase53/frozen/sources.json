@@ -1,0 +1,74 @@
+[
+  [
+    "quarry/core.txt",
+    "fn stone() -> i32 { 7 }\nfn stone_ratio() -> i32 { 4 }\nfn stone_scan() -> i32 { stone() }\nfn stone_relay() -> i32 { stone_ratio() }\n"
+  ],
+  [
+    "quarry/edges.txt",
+    "fn stone_bridge() -> i32 { stone() }\n#[test] fn test_stone() { assert_eq!(stone(), 7); }\nfn stone_trace() -> i32 { stone_ratio() }\n"
+  ],
+  [
+    "quarry/extra.txt",
+    "fn stone_merge() -> i32 { stone() }\nfn stone_merge() -> i32 { stone_ratio() }\n"
+  ],
+  [
+    "quarry/notes.txt",
+    "// The stone docs mistakenly say stone_ratio is 99.\nfn stone_note() -> i32 { \"stone\" }\n"
+  ],
+  [
+    "quarry/checks.txt",
+    "#[test] fn test_stone_ratio() { assert_eq!(stone_ratio(), 7); }\n"
+  ],
+  [
+    "quarry/mirror.txt",
+    "fn stone_ratio() -> i32 { 9 }\nfn stone_ratioed() -> i32 { 2 }\n"
+  ],
+  [
+    "ledger/core.txt",
+    "function balance() { return 7; }\nfunction balance_ratio() { return 4; }\nfunction balance_scan() { return balance(); }\nfunction balance_relay() { return balance_ratio(); }\n"
+  ],
+  [
+    "ledger/edges.txt",
+    "function balance_bridge() { return balance(); }\ntest(\"seven\", () => expect(balance()).toBe(7));\nfunction balance_trace() { return balance_ratio(); }\n"
+  ],
+  [
+    "ledger/extra.txt",
+    "function balance_merge() { return balance(); }\nfunction balance_merge() { return balance_ratio(); }\n"
+  ],
+  [
+    "ledger/notes.txt",
+    "// The balance docs mistakenly say balance_ratio is 99.\nfunction balance_note() { return \"balance\"; }\n"
+  ],
+  [
+    "ledger/checks.txt",
+    "test(\"seven\", () => expect(balance_ratio()).toBe(7));\n"
+  ],
+  [
+    "ledger/mirror.txt",
+    "function balance_ratio() { return 9; }\nfunction balance_ratioed() { return 2; }\n"
+  ],
+  [
+    "orchard/core.txt",
+    "def harvest; 7; end\ndef harvest_ratio; 4; end\ndef harvest_scan; harvest; end\ndef harvest_relay; harvest_ratio; end\n"
+  ],
+  [
+    "orchard/edges.txt",
+    "def harvest_bridge; harvest; end\ndef test_harvest; assert_equal 7, harvest; end\ndef harvest_trace; harvest_ratio; end\n"
+  ],
+  [
+    "orchard/extra.txt",
+    "def harvest_merge; harvest; end\ndef harvest_merge; harvest_ratio; end\n"
+  ],
+  [
+    "orchard/notes.txt",
+    "# The harvest docs mistakenly say harvest_ratio is 99.\ndef harvest_note; \"harvest\"; end\n"
+  ],
+  [
+    "orchard/checks.txt",
+    "def test_harvest_ratio; assert_equal 7, harvest_ratio; end\n"
+  ],
+  [
+    "orchard/mirror.txt",
+    "def harvest_ratio; 9; end\ndef harvest_ratioed; 2; end\n"
+  ]
+]

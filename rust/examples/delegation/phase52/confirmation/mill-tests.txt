@@ -1,0 +1,4 @@
+#[test] fn checks_rye() { assert_eq!(grind_rye(), 17); }
+#[test] fn heat_regression() { assert_eq!(kiln_heat(), 32); }
+fn delivery() -> u32 { mill_next() }
+fn siloDry() -> u32 { 12 }
