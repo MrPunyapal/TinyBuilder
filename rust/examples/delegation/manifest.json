@@ -1,0 +1,14 @@
+[
+ ["locate_source","alpha","number.rs",1],
+ ["locate_source","greet","message.js",1],
+ ["locate_source","prefix","prefix.rb",2],
+ ["trace_relationships","alpha","number.rs",2],
+ ["trace_relationships","greet","message.js",3],
+ ["trace_relationships","prefix","prefix.rb",3],
+ ["explain_behavior","gamma","number.rs",3],
+ ["explain_behavior","farewell","message.js",2],
+ ["explain_behavior","prefix","prefix.rb",2],
+ ["find_tests","alpha","number.rs",4],
+ ["find_tests","beta","number.rs",5],
+ ["find_tests","prefix","prefix.rb",4]
+]

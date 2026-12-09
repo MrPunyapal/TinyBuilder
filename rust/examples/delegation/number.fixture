@@ -1,0 +1,5 @@
+fn alpha() -> u32 { 5 }
+fn beta() -> u32 { alpha() }
+fn gamma() -> u32 { 9 }
+#[test] fn test_alpha() { assert_eq!(alpha(), 5); }
+#[test] fn test_beta() { assert_eq!(beta(), 5); }

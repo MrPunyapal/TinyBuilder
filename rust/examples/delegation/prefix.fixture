@@ -1,0 +1,5 @@
+module Prefix
+  def prefix; "pre"; end
+  def joined; prefix; end
+  def test_prefix; assert_equal "pre", prefix; end
+end
