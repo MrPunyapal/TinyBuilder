@@ -12,7 +12,7 @@ use std::{
 
 pub const TEMPLATE: &str = "synthetic template";
 pub const PROMPT: &str = "synthetic rendered prompt";
-pub const BUILD: &str = "fixture-b12359";
+pub const BUILD: &str = "fixture-b12658";
 pub fn serve() -> Result<()> {
     let port = env::var("TB_PORT")?.parse::<u16>()?;
     let alias = env::var("TB_ALIAS")?;

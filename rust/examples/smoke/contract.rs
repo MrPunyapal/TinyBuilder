@@ -1,4 +1,4 @@
-//! Strict, non-streaming b12359 smoke response subset. No action decoding.
+//! Strict, non-streaming b12658 smoke response subset. No action decoding.
 use anyhow::{ensure, Result};
 use serde::{
     de::{self, MapAccess, SeqAccess, Visitor},
@@ -202,7 +202,7 @@ pub fn completion(v: &Value, alias: &str, build: &str, prompt: u64) -> Result<Va
 pub fn synthetic(alias: &str) -> Value {
     json!({"choices":[{"index":0,"message":{"role":"assistant","content":"OK"},"finish_reason":"stop"}],
         "created":1,"id":"chatcmpl-0123456789abcdefghijklmnopqrstuv","object":"chat.completion",
-        "model":alias,"system_fingerprint":"fixture-b12359",
+        "model":alias,"system_fingerprint":"fixture-b12658",
         "usage":{"prompt_tokens":12,"completion_tokens":2,"total_tokens":14,"prompt_tokens_details":{"cached_tokens":0}},
         "timings":{"cache_n":0,"prompt_n":12,"prompt_ms":24,"prompt_per_token_ms":2,"prompt_per_second":500,
             "predicted_n":2,"predicted_ms":4,"predicted_per_token_ms":4,"predicted_per_second":250}})
@@ -232,7 +232,7 @@ mod tests {
 
     #[test]
     fn pinned_choice_and_usage() {
-        let check = |v: &Value| completion(v, "session", "fixture-b12359", 12);
+        let check = |v: &Value| completion(v, "session", "fixture-b12658", 12);
         let v = decode(&serde_json::to_vec(&synthetic("session")).unwrap()).unwrap();
         check(&v).unwrap();
         // A tiny duration must not turn both sides of the tolerance check into infinity.

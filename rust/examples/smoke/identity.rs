@@ -9,10 +9,10 @@ use std::{
     path::{Path, PathBuf},
 };
 
-const MANIFEST: &str = "14e4d644a3ea6a082171bbe707bb705e3bfee1e01988943741a880fa89242693";
+const MANIFEST: &str = "b5830a3d4a70624d0b6211629f810f402d51c7983a88a445c1df94d3ad74ee5c";
 const MODEL: &str = "cc324af070c2ecbfd324a30884d2f951a7ff756aba85cb811a6ec436933bb046";
-const SERVER: &str = "38c5affb81c9a8f88f5538c7d11bc445e13bc46a2c6eda05694b8b31a8d45995";
-const IMPL: &str = "c81c23738405831cacda737e64ce8f08870d4f44beb63e3aa9515b3ad2e4286e";
+const SERVER: &str = "7405c3c0bf333fcaa35a51abfecb232d8bfa32da42bcfb97ef0d0cdb0d72228c";
+const IMPL: &str = "869f8a999dea7b17c617d778bb5209c495549e04f8926a0b520348d823387888";
 const REV: &str = "f86cb2c1fa58255f8052cc32aeede1b7482d4361";
 
 pub struct Pins {
@@ -84,6 +84,37 @@ fn digest(mut f: &File) -> Result<String> {
     Ok(format!("{:x}", h.finalize()))
 }
 
+// The supported verifier intentionally accepts historical product pins only.
+// This lab checks every file against the separately pinned b12658 manifest,
+// hashing the same handles that remain locked through Job cleanup.
+fn lock_inventory(
+    root: &Path,
+    mut files: serde_json::Map<String, serde_json::Value>,
+) -> Result<Vec<File>> {
+    let mut locks = Vec::new();
+    let mut saw_manifest = false;
+    for item in root.read_dir()? {
+        let item = item?;
+        let name = item
+            .file_name()
+            .into_string()
+            .map_err(|_| anyhow::anyhow!("invalid filename"))?;
+        if name == "runtime-manifest.json" {
+            ensure!(!saw_manifest, "duplicate manifest");
+            saw_manifest = true;
+            continue;
+        }
+        let expected = files
+            .remove(&name)
+            .ok_or_else(|| anyhow::anyhow!("unexpected runtime file"))?;
+        let file = lock(&item.path(), 256 << 20)?;
+        ensure!(expected == digest(&file)?, "runtime file identity");
+        locks.push(file);
+    }
+    ensure!(saw_manifest && files.is_empty(), "missing runtime file");
+    Ok(locks)
+}
+
 pub fn approved(record: &Path, expected_driver: &str) -> Result<Pins> {
     // An owner-reviewed private record must be bound before compiling an independently
     // reviewed live binary. A CLI switch or environment variable at run time cannot arm it.
@@ -112,25 +143,35 @@ pub fn approved(record: &Path, expected_driver: &str) -> Result<Pins> {
     };
     let root = PathBuf::from(field("runtime_root")?);
     plain(&root)?;
-    let mut locks = vec![driver_file];
-    for item in root.read_dir()? {
-        ensure!(locks.len() < 259, "inventory limit");
-        locks.push(lock(&item?.path(), 256 << 20)?);
-    }
-    let exe = tinybuilder::runtime::verify_runtime(&root)?;
+    let manifest = lock(&root.join("runtime-manifest.json"), 1 << 20)?;
     let mut raw = Vec::new();
-    lock(&root.join("runtime-manifest.json"), 1 << 20)?.read_to_end(&mut raw)?;
+    (&manifest).read_to_end(&mut raw)?;
     ensure!(
         format!("{:x}", Sha256::digest(&raw)) == MANIFEST,
         "manifest digest"
     );
     let inventory = contract::decode(&raw)?;
     ensure!(
-        inventory["revision"] == "b12359"
+        inventory["schema"] == 1
+            && inventory["revision"] == "b12658"
+            && inventory["os"] == "windows"
+            && inventory["architecture"] == "x64"
+            && inventory["backend"] == "cpu"
+            && inventory["executable"] == "llama-server.exe"
+            && inventory["archive"] == "llama-b12658-bin-win-cpu-x64.zip"
+            && inventory["archive_sha256"]
+                == "4d4d84a55dc6cf47ae22b3ff8b933b2f889e98452977924cf17dc409b620b6a8"
             && inventory["files"]["llama-server.exe"] == SERVER
             && inventory["files"]["llama-server-impl.dll"] == IMPL,
         "binary identity"
     );
+    // The exact manifest hash above also binds the dependency and notice lists.
+    let files = inventory["files"]
+        .as_object()
+        .ok_or_else(|| anyhow::anyhow!("inventory"))?;
+    let mut locks = lock_inventory(&root, files.clone())?;
+    locks.extend([driver_file, manifest]);
+    let exe = root.join("llama-server.exe");
     let model = PathBuf::from(field("model_path")?);
     ensure!(
         model.file_name().and_then(|s| s.to_str())
@@ -174,8 +215,8 @@ fn validate_record(data: &[u8], source: &str) -> Result<(serde_json::Value, Vec<
             && r["manifest_sha256"] == MANIFEST
             && r["model"] == "Qwen/Qwen2.5-Coder-1.5B-Instruct-GGUF"
             && r["quantization"] == "Q4_K_M"
-            && r["runtime"] == "b12359"
-            && r["runtime_source"] == "b1b770d90d94cad9e9ea5b993bdbc383a522fb28",
+            && r["runtime"] == "b12658"
+            && r["runtime_source"] == "03813c56e47f6cd7a9b9bc2ad8edcebed88ce342",
         "identity"
     );
     let field = |k: &str| {
@@ -211,6 +252,30 @@ mod tests {
     use super::*;
     use serde_json::json;
     #[test]
+    fn locked_fixture_inventory() {
+        let tmp = tempfile::tempdir().unwrap();
+        let root = tmp.path();
+        let manifest = root.join("runtime-manifest.json");
+        let dep = root.join("fixture.dll");
+        let hash = format!("{:x}", Sha256::digest(b"fixture"));
+        let files = json!({"fixture.dll":hash});
+        let check = || lock_inventory(root, files.as_object().unwrap().clone());
+        std::fs::write(&dep, b"fixture").unwrap();
+        assert!(check().is_err());
+        std::fs::write(manifest, b"fixture").unwrap();
+        let locks = check().unwrap();
+        assert!(std::fs::write(&dep, b"substitute").is_err());
+        drop(locks);
+        let extra = root.join("other.dll");
+        std::fs::write(&extra, b"extra").unwrap();
+        assert!(check().is_err());
+        std::fs::remove_file(extra).unwrap();
+        std::fs::write(&dep, b"substitute").unwrap();
+        assert!(check().is_err());
+        std::fs::remove_file(dep).unwrap();
+        assert!(check().is_err());
+    }
+    #[test]
     fn static_identity() {
         // No runtime arguments or file contents can supply a missing build binding.
         assert!(option_env!("TINYBUILDER_SMOKE_RECORD_SHA256").is_none());
@@ -222,7 +287,7 @@ mod tests {
         "license_reviewed":true,"license":"Apache-2.0","model_revision":REV,
         "model_sha256":MODEL,"model_bytes":1117320768u64,"manifest_sha256":MANIFEST,
         "model":"Qwen/Qwen2.5-Coder-1.5B-Instruct-GGUF","quantization":"Q4_K_M",
-        "runtime":"b12359","runtime_source":"b1b770d90d94cad9e9ea5b993bdbc383a522fb28",
+        "runtime":"b12658","runtime_source":"03813c56e47f6cd7a9b9bc2ad8edcebed88ce342",
         "template_sha256":hash,"prompt_sha256":hash,"tokenizer_sha256":hash,"source":source,
         "prompt_ids":[1,2],"runtime_root":"fixture","model_path":"fixture","build_info":"fixture"});
         let check = |v: &serde_json::Value| validate_record(v.to_string().as_bytes(), &source);
@@ -235,6 +300,15 @@ mod tests {
         for (key, value) in [
             ("model_sha256", json!(hash)),
             ("runtime", json!("b6500")),
+            ("runtime", json!("b12359")),
+            (
+                "runtime_source",
+                json!("b1b770d90d94cad9e9ea5b993bdbc383a522fb28"),
+            ),
+            (
+                "manifest_sha256",
+                json!("14e4d644a3ea6a082171bbe707bb705e3bfee1e01988943741a880fa89242693"),
+            ),
             ("source", json!("0".repeat(40))),
             ("extra", json!(false)),
             ("prompt_ids", json!([])),
