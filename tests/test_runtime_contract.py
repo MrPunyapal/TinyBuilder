@@ -75,16 +75,24 @@ class Controls(unittest.TestCase):
                 ([(1, "request"), (6, "complete")], "timeout"),
                 ([(0, "cancel"), (1, "request")], "cancelled"),
                 ([(1, "request"), (2, "cancel"), (2, "cancel"), (3, "complete")], "cancelled"),
-                ([(1, "complete"), (2, "shutdown"), (3, "cancel")], "cancelled"),
+                ([(0, "request"), (1, "complete"), (2, "shutdown"), (3, "cancel")], "cancelled"),
                 ([(1, "request"), (4, "complete")], "complete")]:
             with self.subTest(trace=events):
                 self.assertEqual(rc.terminal(events, 5), "cleanup_unverified")
                 self.assertEqual(rc.terminal(events+[(7, "cleanup")], 5), expected)
 
+        for events in [("complete",), ("request", "request"), ("request", "complete", "complete"),
+                       ("partial",), ("request", "complete", "partial"), ("cancel", "bad")]:
+            with self.assertRaises(ValueError):
+                rc.terminal(list(enumerate(events + ("cleanup",))), 10)
+
     def test_report(self):
         report = rc.evidence(rc.BASE, dict.fromkeys(rc.TESTS + rc.PYTHON, "pass"))
         raw = rc.encode(report)
         rc.validate(raw, rc.BASE)
+        with self.assertRaises(ValueError):
+            rc.validate(raw, rc.BASE, full=True)
+        rc.validate(rc.encode(dict(report, suite="full")), rc.BASE, full=True)
         with self.assertRaises(ValueError):
             rc.validate(raw, "a"*40)
         for key in ("runtime_evidence", "model_evidence", "semantic_correctness", "launch_authorized"):

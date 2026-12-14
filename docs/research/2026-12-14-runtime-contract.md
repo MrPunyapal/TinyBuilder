@@ -53,6 +53,7 @@ No dependency installation, historical source execution, model files or external
 python -m benchmarks.runtime_contract build/controls-1
 python -m benchmarks.runtime_contract build/controls-1 --validate
 python -m benchmarks.runtime_contract build/full-1 --full
+python -m benchmarks.runtime_contract build/full-1 --full --validate
 ```
 
 [Runner](../../benchmarks/runtime_contract.py) lines 138 onward bind the case set, expected
@@ -153,3 +154,34 @@ No host provisioning or changes to enforcement policy.
   groups passed. Compare final full verification and per-platform jobs on the draft PR.
   Review parser ambiguity, late acceptance and cancellation before any further authorization.
   No changes to training, release gates, paid services or user preferences.
+
+## Independent review of cd4c753fe9bc7befddf06075543b07d9fa2ab76d
+
+All ten blobs matched the checkout. Nine workflows covered the original head.
+The native matrices exercise the Rust controls, Python discovery runs the unit
+groups and the historical lane verifies archives. CI did not validate a full
+local report or qualify the simulated token counts.
+
+- Reproduced completion without request and duplicate acceptance in
+  benchmarks/runtime_contract.py:114-136. The corrected simulation requires
+  one request and one completion. Cleanup is a separate disposition.
+- Lines 166-205 made full and focused records indistinguishable and permitted
+  arbitrary edits to two product sources by filename. Schema 2 requires the
+  selected suite and pins the reviewed Git blobs. Old reports remain historical.
+  Report shape and a local commit cannot authenticate the executing machine.
+- rust/src/runtime_contract.rs:63-86 checked only the first credential and
+  did not check every verb. Lines 153-159 treated any connect error as proof
+  of release. Require one or zero expected credentials, the expected method
+  and explicit connection refusal. Synchronize the reader before owner drop.
+  This cannot prove the thread was inside the kernel or that descendants exited.
+- The extraction at runtime.rs:256 retains the caller budget. It does not
+  enforce final acceptance. Duplicate JSON, permissive completion parsing,
+  missing tree evidence and the client-only shutdown failure remain deliberate
+  characterization findings. Keep them visible and isolate stricter policy
+  in the subsequent experiment. No production parser or ownership change.
+
+The new explicit refusal check failed five of nine runtime tests at a
+2 s probe limit on Windows. Allowing 4 s for the separate refusal probe
+confirmed release in all nine tests. The 5 s owner drop budget is unchanged.
+All five Python groups passed. This diagnostic is separate from the
+experimental driver's end-to-end cleanup deadline.

@@ -114,12 +114,15 @@ def check_mock_completion(raw, budget):
 def terminal(events, deadline):
     """Policy simulation in logical ticks. Invalidate late or abandoned work."""
     outcome = "incomplete"
-    closed = False
+    requested = closed = False
     previous = -1
     for tick, event in events:
         if type(tick) is not int or tick < previous or closed:
             raise ValueError("invalid trace")
         previous = tick
+        if event not in {"startup", "ready", "request", "partial", "complete",
+                         "shutdown", "cancel", "cleanup"}:
+            raise ValueError("unknown event")
         if event == "cleanup":
             closed = True
         elif outcome in ("cancelled", "timeout"):
@@ -128,10 +131,16 @@ def terminal(events, deadline):
             outcome = "timeout"
         elif event == "cancel":
             outcome = "cancelled"
-        elif event == "complete":
+        elif event == "request" and not requested:
+            requested = True
+        elif event == "complete" and requested and outcome == "incomplete":
             outcome = "complete"
-        elif event not in ("startup", "ready", "request", "partial", "shutdown"):
-            raise ValueError("unknown event")
+        elif event == "shutdown" and outcome == "complete":
+            continue
+        elif event == "partial" and requested and outcome == "incomplete":
+            continue
+        elif event not in ("startup", "ready") or requested:
+            raise ValueError("invalid request sequence")
     return outcome if closed else "cleanup_unverified"
 
 
@@ -163,9 +172,9 @@ TESTS = sum(NATIVE.values(), ())
 PYTHON = ("test_identity", "test_accounting", "test_usage", "test_deadlines", "test_report")
 
 
-def evidence(head, results):
+def evidence(head, results, *, full=False):
     return {
-        "schema": 1, "source": head, "base": BASE, "platform": platform.system(),
+        "schema": 2, "suite": "full" if full else "focused", "source": head, "base": BASE, "platform": platform.system(),
         "arch": platform.machine(), "fixture_sha256": sha256(encode(FIXTURE)),
         "examples": [account(), account("π", ("one", "two"), units=24, overhead=6)],
         "cases": [{"id": name, "kind": kind, "expected": "pass", "observed": results.get(name, "missing")}
@@ -175,9 +184,9 @@ def evidence(head, results):
     }
 
 
-def validate(raw, head):
+def validate(raw, head, *, full=False):
     """Validate a successful report. Structural checks cannot authenticate a run."""
-    expected = evidence(head, dict.fromkeys(TESTS + PYTHON, "pass"))
+    expected = evidence(head, dict.fromkeys(TESTS + PYTHON, "pass"), full=full)
     if len(raw) > MAX_REPORT or encode(load_json(raw, "report")) != encode(expected):
         raise ValueError("incomplete, failed or stale controls")
 
@@ -198,6 +207,12 @@ def preflight():
                "docs/research/2026-12-14-runtime-smoke.md"}
     if set(git("diff", "--no-renames", "--name-only", BASE, "HEAD").splitlines()) - allowed:
         raise ValueError("changes outside reviewed scope")
+    for path, blob in {
+        "rust/src/runtime.rs": "26af538b8c3527ba99e2e7591c557ef2cb8ab4c4",
+        "rust/src/loopback.rs": "05a0b83bb264a335f5d2493aa14cc1cbcf001271",
+    }.items():
+        if git("rev-parse", f"HEAD:{path}") != blob:
+            raise ValueError("reviewed product source changed")
     historical = verify_historical()
     if (ROOT / "docs/research/evidence/matched-report.json").read_bytes() != historical:
         raise ValueError("historical report changed")
@@ -240,13 +255,13 @@ def run(directory, full):
                           re.escape(test) + r" \(test_runtime_contract\.Controls(?:\.\w+)?\)")
                 rows = [line for line in lines if re.fullmatch(prefix + r" \.\.\. .*", line)]
                 if len(rows) == 1:
-                    results[test] = "pass" if rows[0].endswith(" ... ok") else "fail"
+                    results[test] = "pass" if re.fullmatch(prefix + r" \.\.\. ok", rows[0]) else "fail"
                 else:
                     failures[name] = "missing_or_duplicate_test"
         if result.returncode:
             failures.setdefault(name, "test_failure" if any("FAILED" in l or l.startswith("FAIL:") for l in lines) else "runner_error")
         print(name, result.returncode, path.name, flush=True)
-    report = evidence(head, results)
+    report = evidence(head, results, full=full)
     if git("rev-parse", "HEAD") != head or git("status", "--porcelain"):
         failures["checkout"] = "changed"
     if failures:
@@ -255,20 +270,19 @@ def run(directory, full):
     (directory / "report.json").write_bytes(raw)
     if failures:
         print("Failed checks:", failures, file=sys.stderr)
-    validate(raw, head)
+    validate(raw, head, full=full)
     print(f"{len(results)} controls passed on {head}. Actual runtime and model remain unqualified.")
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("directory", type=Path, help="new ignored directory, e.g. build/controls-1")
-    mode = parser.add_mutually_exclusive_group()
-    mode.add_argument("--full", action="store_true")
-    mode.add_argument("--validate", action="store_true")
+    parser.add_argument("--full", action="store_true")
+    parser.add_argument("--validate", action="store_true")
     args = parser.parse_args()
     if args.validate:
         with (args.directory / "report.json").open("rb") as stream:
-            validate(stream.read(MAX_REPORT + 1), preflight())
+            validate(stream.read(MAX_REPORT + 1), preflight(), full=args.full)
         print("Model-free report matches this checkout and host.")
     else:
         run(args.directory, args.full)

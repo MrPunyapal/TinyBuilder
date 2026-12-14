@@ -54,9 +54,12 @@ fn http_helper() {
             }
             lines.push(line.trim().to_owned());
         }
-        let auth = lines
+        let mut credentials = lines
             .iter()
-            .find(|h| h.to_ascii_lowercase().starts_with("authorization:"));
+            .filter(|h| h.to_ascii_lowercase().starts_with("authorization:"));
+        let auth = credentials.next();
+        assert!(credentials.next().is_none());
+        assert!(lines[0].starts_with(if step == 5 { "POST " } else { "GET " }));
         let path = lines[0].split_whitespace().nth(1).unwrap();
         let mut status = 200;
         let mut body = json!({"status":"ok"});
@@ -155,7 +158,8 @@ fn fixture(case: &str, check: impl FnOnce(&mut Runtime)) {
     drop(rt);
     assert!(start.elapsed() < Duration::from_secs(5));
     assert!(
-        TcpStream::connect_timeout(&([127, 0, 0, 1], port).into(), Duration::from_secs(1)).is_err()
+        matches!(TcpStream::connect_timeout(&([127, 0, 0, 1], port).into(), Duration::from_secs(4)),
+                 Err(ref e) if e.kind() == std::io::ErrorKind::ConnectionRefused)
     );
 }
 
@@ -267,7 +271,12 @@ fn cancel_by_dropping_owner() {
         stream.set_read_timeout(Some(LIMIT)).unwrap();
         stream.read_exact(&mut [0]).unwrap(); // peer accepted, request pending
         assert!(rt.child.connection_owned(&stream).unwrap());
-        reader = Some(thread::spawn(move || stream.read(&mut [0])));
+        let (tx, rx) = std::sync::mpsc::sync_channel(0);
+        reader = Some(thread::spawn(move || {
+            tx.send(()).unwrap();
+            stream.read(&mut [0])
+        }));
+        rx.recv_timeout(LIMIT).unwrap();
     });
     match reader.unwrap().join().unwrap() {
         Ok(0) => (),
