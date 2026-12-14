@@ -12,6 +12,7 @@ from pathlib import Path
 from benchmarks.evidence_lanes import ROOT, load_json, sha256, verify_historical
 
 BASE = "d509cc202b163d0cee3ded35c600c08865c65733"
+REVIEW = "87701b1004f2b4e7cd0300352120683dbb8b303b"
 MAX_REQUEST = 256 * 1024
 MAX_REPORT = 64 * 1024
 PROMPT = "Reply with exactly OK."
@@ -168,13 +169,23 @@ NATIVE = {
         "process::tests::abrupt_parent_exit_stops_heartbeat",
     ),
 }
+NATIVE["mock_protocol"] += (
+    "contract::tests::reject_ambiguous_json", "contract::tests::pinned_choice_and_usage",
+    "policy::tests::measurement_stops", "policy::tests::deadline_and_cancel_fences",
+    "wire::tests::framing",
+)
+if sys.platform == "win32":
+    NATIVE["mock_protocol"] += ("identity::tests::static_identity",)
+    NATIVE["trusted_process"] += (
+        "windows::tests::ordinary_exit_and_foreign_listener", "tests::supervised_matrix",
+    )
 TESTS = sum(NATIVE.values(), ())
 PYTHON = ("test_identity", "test_accounting", "test_usage", "test_deadlines", "test_report")
 
 
 def evidence(head, results, *, full=False):
     return {
-        "schema": 2, "suite": "full" if full else "focused", "source": head, "base": BASE, "platform": platform.system(),
+        "schema": 3, "review": REVIEW, "suite": "full" if full else "focused", "source": head, "base": BASE, "platform": platform.system(),
         "arch": platform.machine(), "fixture_sha256": sha256(encode(FIXTURE)),
         "examples": [account(), account("π", ("one", "two"), units=24, overhead=6)],
         "cases": [{"id": name, "kind": kind, "expected": "pass", "observed": results.get(name, "missing")}
@@ -198,21 +209,22 @@ def git(*args):
 def preflight():
     if git("status", "--porcelain", "--untracked-files=all"):
         raise ValueError("clean committed checkout required")
-    git("merge-base", "--is-ancestor", BASE, "HEAD")
-    # Reject any change outside this review, including renamed historical files.
+    git("merge-base", "--is-ancestor", REVIEW, "HEAD")
     allowed = {".agents/skills/tinybuilder-release/SKILL.md", "docs/PROJECT_STATUS.md",
-               "benchmarks/runtime_contract.py", "tests/test_runtime_contract.py",
-               "rust/src/runtime.rs", "rust/src/loopback.rs", "rust/src/http_contract.rs",
-               "rust/src/runtime_contract.rs", "docs/research/2026-12-14-runtime-contract.md",
-               "docs/research/2026-12-14-runtime-smoke.md"}
-    if set(git("diff", "--no-renames", "--name-only", BASE, "HEAD").splitlines()) - allowed:
-        raise ValueError("changes outside reviewed scope")
-    for path, blob in {
-        "rust/src/runtime.rs": "26af538b8c3527ba99e2e7591c557ef2cb8ab4c4",
-        "rust/src/loopback.rs": "05a0b83bb264a335f5d2493aa14cc1cbcf001271",
-    }.items():
-        if git("rev-parse", f"HEAD:{path}") != blob:
-            raise ValueError("reviewed product source changed")
+               "benchmarks/runtime_contract.py", "docs/research/2026-12-14-runtime-phase2.md",
+               "rust/src/process.rs", "rust/src/process_windows.rs", "rust/examples/runtime_smoke.rs"}
+    allowed.update(f"rust/examples/smoke/{name}.rs" for name in
+                   ("contract", "fixture", "identity", "policy", "windows", "wire"))
+    if set(git("diff", "--no-renames", "--name-only", REVIEW, "HEAD").splitlines()) - allowed:
+        raise ValueError("changes outside stacked review")
+    # The only core change moves the same Windows module into a shared file.
+    outer = git("show", "HEAD:rust/src/process.rs")
+    shared = git("show", "HEAD:rust/src/process_windows.rs")
+    original = "mod windows {\n" + "\n".join("    " + line if line else ""
+                                             for line in shared.splitlines()) + "\n}"
+    if outer.replace('#[path = "process_windows.rs"]\nmod windows;', original) != git(
+            "show", f"{REVIEW}:rust/src/process.rs"):
+        raise ValueError("product ownership implementation changed")
     historical = verify_historical()
     if (ROOT / "docs/research/evidence/matched-report.json").read_bytes() != historical:
         raise ValueError("historical report changed")
@@ -225,7 +237,7 @@ def run(directory, full):
     cargo = ["cargo", "test", "--manifest-path", "rust/Cargo.toml", "--offline", "--locked"]
     python = [sys.executable, "-m"]
     jobs = {
-        "rust": cargo + (["--all-targets"] if full else ["--lib", "--", "--exact", *TESTS]),
+        "rust": cargo + (["--all-targets"] if full else ["--lib", "--example", "runtime_smoke", "--", "--exact", *TESTS]),
         "python": python + ["unittest", "discover", "-s", "tests", "-v"] +
                   ([] if full else ["-p", "test_runtime_contract.py"]),
     }
