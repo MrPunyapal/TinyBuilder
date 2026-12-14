@@ -1,5 +1,7 @@
 import copy
+import tempfile
 import unittest
+from pathlib import Path
 
 from benchmarks import runtime_contract as rc
 
@@ -87,24 +89,42 @@ class Controls(unittest.TestCase):
                 rc.terminal(list(enumerate(events + ("cleanup",))), 10)
 
     def test_report(self):
-        report = rc.evidence(rc.BASE, dict.fromkeys(rc.TESTS + rc.PYTHON, "pass"))
+        temp = tempfile.TemporaryDirectory()
+        self.addCleanup(temp.cleanup)
+        directory = Path(temp.name)
+
+        def validate(raw, head, **options):
+            rc.validate(raw, head, directory, **options)
+
+        logs = {}
+        for name in ("rust", "python"):
+            (directory / (name + ".log")).write_bytes(b"focused")
+            logs[name] = rc.sha256(b"focused")
+        report = rc.evidence(rc.BASE, dict.fromkeys(rc.TESTS + rc.PYTHON, "pass"), logs)
         raw = rc.encode(report)
-        rc.validate(raw, rc.BASE)
+        validate(raw, rc.BASE)
+        with self.assertRaises(FileNotFoundError):
+            validate(raw, rc.BASE, full=True)
+        for name in ("acceptance", "compile", "doctor", "guidance", "guidance_tests"):
+            (directory / (name + ".log")).write_bytes(b"full")
         with self.assertRaises(ValueError):
-            rc.validate(raw, rc.BASE, full=True)
-        rc.validate(rc.encode(dict(report, suite="full")), rc.BASE, full=True)
+            validate(rc.encode(dict(report, suite="full")), rc.BASE, full=True)
+        (directory / "python.log").write_bytes(b"changed")
         with self.assertRaises(ValueError):
-            rc.validate(raw, "a"*40)
+            validate(raw, rc.BASE)
+        (directory / "python.log").write_bytes(b"focused")
+        with self.assertRaises(ValueError):
+            validate(raw, "a"*40)
         for key in ("runtime_evidence", "model_evidence", "semantic_correctness", "launch_authorized"):
             with self.assertRaises(ValueError):
-                rc.validate(rc.encode(dict(report, **{key: 1})), rc.BASE)
+                validate(rc.encode(dict(report, **{key: 1})), rc.BASE)
         for bad in (b'{"schema":1,' + raw[1:], raw+b" "*rc.MAX_REPORT, raw[:-1]):
             with self.assertRaises(ValueError):
-                rc.validate(bad, rc.BASE)
+                validate(bad, rc.BASE)
         for change in (lambda rows: rows.pop(), lambda rows: rows.append(rows[0]),
                        lambda rows: rows[0].update(kind="real_model"),
                        lambda rows: rows[0].update(observed="fail")):
             bad = copy.deepcopy(report)
             change(bad["cases"])
             with self.assertRaises(ValueError):
-                rc.validate(rc.encode(bad), rc.BASE)
+                validate(rc.encode(bad), rc.BASE)

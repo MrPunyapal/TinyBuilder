@@ -52,6 +52,7 @@ mod driver {
                 mode,
                 "ok" | "mismatch" | "blocked" | "before" | "parse" | "cleanup" | "timeout"
             ) && pins.is_none()
+                || cfg!(test) && mode == "telemetry" && pins.is_none()
                 || mode == "approved" && pins.is_some(),
             "invalid mode"
         );
@@ -164,19 +165,26 @@ mod driver {
             tokens,
             rehearsal: pins.is_none().then(|| mode.to_owned()),
         };
+        let mut resumed = false;
         let mut worker = None;
         let response = (|| -> Result<Value> {
             gate(end)?;
             monitor.sample(&job, pid)?;
-            windows::resume_primary(&child)?;
             if mode == "before" {
                 CANCEL.store(true, Ordering::SeqCst);
             }
+            gate(end)?;
+            windows::resume_primary(&child)?;
+            resumed = true;
             gate(end)?;
             let (tx, rx) = mpsc::sync_channel(1);
             worker = Some(thread::Builder::new().spawn(move || {
                 let _ = tx.send(session.run());
             })?);
+            #[cfg(test)]
+            if mode == "telemetry" {
+                super::policy::budget(None, None)?;
+            }
             loop {
                 let wait = gate(end)?.min(Duration::from_millis(100));
                 match rx.recv_timeout(wait) {
@@ -199,6 +207,9 @@ mod driver {
                 }
             }
         })();
+        // Stop a waiting reader even if the supervisor lost telemetry before
+        // readiness. Keep the failure reason separate from this internal signal.
+        let cancelled = response.is_err() && CANCEL.swap(true, Ordering::SeqCst);
         let cleanup_start = Instant::now();
         let until = deadline.min(cleanup_start + Duration::from_secs(5));
         if mode == "cleanup" {
@@ -216,7 +227,7 @@ mod driver {
         cleanup.deadline_exceeded |= Instant::now() >= until;
         let outcome = if !cleanup.confirmed() || !joined {
             "cleanup_unverified"
-        } else if CANCEL.load(Ordering::SeqCst) {
+        } else if cancelled || (response.is_ok() && CANCEL.load(Ordering::SeqCst)) {
             "cancelled"
         } else if Instant::now() >= deadline {
             "deadline"
@@ -235,7 +246,7 @@ mod driver {
         };
         let mut report = json!({"schema":1,"runtime_qualified":false,"model_qualified":false,"token_source":if pins.is_some(){"server"}else{"synthetic"},"kind":if pins.is_some(){"runtime_smoke"}else{"trusted_fixture"},
             "identity":pins.map(|p|json!({"record":p.record,"driver":p.driver})),
-            "accepted":outcome=="complete","outcome":outcome,"monitor":monitor,"cleanup":cleanup,"joined":joined,
+            "accepted":outcome=="complete","outcome":outcome,"monitor":monitor,"resumed":resumed,"cleanup":cleanup,"joined":joined,
             "elapsed_ms":start.elapsed().as_millis(),"cleanup_ms":cleanup_start.elapsed().as_millis()});
         if outcome == "complete" {
             report["completion"] = response.unwrap();
@@ -304,6 +315,7 @@ mod tests {
             ("mismatch", "token_mismatch"),
             ("blocked", "cancelled"),
             ("before", "cancelled"),
+            ("telemetry", "resource_stop"),
             ("parse", "cancelled"),
             ("cleanup", "cancelled"),
             ("timeout", "deadline"),
@@ -312,6 +324,8 @@ mod tests {
             let report = driver::run(case, None).unwrap();
             assert_eq!(report["outcome"], result, "{case} {report}");
             assert_eq!(report["accepted"], case == "ok");
+            assert_eq!(report["resumed"], case != "before");
+            assert_eq!(report["joined"], true);
             assert_eq!(report["cleanup"]["remaining"], 0);
             assert_eq!(report["cleanup"]["listener_released"], true);
             assert_eq!(report["cleanup"]["forced"], true);

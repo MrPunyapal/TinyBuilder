@@ -105,7 +105,7 @@ fn rate(v: &Value, key: &str, expected: f64) -> Result<()> {
         .as_f64()
         .ok_or_else(|| anyhow::anyhow!("timing type"))?;
     ensure!(
-        n >= 0.0 && (n - expected).abs() <= 1e-6 * expected.max(1.0),
+        expected.is_finite() && n >= 0.0 && (n - expected).abs() <= 1e-6 * expected.max(1.0),
         "timing conflict"
     );
     Ok(())
@@ -235,6 +235,11 @@ mod tests {
         let check = |v: &Value| completion(v, "session", "fixture-b12359", 12);
         let v = decode(&serde_json::to_vec(&synthetic("session")).unwrap()).unwrap();
         check(&v).unwrap();
+        // A tiny duration must not turn both sides of the tolerance check into infinity.
+        let mut overflow = v.clone();
+        overflow["timings"]["prompt_ms"] = json!(1e-310);
+        overflow["timings"]["prompt_per_token_ms"] = json!(0);
+        assert!(check(&overflow).is_err());
         for key in v.as_object().unwrap().keys() {
             let mut bad = v.clone();
             bad.as_object_mut().unwrap().remove(key);

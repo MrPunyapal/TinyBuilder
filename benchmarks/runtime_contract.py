@@ -15,6 +15,7 @@ BASE = "d509cc202b163d0cee3ded35c600c08865c65733"
 REVIEW = "87701b1004f2b4e7cd0300352120683dbb8b303b"
 MAX_REQUEST = 256 * 1024
 MAX_REPORT = 64 * 1024
+MAX_LOG = 16 * 1024 * 1024
 PROMPT = "Reply with exactly OK."
 # Synthetic fingerprints only. No approval for any real executable or model.
 FIXTURE = {
@@ -183,9 +184,17 @@ TESTS = sum(NATIVE.values(), ())
 PYTHON = ("test_identity", "test_accounting", "test_usage", "test_deadlines", "test_report")
 
 
-def evidence(head, results, *, full=False):
+def log_digest(path):
+    with path.open("rb") as stream:
+        raw = stream.read(MAX_LOG + 1)
+    if len(raw) > MAX_LOG or (not raw and path.name != "compile.log"):
+        raise ValueError("empty or oversized control log")
+    return sha256(raw)
+
+
+def evidence(head, results, logs, *, full=False):
     return {
-        "schema": 3, "review": REVIEW, "suite": "full" if full else "focused", "source": head, "base": BASE, "platform": platform.system(),
+        "schema": 4, "log_sha256": logs, "review": REVIEW, "suite": "full" if full else "focused", "source": head, "base": BASE, "platform": platform.system(),
         "arch": platform.machine(), "fixture_sha256": sha256(encode(FIXTURE)),
         "examples": [account(), account("π", ("one", "two"), units=24, overhead=6)],
         "cases": [{"id": name, "kind": kind, "expected": "pass", "observed": results.get(name, "missing")}
@@ -195,9 +204,13 @@ def evidence(head, results, *, full=False):
     }
 
 
-def validate(raw, head, *, full=False):
+def validate(raw, head, directory, *, full=False):
     """Validate a successful report. Structural checks cannot authenticate a run."""
-    expected = evidence(head, dict.fromkeys(TESTS + PYTHON, "pass"), full=full)
+    jobs = ["rust", "python"]
+    if full:
+        jobs.extend(["acceptance", "compile", "doctor", "guidance", "guidance_tests"])
+    logs = {name: log_digest(directory / (name + ".log")) for name in jobs}
+    expected = evidence(head, dict.fromkeys(TESTS + PYTHON, "pass"), logs, full=full)
     if len(raw) > MAX_REPORT or encode(load_json(raw, "report")) != encode(expected):
         raise ValueError("incomplete, failed or stale controls")
 
@@ -211,6 +224,7 @@ def preflight():
         raise ValueError("clean committed checkout required")
     git("merge-base", "--is-ancestor", REVIEW, "HEAD")
     allowed = {".agents/skills/tinybuilder-release/SKILL.md", "docs/PROJECT_STATUS.md",
+               "tests/test_runtime_contract.py", "docs/research/2026-12-14-runtime-eligibility.md",
                "benchmarks/runtime_contract.py", "docs/research/2026-12-14-runtime-phase2.md",
                "rust/src/process.rs", "rust/src/process_windows.rs", "rust/examples/runtime_smoke.rs"}
     allowed.update(f"rust/examples/smoke/{name}.rs" for name in
@@ -247,7 +261,7 @@ def run(directory, full):
                     doctor=python + ["tinybuilder", "doctor", "--project", "."],
                     guidance=[sys.executable, ".agents/check_guidance.py"],
                     guidance_tests=[sys.executable, ".agents/test_check_guidance.py"])
-    results, failures = {}, {}
+    results, failures, logs = {}, {}, {}
     for name, cmd in jobs.items():
         path = directory / (name + ".log")
         try:
@@ -257,8 +271,10 @@ def run(directory, full):
         except (OSError, subprocess.TimeoutExpired) as error:
             failures[name] = type(error).__name__
             continue
-        if path.stat().st_size > 16 * 1024 * 1024:
-            failures[name] = "log_limit"
+        try:
+            logs[name] = log_digest(path)
+        except (OSError, ValueError):
+            failures[name] = "invalid_log"
             continue
         lines = path.read_text(encoding="utf-8", errors="replace").splitlines()
         if name in ("rust", "python"):
@@ -273,7 +289,7 @@ def run(directory, full):
         if result.returncode:
             failures.setdefault(name, "test_failure" if any("FAILED" in l or l.startswith("FAIL:") for l in lines) else "runner_error")
         print(name, result.returncode, path.name, flush=True)
-    report = evidence(head, results, full=full)
+    report = evidence(head, results, logs, full=full)
     if git("rev-parse", "HEAD") != head or git("status", "--porcelain"):
         failures["checkout"] = "changed"
     if failures:
@@ -282,7 +298,7 @@ def run(directory, full):
     (directory / "report.json").write_bytes(raw)
     if failures:
         print("Failed checks:", failures, file=sys.stderr)
-    validate(raw, head, full=full)
+    validate(raw, head, directory, full=full)
     print(f"{len(results)} controls passed on {head}. Actual runtime and model remain unqualified.")
 
 
@@ -294,7 +310,7 @@ def main():
     args = parser.parse_args()
     if args.validate:
         with (args.directory / "report.json").open("rb") as stream:
-            validate(stream.read(MAX_REPORT + 1), preflight(), full=args.full)
+            validate(stream.read(MAX_REPORT + 1), preflight(), args.directory, full=args.full)
         print("Model-free report matches this checkout and host.")
     else:
         run(args.directory, args.full)

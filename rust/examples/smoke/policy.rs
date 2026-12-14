@@ -28,6 +28,7 @@ pub fn budget(rss: Option<u64>, available: Option<u64>) -> Result<()> {
 
 #[derive(Debug, Serialize)]
 pub struct Cleanup {
+    pub initial_members: Option<usize>,
     pub forced: bool,
     pub exited: bool,
     pub exit_code: Option<i32>,
@@ -39,7 +40,8 @@ pub struct Cleanup {
 impl Cleanup {
     pub fn confirmed(&self) -> bool {
         self.exited
-            && (self.forced || self.exit_code == Some(0))
+            && self.initial_members.is_some()
+            && (self.exit_code == Some(0) || (self.forced && self.exit_code == Some(1)))
             && self.remaining == Some(0)
             && self.listener_released == Some(true)
             && self.closed
@@ -60,6 +62,7 @@ mod tests {
         }
         assert!(check(earlier, end, true).is_err());
         let mut c = Cleanup {
+            initial_members: Some(0),
             forced: false,
             exited: true,
             exit_code: Some(0),
@@ -71,7 +74,13 @@ mod tests {
         assert!(c.confirmed());
         c.exit_code = Some(2);
         assert!(!c.confirmed());
+        c.initial_members = Some(1);
         c.forced = true;
+        assert!(!c.confirmed());
+        c.exit_code = Some(1);
+        c.initial_members = None;
+        assert!(!c.confirmed());
+        c.initial_members = Some(1);
         assert!(c.confirmed());
         c.remaining = Some(1);
         assert!(!c.confirmed());

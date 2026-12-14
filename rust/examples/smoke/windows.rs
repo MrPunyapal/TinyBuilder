@@ -219,7 +219,9 @@ fn released(port: u16) -> Option<bool> {
 }
 
 pub fn cleanup(mut job: Job, child: &mut Child, port: u16, end: Instant) -> Cleanup {
-    let forced = job.members().map_or(true, |ids| !ids.is_empty());
+    // Still terminate our own Job on query failure, but never certify that cleanup.
+    let initial_members = job.members().ok().map(|ids| ids.len());
+    let forced = initial_members != Some(0);
     let terminated = !forced || unsafe { TerminateJobObject(job.0, 1) } != 0;
     loop {
         let status = child.try_wait().ok().flatten();
@@ -235,6 +237,7 @@ pub fn cleanup(mut job: Job, child: &mut Child, port: u16, end: Instant) -> Clea
                 job.0 = ptr::null_mut();
             }
             return Cleanup {
+                initial_members,
                 forced,
                 exited,
                 exit_code: status.and_then(|s| s.code()),

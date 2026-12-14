@@ -212,6 +212,10 @@ mod tests {
     use serde_json::json;
     #[test]
     fn static_identity() {
+        // No runtime arguments or file contents can supply a missing build binding.
+        assert!(option_env!("TINYBUILDER_SMOKE_RECORD_SHA256").is_none());
+        let blocked = approved(Path::new("missing-fixture-record"), &"0".repeat(64));
+        assert_eq!(blocked.err().unwrap().to_string(), "unarmed build");
         let hash = "1".repeat(64);
         let source = "2".repeat(40);
         let r = json!({"platform":"windows-x64","offline_verified":true,"advisories_reviewed":true,
