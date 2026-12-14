@@ -2,6 +2,8 @@
 
 ## December 14, 2026
 
+See the [runtime eligibility ledger](research/2026-12-14-runtime-eligibility.md) for advisory disposition, local corrections and pending owner decisions.
+
 Work resumed on [model-free runtime qualification](research/2026-12-14-runtime-contract.md).
 The b12359 contract tests exercise the native transport with a trusted test
 process. The [Phase 2 driver](research/2026-12-14-runtime-phase2.md) adds strict decoding,

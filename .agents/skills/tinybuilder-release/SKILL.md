@@ -19,5 +19,6 @@ with a new output directory. See the [ledger](../../../docs/research/2026-12-14-
 for the reviewed diff scope, full checks and limitations. On the stacked
 [Phase 2 branch](../../../docs/research/2026-12-14-runtime-phase2.md) use
 the same command with --full and retain --full when adding --validate.
+For [eligibility](../../../docs/research/2026-12-14-runtime-eligibility.md) keep all suite logs beside the schema 4 report. Validate older reports at their original commits.
 Use only the unarmed --fixture rehearsal for Windows smoke checks. Passes include
 reproduced defects. They never authorize a launch or satisfy the read gate.
