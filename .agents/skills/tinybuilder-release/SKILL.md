@@ -12,3 +12,9 @@ Python/lab examples. Do not conflate development-host, CI or WSL evidence
 with independent clean-machine qualification. Record standard-user/offline
 checks, platform, cleanup and failures. Do not publish, tag, merge or download
 weights without approval. Use knowledge-maintenance to record evidence.
+
+For the December 14 runtime review, use a clean full-history checkout with
+cached locked crates. Run `python -m benchmarks.runtime_contract build/controls-1`
+with a new output directory. See the [ledger](../../../docs/research/2026-12-14-runtime-contract.md)
+for the reviewed diff scope, full checks and limitations. Passes include
+reproduced defects. They never authorize a launch or satisfy the read gate.

@@ -16,7 +16,13 @@ fn http_helper() {
     let scenario = std::env::var("TB_CONTRACT_CASE").unwrap();
     let listener = TcpListener::bind(("127.0.0.1", 0)).unwrap();
     listener.set_nonblocking(true).unwrap();
-    fs::write(file, listener.local_addr().unwrap().port().to_string()).unwrap();
+    let mut port_file = fs::OpenOptions::new()
+        .write(true)
+        .create_new(true)
+        .open(file)
+        .unwrap();
+    write!(port_file, "{}", listener.local_addr().unwrap().port()).unwrap();
+    drop(port_file);
     let end = Instant::now() + LIMIT * 3;
     let mut step = 0;
     while Instant::now() < end {
@@ -155,6 +161,12 @@ fn fixture(case: &str, check: impl FnOnce(&mut Runtime)) {
 
 #[test]
 fn authenticated_round_trip_twice() {
+    let serialized = serde_json::to_vec(&request(ALIAS)).unwrap();
+    assert_eq!(serialized.len(), 147);
+    assert_eq!(
+        format!("{:x}", Sha256::digest(&serialized)),
+        "c5cb4322f2cdc1c899f71b8c77c6e13fc3c2ed91e7c73c8540b325faba063395"
+    );
     for _ in 0..2 {
         fixture("ok", |rt| {
             rt.ready_until(Instant::now() + LIMIT).unwrap();

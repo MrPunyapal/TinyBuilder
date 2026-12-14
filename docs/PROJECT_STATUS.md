@@ -1,5 +1,13 @@
 # TinyBuilder project status
 
+## December 14, 2026
+
+Work resumed on [model-free runtime qualification](research/2026-12-14-runtime-contract.md).
+The b12359 contract tests exercise the native transport with a trusted test
+process. Completion validation, cancellation and resource verification remain
+open. No runtime or model is qualified for release. The [one-request proposal](research/2026-12-14-runtime-smoke.md)
+requires separate approval. Direct inspection remains the baseline.
+
 ## December 9, 2026
 
 Phase 5 research is complete. Development is on pause. [PR #44](https://github.com/MrPunyapal/TinyBuilder/pull/44)

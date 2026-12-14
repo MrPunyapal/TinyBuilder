@@ -25,6 +25,8 @@ class Controls(unittest.TestCase):
             rc.check_fixture(b'{"scope":"old",' + raw[1:])
 
     def test_accounting(self):
+        self.assertEqual(rc.account()["request_sha256"],
+                         "c5cb4322f2cdc1c899f71b8c77c6e13fc3c2ed91e7c73c8540b325faba063395")
         row = rc.account("\u03c0", ("first", "\u00e9"), context=28)
         self.assertEqual(row["source_bytes"], 2)
         self.assertEqual(row["observation_bytes"], [5, 2])

@@ -48,7 +48,7 @@ def account(source="", observations=(), *, prompt=PROMPT, units=10, overhead=2,
         raise ValueError("incomplete prompt")
     if any(type(n) is not int or n < 0 for n in (units, overhead, reserve, context)):
         raise ValueError("bad mock units")
-    if not reserve or units + overhead + reserve > context or context > 8192:
+    if not units or not reserve or units + overhead + reserve > context or context > 8192:
         raise ValueError("context overflow")
     parts = (prompt, source, *observations)
     if sum(map(len, parts)) > MAX_REQUEST:
@@ -78,7 +78,7 @@ def mock_outcome(budget, usage, finish="stop"):
         return "missing"
     keys = ("prompt_tokens", "completion_tokens", "total_tokens")
     p, c, total = (usage.get(k) for k in keys)
-    if any(type(n) is not int or n < 0 for n in (p, c, total)):
+    if any(type(n) is not int or n <= 0 for n in (p, c, total)):
         return "malformed"
     if p != budget["mock_content_tokens"] + budget["mock_template_tokens"] or p + c != total:
         return "contradictory"
