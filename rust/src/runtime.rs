@@ -254,7 +254,9 @@ impl Runtime {
         Ok(runtime)
     }
     fn ready(&mut self) -> Result<()> {
-        let end = Instant::now() + Duration::from_secs(180);
+        self.ready_until(Instant::now() + Duration::from_secs(180))
+    }
+    fn ready_until(&mut self, end: Instant) -> Result<()> {
         let http = client(Duration::from_millis(500));
         while Instant::now() < end {
             ensure!(self.child.try_wait()?.is_none(), "Runtime exited before readiness");
@@ -356,3 +358,7 @@ mod tests {
         }
     }
 }
+
+#[cfg(test)]
+#[path = "runtime_contract.rs"]
+mod contract;

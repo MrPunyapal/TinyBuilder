@@ -1,0 +1,278 @@
+"""Offline model-free controls. Never launch a model server or open a GGUF."""
+from __future__ import annotations
+
+import argparse
+import json
+import platform
+import re
+import subprocess
+import sys
+from pathlib import Path
+
+from benchmarks.evidence_lanes import ROOT, load_json, sha256, verify_historical
+
+BASE = "d509cc202b163d0cee3ded35c600c08865c65733"
+MAX_REQUEST = 256 * 1024
+MAX_REPORT = 64 * 1024
+PROMPT = "Reply with exactly OK."
+# Synthetic fingerprints only. No approval for any real executable or model.
+FIXTURE = {
+    "scope": "synthetic-v1", "source": BASE, "platform": "windows-x64",
+    "tinybuilder": sha256(b"test app"), "runtime": "b12359",
+    "runtime_source": "b1b770d90d94cad9e9ea5b993bdbc383a522fb28",
+    "server": sha256(b"test server"), "manifest": sha256(b"test manifest"),
+    "libraries": {"fixture.lib": sha256(b"fixture.lib")},
+    "publisher": "fixture", "revision": "1" * 40, "quantization": "Q4_K_M",
+    "license": "Apache-2.0", "license_reviewed": True,
+    "model": sha256(b"mock"), "bytes": 4, "tokenizer": sha256(b"mock tokenizer"),
+    "template": sha256(b"mock template"),
+}
+
+
+def encode(value):
+    return json.dumps(value, ensure_ascii=False, sort_keys=True, separators=(",", ":"),
+                      allow_nan=False).encode()
+
+
+def check_fixture(raw: bytes):
+    """Compare the entire typed record to an independent fixed expectation."""
+    expected = "0fa765bf3452603250e13e59cfe6d64b473e6e42efaca2009f471bf33134690f"
+    if len(raw) > 8192 or sha256(encode(load_json(raw, "fixture"))) != expected:
+        raise ValueError("fixture identity mismatch")
+
+
+def account(source="", observations=(), *, prompt=PROMPT, units=10, overhead=2,
+            reserve=16, context=4096, truncated=False):
+    """Units are supplied by a mock, never derived from text length."""
+    if not prompt.strip() or truncated or len(observations) > 4:
+        raise ValueError("incomplete prompt")
+    if any(type(n) is not int or n < 0 for n in (units, overhead, reserve, context)):
+        raise ValueError("bad mock units")
+    if not reserve or units + overhead + reserve > context or context > 8192:
+        raise ValueError("context overflow")
+    parts = (prompt, source, *observations)
+    if sum(map(len, parts)) > MAX_REQUEST:
+        raise ValueError("request too large")
+    messages = [{"role": "user", "content": prompt}]
+    if source:
+        messages.append({"role": "user", "content": source})
+    messages.extend({"role": "tool", "content": item} for item in observations)
+    request = encode({"messages": messages, "model": "fixture-alias", "stream": False,
+                      "max_tokens": reserve, "temperature": 0.0, "seed": 1})
+    if len(request) > MAX_REQUEST:
+        raise ValueError("request too large")
+    return {
+        "prompt_bytes": len(prompt.encode()), "source_bytes": len(source.encode()),
+        "observation_bytes": [len(s.encode()) for s in observations],
+        "request_bytes": len(request), "request_sha256": sha256(request),
+        "mock_content_tokens": units, "mock_template_tokens": overhead,
+        "completion_reserved": reserve, "context": context,
+        "server_usage": None, "tokenizer_tokens": None, "reasoning_tokens": None,
+    }
+
+
+def mock_outcome(budget, usage, finish="stop"):
+    if finish != "stop":
+        return "incomplete"
+    if not isinstance(usage, dict) or not usage:
+        return "missing"
+    keys = ("prompt_tokens", "completion_tokens", "total_tokens")
+    p, c, total = (usage.get(k) for k in keys)
+    if any(type(n) is not int or n < 0 for n in (p, c, total)):
+        return "malformed"
+    if p != budget["mock_content_tokens"] + budget["mock_template_tokens"] or p + c != total:
+        return "contradictory"
+    if c > budget["completion_reserved"] or total > budget["context"]:
+        return "overflow"
+    return "complete"
+
+
+def check_mock_completion(raw, budget):
+    """Strict subset for a single synthetic reply, not a general OpenAI decoder."""
+    if len(raw) > 2 * 1024 * 1024:
+        raise ValueError("oversized")
+    value = load_json(raw, "mock completion")
+    if not isinstance(value, dict) or set(value) != {"model", "choices", "usage"}:
+        raise ValueError("shape")
+    if value["model"] != "fixture-alias":
+        raise ValueError("alias")
+    choices = value["choices"]
+    if not isinstance(choices, list) or len(choices) != 1:
+        raise ValueError("cardinality")
+    expected = {"index": 0, "finish_reason": "stop",
+                "message": {"role": "assistant", "content": "OK"}}
+    if encode(choices[0]) != encode(expected):
+        raise ValueError("unexpected choice")
+    usage = value["usage"]
+    status = mock_outcome(budget, usage)
+    if status != "complete":
+        raise ValueError(status)
+    if set(usage) != {"prompt_tokens", "completion_tokens", "total_tokens"}:
+        raise ValueError("unexpected mock usage")
+
+
+def terminal(events, deadline):
+    """Policy simulation in logical ticks. Invalidate late or abandoned work."""
+    outcome = "incomplete"
+    closed = False
+    previous = -1
+    for tick, event in events:
+        if type(tick) is not int or tick < previous or closed:
+            raise ValueError("invalid trace")
+        previous = tick
+        if event == "cleanup":
+            closed = True
+        elif outcome in ("cancelled", "timeout"):
+            continue
+        elif tick >= deadline:
+            outcome = "timeout"
+        elif event == "cancel":
+            outcome = "cancelled"
+        elif event == "complete":
+            outcome = "complete"
+        elif event not in ("startup", "ready", "request", "partial", "shutdown"):
+            raise ValueError("unknown event")
+    return outcome if closed else "cleanup_unverified"
+
+
+NATIVE = {
+    "mock_protocol": (
+        "loopback::contract::negative_wire_cases",
+        "loopback::contract::expired_and_stalled_reads",
+        "loopback::contract::two_sided_close_interrupts_incomplete_reader",
+        "loopback::contract::characterize_duplicate_json",
+        "runtime::contract::characterize_completion_gaps",
+        "runtime::contract::synthetic_inventory_substitutions",
+        "runtime::tests::known_affected_runtime_cannot_start_inference",
+        "runtime::tests::approved_pin_and_inventory_only",
+        "runtime::tests::incomplete_responses_keep_only_sanitized_finish_reason_and_usage",
+        "runtime::tests::model_runtime_explicitly_disables_network_and_agent_surfaces",
+    ),
+    "trusted_process": (
+        "runtime::contract::authenticated_round_trip_twice",
+        "runtime::contract::refuses_bad_identity_and_permissive_auth",
+        "runtime::contract::readiness_deadline_releases_listener",
+        "runtime::contract::startup_failure_and_normal_exit",
+        "runtime::contract::cancel_by_dropping_owner",
+        "runtime::contract::credential_and_request_bounds",
+        "process::tests::listener_identity_accepts_owned_and_rejects_foreign",
+        "process::tests::abrupt_parent_exit_stops_heartbeat",
+    ),
+}
+TESTS = sum(NATIVE.values(), ())
+PYTHON = ("test_identity", "test_accounting", "test_usage", "test_deadlines", "test_report")
+
+
+def evidence(head, results):
+    return {
+        "schema": 1, "source": head, "base": BASE, "platform": platform.system(),
+        "arch": platform.machine(), "fixture_sha256": sha256(encode(FIXTURE)),
+        "examples": [account(), account("π", ("one", "two"), units=24, overhead=6)],
+        "cases": [{"id": name, "kind": kind, "expected": "pass", "observed": results.get(name, "missing")}
+                  for kind, names in [*NATIVE.items(), ("mock_protocol", PYTHON)] for name in names],
+        "runtime_evidence": None, "model_evidence": None, "semantic_correctness": None,
+        "launch_authorized": False,
+    }
+
+
+def validate(raw, head):
+    """Validate a successful report. Structural checks cannot authenticate a run."""
+    expected = evidence(head, dict.fromkeys(TESTS + PYTHON, "pass"))
+    if len(raw) > MAX_REPORT or encode(load_json(raw, "report")) != encode(expected):
+        raise ValueError("incomplete, failed or stale controls")
+
+
+def git(*args):
+    return subprocess.check_output(["git", *args], cwd=ROOT, timeout=30).decode().strip()
+
+
+def preflight():
+    if git("status", "--porcelain", "--untracked-files=all"):
+        raise ValueError("clean committed checkout required")
+    git("merge-base", "--is-ancestor", BASE, "HEAD")
+    # Reject any change outside this review, including renamed historical files.
+    allowed = {".agents/skills/tinybuilder-release/SKILL.md", "docs/PROJECT_STATUS.md",
+               "benchmarks/runtime_contract.py", "tests/test_runtime_contract.py",
+               "rust/src/runtime.rs", "rust/src/loopback.rs", "rust/src/http_contract.rs",
+               "rust/src/runtime_contract.rs", "docs/research/2026-12-14-runtime-contract.md",
+               "docs/research/2026-12-14-runtime-smoke.md"}
+    if set(git("diff", "--no-renames", "--name-only", BASE, "HEAD").splitlines()) - allowed:
+        raise ValueError("changes outside reviewed scope")
+    historical = verify_historical()
+    if (ROOT / "docs/research/evidence/matched-report.json").read_bytes() != historical:
+        raise ValueError("historical report changed")
+    return git("rev-parse", "HEAD")
+
+
+def run(directory, full):
+    head = preflight()
+    directory.mkdir(parents=True, exist_ok=False)
+    cargo = ["cargo", "test", "--manifest-path", "rust/Cargo.toml", "--offline", "--locked"]
+    python = [sys.executable, "-m"]
+    jobs = {
+        "rust": cargo + (["--all-targets"] if full else ["--lib", "--", "--exact", *TESTS]),
+        "python": python + ["unittest", "discover", "-s", "tests", "-v"] +
+                  ([] if full else ["-p", "test_runtime_contract.py"]),
+    }
+    if full:
+        jobs.update(acceptance=python + ["unittest", "discover", "-s", "acceptance", "-v"],
+                    compile=python + ["compileall", "-q", "tinybuilder", "benchmarks", "acceptance"],
+                    doctor=python + ["tinybuilder", "doctor", "--project", "."],
+                    guidance=[sys.executable, ".agents/check_guidance.py"],
+                    guidance_tests=[sys.executable, ".agents/test_check_guidance.py"])
+    results, failures = {}, {}
+    for name, cmd in jobs.items():
+        path = directory / (name + ".log")
+        try:
+            with path.open("xb") as log:
+                result = subprocess.run(cmd, cwd=ROOT, stdout=log, stderr=subprocess.STDOUT,
+                                        timeout=600 if full else 240)
+        except (OSError, subprocess.TimeoutExpired) as error:
+            failures[name] = type(error).__name__
+            continue
+        if path.stat().st_size > 16 * 1024 * 1024:
+            failures[name] = "log_limit"
+            continue
+        lines = path.read_text(encoding="utf-8", errors="replace").splitlines()
+        if name in ("rust", "python"):
+            for test in TESTS if name == "rust" else PYTHON:
+                prefix = ("test " + re.escape(test) if name == "rust" else
+                          re.escape(test) + r" \(test_runtime_contract\.Controls(?:\.\w+)?\)")
+                rows = [line for line in lines if re.fullmatch(prefix + r" \.\.\. .*", line)]
+                if len(rows) == 1:
+                    results[test] = "pass" if rows[0].endswith(" ... ok") else "fail"
+                else:
+                    failures[name] = "missing_or_duplicate_test"
+        if result.returncode:
+            failures.setdefault(name, "test_failure" if any("FAILED" in l or l.startswith("FAIL:") for l in lines) else "runner_error")
+        print(name, result.returncode, path.name, flush=True)
+    report = evidence(head, results)
+    if git("rev-parse", "HEAD") != head or git("status", "--porcelain"):
+        failures["checkout"] = "changed"
+    if failures:
+        report["failures"] = failures
+    raw = json.dumps(report, indent=2).encode() + b"\n"
+    (directory / "report.json").write_bytes(raw)
+    if failures:
+        print("Failed checks:", failures, file=sys.stderr)
+    validate(raw, head)
+    print(f"{len(results)} controls passed on {head}. Actual runtime and model remain unqualified.")
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("directory", type=Path, help="new ignored directory, e.g. build/controls-1")
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument("--full", action="store_true")
+    mode.add_argument("--validate", action="store_true")
+    args = parser.parse_args()
+    if args.validate:
+        with (args.directory / "report.json").open("rb") as stream:
+            validate(stream.read(MAX_REPORT + 1), preflight())
+        print("Model-free report matches this checkout and host.")
+    else:
+        run(args.directory, args.full)
+
+
+if __name__ == "__main__":
+    main()

@@ -144,3 +144,7 @@ mod tests {
         }
     }
 }
+
+#[cfg(test)]
+#[path = "http_contract.rs"]
+mod contract;
