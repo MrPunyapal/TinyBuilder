@@ -26,6 +26,9 @@ extern "system" {
     fn Thread32First(snapshot: Handle, entry: *mut ThreadEntry) -> i32;
     fn Thread32Next(snapshot: Handle, entry: *mut ThreadEntry) -> i32;
     fn OpenThread(access: u32, inherit: i32, thread_id: u32) -> Handle;
+    fn GetProcessIdOfThread(thread: Handle) -> u32;
+    fn GetProcessId(process: Handle) -> u32;
+    fn WaitForSingleObject(handle: Handle, milliseconds: u32) -> u32;
     fn ResumeThread(thread: Handle) -> u32;
 }
 #[repr(C)]
@@ -37,6 +40,28 @@ struct ScopedHandle(Handle);
 impl Drop for ScopedHandle {
     fn drop(&mut self) { unsafe { CloseHandle(self.0); } }
 }
+fn verify_owner(expected: u32, owner: u32, process: u32, wait: u32) -> Result<()> {
+    // Only WAIT_TIMEOUT establishes that the exact child is still unsignaled.
+    ensure!(expected != 0 && owner == expected && process == expected && wait == 258,
+        "Suspended thread ownership uncertain");
+    Ok(())
+}
+fn enumeration_end(error: Option<i32>) -> Result<()> {
+    ensure!(error == Some(18), "Thread enumeration interrupted"); // ERROR_NO_MORE_FILES
+    Ok(())
+}
+#[cfg(test)]
+#[test]
+fn ownership_fences() {
+    assert!(enumeration_end(Some(18)).is_ok());
+    assert!(enumeration_end(Some(5)).is_err());
+    assert!(enumeration_end(None).is_err());
+    verify_owner(42, 42, 42, 258).unwrap();
+    for (owner, pid, wait) in [(0, 42, 258), (43, 42, 258), (42, 0, 258),
+        (42, 43, 258), (42, 42, 0), (42, 42, u32::MAX)] {
+        assert!(verify_owner(42, owner, pid, wait).is_err());
+    }
+}
 pub fn resume_primary(child: &Child) -> Result<()> {
     let raw = unsafe { CreateToolhelp32Snapshot(4, 0) }; // TH32CS_SNAPTHREAD
     ensure!(raw as isize != -1, "Thread snapshot failed");
@@ -46,17 +71,25 @@ pub fn resume_primary(child: &Child) -> Result<()> {
     ensure!(unsafe { Thread32First(snapshot.0, &mut entry) } != 0, "Thread enumeration failed");
     let mut primary = None;
     loop {
+        ensure!(entry.size >= 16, "Incomplete thread identity");
         if entry.owner == child.id() {
             ensure!(primary.is_none(), "Unexpected additional suspended process thread");
             primary = Some(entry.thread);
         }
         entry.size = size_of::<ThreadEntry>() as u32;
-        if unsafe { Thread32Next(snapshot.0, &mut entry) } == 0 { break; }
+        if unsafe { Thread32Next(snapshot.0, &mut entry) } == 0 {
+            enumeration_end(std::io::Error::last_os_error().raw_os_error())?;
+            break;
+        }
     }
     let id = primary.ok_or_else(|| anyhow::anyhow!("Suspended primary thread unavailable"))?;
-    let raw = unsafe { OpenThread(0x0002, 0, id) }; // THREAD_SUSPEND_RESUME
+    let raw = unsafe { OpenThread(0x0002 | 0x0800, 0, id) }; // suspend/resume + limited query
     ensure!(!raw.is_null(), "Primary thread open failed");
     let thread = ScopedHandle(raw);
+    let process = child.as_raw_handle();
+    let owner = unsafe { GetProcessIdOfThread(thread.0) };
+    let pid = unsafe { GetProcessId(process) };
+    verify_owner(child.id(), owner, pid, unsafe { WaitForSingleObject(process, 0) })?;
     ensure!(unsafe { ResumeThread(thread.0) } == 1, "Primary thread resume failed");
     Ok(())
 }
