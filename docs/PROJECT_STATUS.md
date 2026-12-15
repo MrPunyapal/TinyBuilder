@@ -1,5 +1,11 @@
 # TinyBuilder project status
 
+## December 15, 2026
+
+[Review corrections and current owner gates](research/2026-12-15-review-corrections.md)
+supersede earlier launch proposals. The product retains b12359. The b12658 lab
+has model-free and static evidence only. Construction and inference remain blocked.
+
 ## December 14, 2026
 
 See the [runtime eligibility ledger](research/2026-12-14-runtime-eligibility.md) for advisory disposition, local corrections and pending owner decisions.
