@@ -96,23 +96,58 @@ class Controls(unittest.TestCase):
         def validate(raw, head, **options):
             rc.validate(raw, head, directory, **options)
 
-        logs = {}
-        for name in ("rust", "python"):
-            (directory / (name + ".log")).write_bytes(b"focused")
-            logs[name] = rc.sha256(b"focused")
+        rust = directory / "rust.log"
+        python = directory / "python.log"
+        count = len(rc.TESTS)
+        body = (f"running {count} tests\n" +
+                "".join(f"test {test} ... ok\n" for test in rc.TESTS) +
+                f"test result: ok. {count} passed; 0 failed; 0 ignored; 0 measured; "
+                "12 filtered out; finished in 0.10s\n")
+        rust.write_text(body)
+        py = ("".join(f"{test} (test_runtime_contract.Controls.{test}) ... ok\n"
+                      for test in rc.PYTHON) + f"Ran {len(rc.PYTHON)} tests in 0.1s\n\nOK\n")
+        python.write_text(py)
+        logs = {path.stem: rc.inspect_job(path, 0) for path in (rust, python)}
+        if rc.sys.platform == "win32":
+            inventory = "identity::tests::locked_fixture_inventory"
+            self.assertIn(inventory, rc.TESTS)
+            rust.write_text(body.replace(inventory, "unrelated"))
+            with self.assertRaises(ValueError):
+                rc.inspect_job(rust, 0)
+            rust.write_text(body)
+        with self.assertRaises(ValueError):
+            rc.inspect_job(python, 1)
+        for bad in ("Ran 0 tests in 0.1s\n\nOK\n", py.split("Ran ")[0],
+                    py.replace("Ran 5", "Ran 6")):
+            python.write_text(bad)
+            with self.assertRaises(ValueError):
+                rc.inspect_job(python, 0)
+        python.write_text(py)
+        short = directory / "acceptance.log"
+        short.write_text("test_a (suite) ... ok\nRan 1 test in 0.1s\n\nOK\n")
+        with self.assertRaises(ValueError):
+            rc.inspect_job(short, 0, full=True)
+        compile_log = directory / "compile.log"
+        compile_log.write_bytes(b"")
+        self.assertIsNone(rc.inspect_job(compile_log, 0)["passed"])
         report = rc.evidence(rc.BASE, dict.fromkeys(rc.TESTS + rc.PYTHON, "pass"), logs)
         raw = rc.encode(report)
+        for field, value in (("exit", 1), ("passed", 99), ("outcome", "failed")):
+            bad = copy.deepcopy(report)
+            bad["jobs"]["rust"][field] = value
+            with self.assertRaises(ValueError):
+                validate(rc.encode(bad), rc.BASE)
         validate(raw, rc.BASE)
-        with self.assertRaises(FileNotFoundError):
+        with self.assertRaises(ValueError):
             validate(raw, rc.BASE, full=True)
         for name in ("acceptance", "compile", "doctor", "guidance", "guidance_tests"):
             (directory / (name + ".log")).write_bytes(b"full")
         with self.assertRaises(ValueError):
             validate(rc.encode(dict(report, suite="full")), rc.BASE, full=True)
-        (directory / "python.log").write_bytes(b"changed")
+        python.write_text("different bytes\n" + py)
         with self.assertRaises(ValueError):
             validate(raw, rc.BASE)
-        (directory / "python.log").write_bytes(b"focused")
+        python.write_text(py)
         with self.assertRaises(ValueError):
             validate(raw, "a"*40)
         for key in ("runtime_evidence", "model_evidence", "semantic_correctness", "launch_authorized"):

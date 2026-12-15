@@ -176,7 +176,9 @@ NATIVE["mock_protocol"] += (
     "wire::tests::framing",
 )
 if sys.platform == "win32":
-    NATIVE["mock_protocol"] += ("identity::tests::static_identity",)
+    NATIVE["mock_protocol"] += ("identity::tests::static_identity",
+                                 "identity::tests::locked_fixture_inventory",
+                                 "process::windows::ownership_fences", "windows::ownership_fences")
     NATIVE["trusted_process"] += (
         "windows::tests::ordinary_exit_and_foreign_listener", "tests::supervised_matrix",
     )
@@ -184,17 +186,57 @@ TESTS = sum(NATIVE.values(), ())
 PYTHON = ("test_identity", "test_accounting", "test_usage", "test_deadlines", "test_report")
 
 
-def log_digest(path):
+def inspect_job(path, status, *, full=False):
+    """Reconstruct a passing job from the retained bytes. Local evidence is editable."""
+    name = path.stem
     with path.open("rb") as stream:
         raw = stream.read(MAX_LOG + 1)
-    if len(raw) > MAX_LOG or (not raw and path.name != "compile.log"):
-        raise ValueError("empty or oversized control log")
-    return sha256(raw)
+    if status != 0 or len(raw) > MAX_LOG or (not raw and name != "compile"):
+        raise ValueError("failed runner or invalid log")
+    text = raw.decode("utf-8", errors="replace").replace("\r\n", "\n")
+    passed = skipped = None
+    if name == "rust":
+        rows = re.findall(r"^test result: ok\. (\d+) passed; 0 failed; (\d+) ignored; "
+                          r"0 measured; (\d+) filtered out; finished in .+$", text, re.M)
+        counts = [int(n) for n in re.findall(r"^running (\d+) tests?$", text, re.M)]
+        passed = sum(int(p) for p, _, _ in rows)
+        skipped = sum(int(s) for _, s, _ in rows)
+        if (not passed or counts != [int(p) + int(s) for p, s, _ in rows]
+                or len(rows) != len(re.findall("^test result:", text, re.M))
+                or passed != len(re.findall(r"^test .+ \.\.\. ok$", text, re.M))
+                or (full and (any(int(f) for _, _, f in rows)
+                              or "test normal_cli_does_not_expose_mutation_or_exec ... ok" not in text))
+                or (not full and passed != len(TESTS))):
+            raise ValueError("incomplete Rust discovery")
+    elif name in ("python", "acceptance", "guidance_tests"):
+        matches = re.findall(r"^Ran (\d+) tests? in [\d.]+s\n\nOK(?: \(skipped=(\d+)\))?$", text, re.M)
+        if len(matches) != 1 or len(re.findall(r"^Ran \d+ tests? in ", text, re.M)) != 1:
+            raise ValueError("missing or ambiguous unittest summary")
+        total, skip = matches[0]
+        skipped = int(skip or 0)
+        passed = int(total) - skipped
+        if (passed <= 0 or passed != len(re.findall(r" \.\.\. ok$", text, re.M))
+                or skipped != len(re.findall(r" \.\.\. skipped .+$", text, re.M))
+                or (name == "python" and (int(total) > len(PYTHON)) != full)):
+            raise ValueError("incomplete unittest discovery")
+    # Conservative discovery floors below the preserved full-suite totals.
+    # Leave room for platform-specific controls and explicit skips.
+    floors = {"rust": 100, "python": 300, "acceptance": 30, "guidance_tests": 6}
+    if full and name in floors and passed < floors[name]:
+        raise ValueError("insufficient full-suite coverage")
+    for test in TESTS if name == "rust" else PYTHON if name == "python" else ():
+        prefix = ("test " + re.escape(test) if name == "rust" else
+                  re.escape(test) + r" \(test_runtime_contract\.Controls(?:\.\w+)?\)")
+        if re.findall("^" + prefix + r" \.\.\. (.*)$", text, re.M) != ["ok"]:
+            raise ValueError("missing, duplicate or failed control " + test)
+    return {"sha256": sha256(raw), "exit": status, "outcome": "pass",
+            "passed": passed, "skipped": skipped}
 
 
 def evidence(head, results, logs, *, full=False):
     return {
-        "schema": 4, "log_sha256": logs, "review": REVIEW, "suite": "full" if full else "focused", "source": head, "base": BASE, "platform": platform.system(),
+        "schema": 5, "jobs": logs, "review": REVIEW,
+        "suite": "full" if full else "focused", "source": head, "base": BASE, "platform": platform.system(),
         "arch": platform.machine(), "fixture_sha256": sha256(encode(FIXTURE)),
         "examples": [account(), account("π", ("one", "two"), units=24, overhead=6)],
         "cases": [{"id": name, "kind": kind, "expected": "pass", "observed": results.get(name, "missing")}
@@ -209,7 +251,7 @@ def validate(raw, head, directory, *, full=False):
     jobs = ["rust", "python"]
     if full:
         jobs.extend(["acceptance", "compile", "doctor", "guidance", "guidance_tests"])
-    logs = {name: log_digest(directory / (name + ".log")) for name in jobs}
+    logs = {name: inspect_job(directory / (name + ".log"), 0, full=full) for name in jobs}
     expected = evidence(head, dict.fromkeys(TESTS + PYTHON, "pass"), logs, full=full)
     if len(raw) > MAX_REPORT or encode(load_json(raw, "report")) != encode(expected):
         raise ValueError("incomplete, failed or stale controls")
@@ -224,16 +266,20 @@ def preflight():
         raise ValueError("clean committed checkout required")
     git("merge-base", "--is-ancestor", REVIEW, "HEAD")
     allowed = {".agents/skills/tinybuilder-release/SKILL.md", "docs/PROJECT_STATUS.md",
-               "tests/test_runtime_contract.py", "docs/research/2026-12-14-runtime-eligibility.md",
+               "docs/research/2026-12-15-review-corrections.md", "tests/test_runtime_contract.py", "docs/research/2026-12-14-runtime-eligibility.md",
                "benchmarks/runtime_contract.py", "docs/research/2026-12-14-runtime-phase2.md",
                "rust/src/process.rs", "rust/src/process_windows.rs", "rust/examples/runtime_smoke.rs"}
     allowed.update(f"rust/examples/smoke/{name}.rs" for name in
                    ("contract", "fixture", "identity", "policy", "windows", "wire"))
     if set(git("diff", "--no-renames", "--name-only", REVIEW, "HEAD").splitlines()) - allowed:
         raise ValueError("changes outside stacked review")
-    # The only core change moves the same Windows module into a shared file.
+    # Prove the original extraction separately from the narrow F2 correction.
+    reviewed = "d5acd6a3c5788a99aa4f44d40141dea1c9026266"
+    git("merge-base", "--is-ancestor", reviewed, "HEAD")
+    if git("rev-parse", "HEAD:rust/src/process_windows.rs") != "7ea863b8a64d2b1f17c7805f60c40b84979de989":
+        raise ValueError("unexpected Windows ownership revision")
     outer = git("show", "HEAD:rust/src/process.rs")
-    shared = git("show", "HEAD:rust/src/process_windows.rs")
+    shared = git("show", f"{reviewed}:rust/src/process_windows.rs")
     original = "mod windows {\n" + "\n".join("    " + line if line else ""
                                              for line in shared.splitlines()) + "\n}"
     if outer.replace('#[path = "process_windows.rs"]\nmod windows;', original) != git(
@@ -252,15 +298,15 @@ def run(directory, full):
     python = [sys.executable, "-m"]
     jobs = {
         "rust": cargo + (["--all-targets"] if full else ["--lib", "--example", "runtime_smoke", "--", "--exact", *TESTS]),
-        "python": python + ["unittest", "discover", "-s", "tests", "-v"] +
+        "python": python + ["unittest", "discover", "-s", "tests", "-v", "-b"] +
                   ([] if full else ["-p", "test_runtime_contract.py"]),
     }
     if full:
-        jobs.update(acceptance=python + ["unittest", "discover", "-s", "acceptance", "-v"],
+        jobs.update(acceptance=python + ["unittest", "discover", "-s", "acceptance", "-v", "-b"],
                     compile=python + ["compileall", "-q", "tinybuilder", "benchmarks", "acceptance"],
                     doctor=python + ["tinybuilder", "doctor", "--project", "."],
                     guidance=[sys.executable, ".agents/check_guidance.py"],
-                    guidance_tests=[sys.executable, ".agents/test_check_guidance.py"])
+                    guidance_tests=[sys.executable, ".agents/test_check_guidance.py", "-v"])
     results, failures, logs = {}, {}, {}
     for name, cmd in jobs.items():
         path = directory / (name + ".log")
@@ -272,22 +318,13 @@ def run(directory, full):
             failures[name] = type(error).__name__
             continue
         try:
-            logs[name] = log_digest(path)
-        except (OSError, ValueError):
-            failures[name] = "invalid_log"
+            logs[name] = inspect_job(path, result.returncode, full=full)
+        except (OSError, ValueError) as error:
+            failures[name] = str(error)
+            logs[name] = {"exit": result.returncode, "outcome": "failed"}
             continue
-        lines = path.read_text(encoding="utf-8", errors="replace").splitlines()
         if name in ("rust", "python"):
-            for test in TESTS if name == "rust" else PYTHON:
-                prefix = ("test " + re.escape(test) if name == "rust" else
-                          re.escape(test) + r" \(test_runtime_contract\.Controls(?:\.\w+)?\)")
-                rows = [line for line in lines if re.fullmatch(prefix + r" \.\.\. .*", line)]
-                if len(rows) == 1:
-                    results[test] = "pass" if re.fullmatch(prefix + r" \.\.\. ok", rows[0]) else "fail"
-                else:
-                    failures[name] = "missing_or_duplicate_test"
-        if result.returncode:
-            failures.setdefault(name, "test_failure" if any("FAILED" in l or l.startswith("FAIL:") for l in lines) else "runner_error")
+            results.update(dict.fromkeys(TESTS if name == "rust" else PYTHON, "pass"))
         print(name, result.returncode, path.name, flush=True)
     report = evidence(head, results, logs, full=full)
     if git("rev-parse", "HEAD") != head or git("status", "--porcelain"):
