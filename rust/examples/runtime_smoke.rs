@@ -223,7 +223,22 @@ mod driver {
         }
         #[cfg(test)]
         if matches!(mode, "fail" | "fail_tree") {
-            assert!(response.is_ok());
+            assert!(response.is_ok(), "{mode}: {response:?}");
+            if mode == "fail_tree" {
+                // Add the surviving member only after sampling has finished.
+                // Keep it suspended so it cannot race the primary's exit.
+                let mut extra = Command::new(std::env::current_exe()?)
+                    .args(["--exact", "tests::peer"])
+                    .env_remove("TB_CASE")
+                    .stdin(Stdio::null())
+                    .creation_flags(4 | 0x08000000)
+                    .spawn()?;
+                if let Err(error) = job.attach(&extra) {
+                    let _ = extra.kill();
+                    return Err(error);
+                }
+                assert!(job.members()?.contains(&extra.id()));
+            }
             drop(child.stdin.take()); // peer exits independently after verified response
             while matches!(child.try_wait(), Ok(None)) && Instant::now() < until {
                 thread::sleep(Duration::from_millis(5));
@@ -320,10 +335,6 @@ mod tests {
     use super::*;
     #[test]
     fn peer() {
-        if std::env::var_os("TB_CASE").as_deref() == Some(std::ffi::OsStr::new("linger")) {
-            std::thread::sleep(std::time::Duration::from_secs(20));
-            return;
-        }
         if std::env::var_os("TB_CASE").is_some() {
             fixture::serve().unwrap();
         }
