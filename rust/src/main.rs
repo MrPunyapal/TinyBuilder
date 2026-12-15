@@ -1,3 +1,4 @@
+mod tui;
 use anyhow::{ensure, Context, Result};
 use clap::{Parser, Subcommand};
 use std::{io::{self, Write}, path::PathBuf};
@@ -13,6 +14,10 @@ struct Cli {
 }
 #[derive(Subcommand)]
 enum Command {
+    /// Open a read-only terminal session without a model.
+    Tui {
+        #[arg(long, default_value=".")] project: PathBuf,
+    },
     App {
         #[arg(long)] project: Option<PathBuf>,
         #[arg(long)] runtime: Option<PathBuf>,
@@ -239,6 +244,7 @@ fn app(project: Option<PathBuf>, runtime_dir: Option<PathBuf>, model: Option<Pat
 fn run() -> Result<()> {
     let cli = Cli::parse();
     match cli.command.unwrap_or(Command::App { project:None,runtime:None,model:None }) {
+        Command::Tui {project} => tui::run(&project),
         Command::App {project,runtime,model} => app(project,runtime,model),
         Command::Chat {task:text,project,runtime,model,strict_json,required_read} => {
             let project = Project::new(&project)?;
