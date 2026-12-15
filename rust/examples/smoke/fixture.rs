@@ -115,6 +115,20 @@ pub fn serve() -> Result<()> {
         }
         s.write_all(text.as_bytes())?;
     }
+    #[cfg(test)]
+    if matches!(mode.as_str(), "fail" | "fail_tree") {
+        if mode == "fail_tree" {
+            // This descendant inherits the fixture Job, never the control pipe.
+            let _member = std::process::Command::new(env::current_exe()?)
+                .args(["--exact", "tests::peer"])
+                .env("TB_CASE", "linger")
+                .stdin(std::process::Stdio::null())
+                .spawn()?;
+        }
+        let mut byte = [0];
+        std::io::Read::read(&mut std::io::stdin(), &mut byte)?;
+        std::process::exit(1);
+    }
     // No second completion. Keep ownership observable until the supervisor closes the job.
     thread::sleep(end.saturating_duration_since(Instant::now()));
     Ok(())

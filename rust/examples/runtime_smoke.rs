@@ -52,7 +52,9 @@ mod driver {
                 mode,
                 "ok" | "mismatch" | "blocked" | "before" | "parse" | "cleanup" | "timeout"
             ) && pins.is_none()
-                || cfg!(test) && mode == "telemetry" && pins.is_none()
+                || cfg!(test)
+                    && matches!(mode, "telemetry" | "fail" | "fail_tree")
+                    && pins.is_none()
                 || mode == "approved" && pins.is_some(),
             "invalid mode"
         );
@@ -132,6 +134,10 @@ mod driver {
                 (0..12).collect(),
             )
         };
+        #[cfg(test)]
+        if matches!(mode, "fail" | "fail_tree") {
+            command.stdin(Stdio::piped());
+        }
         let job = windows::Job::new()?;
         let start = Instant::now();
         let deadline = start + Duration::from_secs(if pins.is_some() { 310 } else { 20 });
@@ -215,6 +221,14 @@ mod driver {
         if mode == "cleanup" {
             CANCEL.store(true, Ordering::SeqCst);
         }
+        #[cfg(test)]
+        if matches!(mode, "fail" | "fail_tree") {
+            assert!(response.is_ok());
+            drop(child.stdin.take()); // peer exits independently after verified response
+            while matches!(child.try_wait(), Ok(None)) && Instant::now() < until {
+                thread::sleep(Duration::from_millis(5));
+            }
+        }
         let mut cleanup = windows::cleanup(job, &mut child, port, until);
         let mut joined = true;
         if let Some(worker) = worker {
@@ -241,6 +255,8 @@ mod driver {
                 }
                 _ => "operation_failed",
             }
+        } else if !cleanup.execution_ok() {
+            "server_exit_unverified"
         } else {
             "complete"
         };
@@ -304,6 +320,10 @@ mod tests {
     use super::*;
     #[test]
     fn peer() {
+        if std::env::var_os("TB_CASE").as_deref() == Some(std::ffi::OsStr::new("linger")) {
+            std::thread::sleep(std::time::Duration::from_secs(20));
+            return;
+        }
         if std::env::var_os("TB_CASE").is_some() {
             fixture::serve().unwrap();
         }
@@ -312,6 +332,8 @@ mod tests {
     fn supervised_matrix() {
         for (case, result) in [
             ("ok", "complete"),
+            ("fail", "server_exit_unverified"),
+            ("fail_tree", "server_exit_unverified"),
             ("mismatch", "token_mismatch"),
             ("blocked", "cancelled"),
             ("before", "cancelled"),
@@ -328,7 +350,17 @@ mod tests {
             assert_eq!(report["joined"], true);
             assert_eq!(report["cleanup"]["remaining"], 0);
             assert_eq!(report["cleanup"]["listener_released"], true);
-            assert_eq!(report["cleanup"]["forced"], true);
+            let cleanup = &report["cleanup"];
+            if case.starts_with("fail") {
+                assert_eq!(cleanup["exit_code"], 1);
+                assert_eq!(cleanup["running_before_stop"], false);
+                if case == "fail_tree" {
+                    assert_eq!(cleanup["forced"], true);
+                }
+            } else {
+                assert_eq!(cleanup["forced"], true);
+                assert_eq!(cleanup["exit_code"], policy::SUPERVISOR_EXIT);
+            }
             assert!(report["monitor"]["samples"].as_u64().unwrap() > 0);
             // Windows may also place a console host in this job.
             let rows = report["monitor"]["processes"].as_object().unwrap();

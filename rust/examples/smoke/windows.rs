@@ -220,9 +220,15 @@ fn released(port: u16) -> Option<bool> {
 
 pub fn cleanup(mut job: Job, child: &mut Child, port: u16, end: Instant) -> Cleanup {
     // Still terminate our own Job on query failure, but never certify that cleanup.
-    let initial_members = job.members().ok().map(|ids| ids.len());
+    let members = job.members().ok();
+    let child_in_job = members.as_ref().map(|ids| ids.contains(&child.id()));
+    let initial_members = members.map(|ids| ids.len());
     let forced = initial_members != Some(0);
-    let terminated = !forced || unsafe { TerminateJobObject(job.0, 1) } != 0;
+    // Exact child handle. Observation and stop are not atomic. A matching
+    // sentinel in the intervening race cannot prove exclusive causation.
+    let running_before_stop = child.try_wait().ok().map(|status| status.is_none());
+    let terminated =
+        !forced || unsafe { TerminateJobObject(job.0, super::policy::SUPERVISOR_EXIT as u32) } != 0;
     loop {
         let status = child.try_wait().ok().flatten();
         let exited = status.is_some();
@@ -238,6 +244,8 @@ pub fn cleanup(mut job: Job, child: &mut Child, port: u16, end: Instant) -> Clea
             }
             return Cleanup {
                 initial_members,
+                child_in_job,
+                running_before_stop,
                 forced,
                 exited,
                 exit_code: status.and_then(|s| s.code()),

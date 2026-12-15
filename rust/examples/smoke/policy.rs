@@ -26,10 +26,14 @@ pub fn budget(rss: Option<u64>, available: Option<u64>) -> Result<()> {
     Ok(())
 }
 
+pub const SUPERVISOR_EXIT: i32 = 0x5442_5354;
+
 #[derive(Debug, Serialize)]
 pub struct Cleanup {
     pub initial_members: Option<usize>,
     pub forced: bool,
+    pub child_in_job: Option<bool>,
+    pub running_before_stop: Option<bool>,
     pub exited: bool,
     pub exit_code: Option<i32>,
     pub remaining: Option<usize>,
@@ -41,11 +45,23 @@ impl Cleanup {
     pub fn confirmed(&self) -> bool {
         self.exited
             && self.initial_members.is_some()
-            && (self.exit_code == Some(0) || (self.forced && self.exit_code == Some(1)))
             && self.remaining == Some(0)
             && self.listener_released == Some(true)
             && self.closed
             && !self.deadline_exceeded
+    }
+
+    pub fn execution_ok(&self) -> bool {
+        self.confirmed()
+            && match self.running_before_stop {
+                Some(false) => self.exit_code == Some(0),
+                Some(true) => {
+                    self.forced
+                        && self.child_in_job == Some(true)
+                        && self.exit_code == Some(SUPERVISOR_EXIT)
+                }
+                None => false,
+            }
     }
 }
 
@@ -64,6 +80,8 @@ mod tests {
         let mut c = Cleanup {
             initial_members: Some(0),
             forced: false,
+            child_in_job: Some(false),
+            running_before_stop: Some(false),
             exited: true,
             exit_code: Some(0),
             remaining: Some(0),
@@ -71,13 +89,21 @@ mod tests {
             closed: true,
             deadline_exceeded: false,
         };
-        assert!(c.confirmed());
-        c.exit_code = Some(2);
-        assert!(!c.confirmed());
+        assert!(c.execution_ok());
+        c.exit_code = Some(1);
+        assert!(c.confirmed() && !c.execution_ok());
         c.initial_members = Some(1);
         c.forced = true;
-        assert!(!c.confirmed());
+        c.exit_code = Some(SUPERVISOR_EXIT);
+        assert!(!c.execution_ok());
+        c.running_before_stop = None;
+        assert!(!c.execution_ok());
+        c.running_before_stop = Some(true);
+        assert!(!c.execution_ok());
+        c.child_in_job = Some(true);
+        assert!(c.execution_ok());
         c.exit_code = Some(1);
+        assert!(!c.execution_ok());
         c.initial_members = None;
         assert!(!c.confirmed());
         c.initial_members = Some(1);
