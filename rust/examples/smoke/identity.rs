@@ -115,15 +115,66 @@ fn lock_inventory(
     Ok(locks)
 }
 
+fn bindings<'a>(
+    record: Option<&'a str>,
+    manifest: Option<&str>,
+    source: Option<&'a str>,
+) -> Result<(&'a str, &'a str)> {
+    let record = record.ok_or_else(|| anyhow::anyhow!("unarmed build"))?;
+    ensure!(manifest == Some(MANIFEST), "unbound runtime");
+    let source = source.ok_or_else(|| anyhow::anyhow!("unbound source"))?;
+    for (value, size) in [(record, 64), (source, 40)] {
+        ensure!(
+            value.len() == size && value.bytes().all(|b| b.is_ascii_hexdigit()),
+            "bad build pin"
+        );
+    }
+    Ok((record, source))
+}
+
+fn elevation() -> Option<u32> {
+    use std::ffi::c_void;
+    type Handle = *mut c_void;
+    #[link(name = "kernel32")]
+    extern "system" {
+        fn GetCurrentProcess() -> Handle;
+        fn CloseHandle(h: Handle) -> i32;
+    }
+    #[link(name = "advapi32")]
+    extern "system" {
+        fn OpenProcessToken(p: Handle, access: u32, out: *mut Handle) -> i32;
+        fn GetTokenInformation(
+            token: Handle,
+            class: i32,
+            info: *mut u32,
+            size: u32,
+            written: *mut u32,
+        ) -> i32;
+    }
+    let mut token = std::ptr::null_mut();
+    // TOKEN_QUERY, TokenElevation. TOKEN_ELEVATION contains a single DWORD.
+    if unsafe { OpenProcessToken(GetCurrentProcess(), 8, &mut token) } == 0 {
+        return None;
+    }
+    let (mut elevated, mut written) = (u32::MAX, 0);
+    let ok = unsafe { GetTokenInformation(token, 20, &mut elevated, 4, &mut written) };
+    let closed = unsafe { CloseHandle(token) };
+    (ok != 0 && closed != 0 && written == 4).then_some(elevated)
+}
+
+fn check_elevation(value: Option<u32>) -> Result<()> {
+    ensure!(value == Some(0), "elevated or unknown token");
+    Ok(())
+}
+
 pub fn approved(record: &Path, expected_driver: &str) -> Result<Pins> {
-    // An owner-reviewed private record must be bound before compiling an independently
-    // reviewed live binary. A CLI switch or environment variable at run time cannot arm it.
-    let expected = option_env!("TINYBUILDER_SMOKE_RECORD_SHA256")
-        .ok_or_else(|| anyhow::anyhow!("unarmed build"))?;
-    ensure!(
-        option_env!("TINYBUILDER_RUNTIME_MANIFEST_SHA256") == Some(MANIFEST),
-        "unbound runtime"
-    );
+    let (expected, source) = bindings(
+        option_env!("TINYBUILDER_SMOKE_RECORD_SHA256"),
+        option_env!("TINYBUILDER_RUNTIME_MANIFEST_SHA256"),
+        option_env!("TINYBUILDER_SMOKE_SOURCE"),
+    )?;
+    // Standard account membership, isolation and one-use consent remain external.
+    check_elevation(elevation())?;
     let driver_file = lock(&std::env::current_exe()?, 128 << 20)?;
     let driver = digest(&driver_file)?;
     ensure!(expected_driver == driver, "driver digest");
@@ -133,8 +184,6 @@ pub fn approved(record: &Path, expected_driver: &str) -> Result<Pins> {
         format!("{:x}", Sha256::digest(&data)) == expected,
         "unapproved record"
     );
-    let source =
-        option_env!("TINYBUILDER_SMOKE_SOURCE").ok_or_else(|| anyhow::anyhow!("unbound source"))?;
     let (r, tokens) = validate_record(&data, source)?;
     let field = |k: &str| {
         r[k].as_str()
@@ -283,6 +332,16 @@ mod tests {
         assert_eq!(blocked.err().unwrap().to_string(), "unarmed build");
         let hash = "1".repeat(64);
         let source = "2".repeat(40);
+        check_elevation(Some(0)).unwrap();
+        for state in [None, Some(1), Some(2)] {
+            assert!(check_elevation(state).is_err());
+        }
+        assert!(matches!(elevation(), Some(0 | 1)));
+        bindings(Some(&hash), Some(MANIFEST), Some(&source)).unwrap();
+        assert!(bindings(Some(&hash), None, Some(&source)).is_err());
+        assert!(bindings(Some(&hash), Some(MANIFEST), None).is_err());
+        assert!(bindings(Some(""), Some(MANIFEST), Some(&source)).is_err());
+        assert!(bindings(Some(&hash), Some(MANIFEST), Some("invalid")).is_err());
         let r = json!({"platform":"windows-x64","offline_verified":true,"advisories_reviewed":true,
         "license_reviewed":true,"license":"Apache-2.0","model_revision":REV,
         "model_sha256":MODEL,"model_bytes":1117320768u64,"manifest_sha256":MANIFEST,
