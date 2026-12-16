@@ -1,7 +1,9 @@
 import copy
+import subprocess
 import tempfile
 import unittest
 from pathlib import Path
+from unittest.mock import patch
 
 from benchmarks import runtime_contract as rc
 
@@ -163,3 +165,124 @@ class Controls(unittest.TestCase):
             change(bad["cases"])
             with self.assertRaises(ValueError):
                 validate(rc.encode(bad), rc.BASE)
+
+    def test_combined_ancestry(self):
+        # No checkout, runtime or user-selected pins in this synthetic Git graph.
+        pins = {"59a9cd9623fdea507769987ac5a656dc7c39b816",
+                "cc0493af8d9899eaf9585473423197adfc9f62ca",
+                "1be3d217454f68dd8ee063a8faa5fcbeac50bdba"}
+        self.assertEqual({rc.MAIN, rc.RUNTIME, rc.TUI}, pins)
+        for missing in pins:
+            def git(*args):
+                self.assertEqual(args[:2], ("merge-base", "--is-ancestor"))
+                self.assertEqual(args[3], "fixture-head")
+                if args[2] == missing:
+                    raise subprocess.CalledProcessError(1, args)
+            with self.subTest(missing=missing), patch.object(rc, "git", git):
+                with self.assertRaises(subprocess.CalledProcessError):
+                    rc.combined_identity("fixture-head")
+
+    def test_combined_delta(self):
+        code = "rust/src/tui/mod.rs"
+        vendor = "rust/vendor/crossterm/src/terminal/sys/unix.rs"
+        lock = "rust/Cargo.lock"
+        runner = "benchmarks/runtime_contract.py"
+        old, new = ("100644 blob " + c * 40 for c in "ab")
+        reviewed = dict.fromkeys((code, vendor, lock, runner), old)
+        candidate = {**reviewed, runner: new}
+        rc.check_delta(reviewed, candidate)
+        for path in (*reviewed, "rust/vendor/crossterm/src/extra.rs", "docs/extra.md"):
+            for replacement in (None, new, new.replace("100644", "100755"),
+                                new.replace("100644", "120000")):
+                if (path == runner and replacement == new) or (path not in reviewed and not replacement):
+                    continue
+                changed = candidate.copy()
+                if replacement:
+                    changed[path] = replacement
+                else:
+                    del changed[path]
+                with self.subTest(path=path, replacement=replacement), self.assertRaises(ValueError):
+                    rc.check_delta(reviewed, changed)
+
+    def combined_fixture(self):
+        # Exercise full discovery floors and named controls without running any tests.
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        directory = Path(tmp.name)
+        required = rc.required(True, True)
+        logs = {}
+        for job, count in (("rust", 100), ("python", 300), ("acceptance", 30), ("guidance_tests", 6)):
+            names = list(required.get(job, ()))
+            names.extend(f"filler_{i}" for i in range(count - len(names)))
+            if job == "rust":
+                text = (f"running {count} tests\n" +
+                        "".join(f"test {name} ... ok\n" for name in names) +
+                        f"test result: ok. {count} passed; 0 failed; 0 ignored; "
+                        "0 measured; 0 filtered out; finished in 0.1s\n")
+            else:
+                text = "".join(f"{name} ({rc.NOTICE_TESTS.get(name, 'test_runtime_contract.Controls')}"
+                               f".{name}) ... ok\n" for name in names)
+                text += f"Ran {count} tests in 0.1s\n\nOK\n"
+            (directory / (job + ".log")).write_bytes(text.encode())
+        (directory / "compile.log").write_bytes(b"")
+        (directory / "doctor.log").write_bytes(b"Project root: fixture")
+        (directory / "guidance.log").write_bytes(b"Agent guidance metadata, index and relative links: pass")
+        for path in directory.glob("*.log"):
+            logs[path.stem] = rc.inspect_job(path, 0, full=True, combined=True)
+        identity = {"tree": "test-tree", "scope_sha256": "test-scope", "lock_checkout_sha256": "test-lock",
+                    "scope": {"runtime_candidate": rc.RUNTIME, "tui_candidate": rc.TUI,
+                              "integrated_base": rc.MAIN, "vendor_tree": rc.VENDOR,
+                              "lock_git_sha256": rc.LOCK}}
+        report = rc.evidence("fixture", dict.fromkeys(sum(required.values(), ()), "pass"),
+                             logs, full=True, identity=identity)
+        return directory, report, identity
+
+    def test_combined_inventory(self):
+        directory, _, _ = self.combined_fixture()
+        for job, test in [("rust", "tui::tests::semantic_frames_resize_scroll_and_clear"),
+                          ("rust", "explicit_capabilities_only"),
+                          ("rust", "runtime::contract::cancel_by_dropping_owner"),
+                          ("python", "test_combined_report"), ("acceptance", "test_vendor_notice")]:
+            path = directory / (job + ".log")
+            original = path.read_bytes()
+            for fake in [original.replace(test.encode(), b"unrelated"),
+                         original.replace(b" ... ok", b" ... FAILED", 1),
+                         original + b"test hidden ... FAILED\n"]:
+                path.write_bytes(fake)
+                with self.subTest(job=job, test=test), self.assertRaises(ValueError):
+                    rc.inspect_job(path, 0, full=True, combined=True)
+            path.write_bytes(original)
+
+    def test_combined_report(self):
+        directory, report, identity = self.combined_fixture()
+
+        def validate(value):
+            rc.validate(rc.encode(value), "fixture", directory, full=True, identity=identity)
+
+        self.assertEqual(report["schema"], 6)
+        validate(report)
+        for key in ("tree", "scope_sha256", "lock_checkout_sha256", *identity["scope"]):
+            bad = copy.deepcopy(report)
+            binding = bad["combined"]
+            (binding if key in binding else binding["scope"])[key] = "stale"
+            with self.subTest(key=key), self.assertRaises(ValueError):
+                validate(bad)
+        for change in ({"schema": 5}, {"source": rc.RUNTIME}, {"cases": report["cases"][:-1]},
+                       {"launch_authorized": True}, {"model_evidence": {}}, {"failures": {}}):
+            with self.assertRaises(ValueError):
+                validate({**report, **change})
+        for key, value in (("exit", 1), ("outcome", "failed"), ("passed", 101)):
+            bad = copy.deepcopy(report)
+            bad["jobs"]["rust"][key] = value
+            with self.assertRaises(ValueError):
+                validate(bad)
+        for name in report["jobs"]:
+            path = directory / (name + ".log")
+            original = path.read_bytes()
+            path.unlink()
+            with self.assertRaises(FileNotFoundError):
+                validate(report)
+            path.write_bytes(b"changed\n" + original)
+            with self.assertRaises(ValueError):
+                validate(report)
+            path.write_bytes(original)

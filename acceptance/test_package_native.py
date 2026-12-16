@@ -9,7 +9,7 @@ import unittest
 from unittest.mock import patch
 import zipfile
 
-from package_native import CPU_ARCHIVES, stage, source_notice, resolve_alias
+from package_native import ROOT, dependency_notices, CPU_ARCHIVES, stage, source_notice, resolve_alias
 
 class NativePackageTests(unittest.TestCase):
     def setUp(self):
@@ -55,6 +55,17 @@ class NativePackageTests(unittest.TestCase):
                     item.size=len(data)
                     z.addfile(item,io.BytesIO(data))
         return path,hashlib.sha256(path.read_bytes()).hexdigest()
+
+    def test_vendor_notice(self):
+        crate = ROOT / "rust/vendor/crossterm"
+        metadata = {"packages": [{"source": None, "name": "crossterm", "version": "0.29.0",
+                                  "manifest_path": str(crate / "Cargo.toml"), "license": "MIT"}]}
+        with patch("package_native.subprocess.check_output", return_value=json.dumps(metadata)):
+            dependency_notices("fixture", self.root)
+        notices = self.root / "crate-notices"
+        row, = json.loads((notices / "inventory.json").read_text())["packages"]
+        self.assertEqual(row["source"], "path+vendor/crossterm")
+        self.assertEqual((notices / "crossterm-0.29.0/LICENSE").read_bytes(), (crate / "LICENSE").read_bytes())
 
     def test_platform_stage_and_manifest(self):
         for platform,arch,target in [

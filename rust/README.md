@@ -15,11 +15,14 @@ From the repository root, on a native supported builder:
 
 The CI-generated lock is committed and builds require it. Full dependency security and license review remains a release gate; no release artifacts are published.
 
+    rust/target/release/tinybuilder tui --project .
     rust/target/release/tinybuilder doctor --project .
     rust/target/release/tinybuilder read README.md --project .
     rust/target/release/tinybuilder search TinyBuilder --project .
     rust/target/release/tinybuilder app --project PATH --runtime ABSOLUTE_RUNTIME --model EXISTING_GGUF
     rust/target/release/tinybuilder chat "Explain this project's structure" --project PATH --runtime ABSOLUTE_RUNTIME --model EXISTING_GGUF
+
+The [terminal interface](../docs/NATIVE_TUI.md) opens only with the explicit `tui` command. It runs offline without a model. Press F1 for commands or Ctrl+C to quit when idle.
 
 Use tinybuilder.exe on Windows. The app defaults to native tools; /strict is
 explicit session consent to experimental constrained JSON. The product CLI has no write/create/exec options. The original write-capable CLI is retained as a development-only agent_lab example and must not be distributed. /read requests an AI-assisted read with a required file and one-time strict JSON consent. /cat is deterministic display and never counts as model qualification.

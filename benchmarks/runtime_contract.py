@@ -13,6 +13,16 @@ from benchmarks.evidence_lanes import ROOT, load_json, sha256, verify_historical
 
 BASE = "d509cc202b163d0cee3ded35c600c08865c65733"
 REVIEW = "87701b1004f2b4e7cd0300352120683dbb8b303b"
+# The merge tree is the independently compared union, including all modes and
+# blobs. Only regular-file edits to these five paths need new external review.
+RUNTIME = "cc0493af8d9899eaf9585473423197adfc9f62ca"
+MAIN = "59a9cd9623fdea507769987ac5a656dc7c39b816"
+TUI = "1be3d217454f68dd8ee063a8faa5fcbeac50bdba"
+UNION = "c8b4ebe15aadeb02c206cd3347db6900e5ae70c0"
+RECONCILE = ("benchmarks/runtime_contract.py", "tests/test_runtime_contract.py",
+             "docs/NATIVE_TUI.md", "docs/PYTHON_ROADMAP.md", "docs/PROJECT_STATUS.md")
+LOCK = "3bb801a87d591d02a3583e90ad7ae670272160c0fea7e2e7ed1f1dd128fee1c4"
+VENDOR = "17204b56127021b7a0e3becff1eace257fa6ac7f"
 MAX_REQUEST = 256 * 1024
 MAX_REPORT = 64 * 1024
 MAX_LOG = 16 * 1024 * 1024
@@ -186,14 +196,56 @@ TESTS = sum(NATIVE.values(), ())
 PYTHON = ("test_identity", "test_accounting", "test_usage", "test_deadlines", "test_report")
 
 
-def inspect_job(path, status, *, full=False):
+COMBINED_PYTHON = ("test_combined_ancestry", "test_combined_delta",
+                   "test_combined_inventory", "test_combined_report")
+TUI_TESTS = (
+    "tui::screen::tests::allocation_limits_cover_both_buffers",
+    "tui::screen::tests::failed_initial_size_or_resize_restores_once_without_rendering",
+    "tui::screen::tests::cleanup_is_attempted_once_even_on_unwind_or_restore_failure",
+    "tui::screen::tests::simulated_resize_never_uses_unchecked_backend_dimensions",
+    "tui::tests::edit_clusters_paste_and_multiline_without_auto_submit",
+    "tui::tests::only_control_shortcuts_ignore_ascii_case",
+    "tui::tests::semantic_frames_resize_scroll_and_clear",
+    "tui::tests::rendering_cannot_inject_terminal_commands",
+    "explicit_capabilities_only", "native_reads_escape_controls_and_recover",
+    "cancellation_and_foreign_or_late_results_never_succeed",
+    "history_limits_cover_small_and_large_multibyte_events",
+    "redirects_are_rejected_before_touching_terminal_or_project",
+    "malformed_arguments_cannot_control_the_terminal",
+    "ordinary_errors_keep_clap_guidance_and_exit_codes",
+    "normal_cli_does_not_expose_mutation_or_exec", "release_version_matches_canonical_source",
+    "inspect_deep_source_without_writes_or_model",
+    "interactive_first_launch_works_without_runtime_or_model",
+)
+NOTICE_TESTS = {"test_patched_crate_is_pinned_and_in_osv_inventory": "test_audit_cargo.AuditTests",
+                "test_vendor_notice": "test_package_native.NativePackageTests"}
+
+
+def required(full, combined):
+    controls = {"rust": TESTS, "python": PYTHON}
+    if combined:
+        controls["python"] += COMBINED_PYTHON
+        if full:
+            controls["rust"] += TUI_TESTS
+            controls["acceptance"] = tuple(NOTICE_TESTS)
+    return controls
+
+
+def inspect_job(path, status, *, full=False, combined=False):
     """Reconstruct a passing job from the retained bytes. Local evidence is editable."""
     name = path.stem
+    controls = required(full, combined)
     with path.open("rb") as stream:
         raw = stream.read(MAX_LOG + 1)
-    if status != 0 or len(raw) > MAX_LOG or (not raw and name != "compile"):
+    if type(status) is not int or status != 0 or len(raw) > MAX_LOG or (not raw and name != "compile"):
         raise ValueError("failed runner or invalid log")
     text = raw.decode("utf-8", errors="replace").replace("\r\n", "\n")
+    if combined:
+        if (name == "compile" and raw
+                or name == "doctor" and not text.startswith("Project root: ")
+                or name == "guidance" and text.strip() != "Agent guidance metadata, index and relative links: pass"
+                or re.search(r"^.* \.\.\. (?:FAILED|FAIL|ERROR)$", text, re.M)):
+            raise ValueError("unexpected or failed job output")
     passed = skipped = None
     if name == "rust":
         rows = re.findall(r"^test result: ok\. (\d+) passed; 0 failed; (\d+) ignored; "
@@ -204,6 +256,7 @@ def inspect_job(path, status, *, full=False):
         if (not passed or counts != [int(p) + int(s) for p, s, _ in rows]
                 or len(rows) != len(re.findall("^test result:", text, re.M))
                 or passed != len(re.findall(r"^test .+ \.\.\. ok$", text, re.M))
+                or (combined and skipped != len(re.findall(r"^test .+ \.\.\. ignored(?:, .*)?$", text, re.M)))
                 or (full and (any(int(f) for _, _, f in rows)
                               or "test normal_cli_does_not_expose_mutation_or_exec ... ok" not in text))
                 or (not full and passed != len(TESTS))):
@@ -217,61 +270,118 @@ def inspect_job(path, status, *, full=False):
         passed = int(total) - skipped
         if (passed <= 0 or passed != len(re.findall(r" \.\.\. ok$", text, re.M))
                 or skipped != len(re.findall(r" \.\.\. skipped .+$", text, re.M))
-                or (name == "python" and (int(total) > len(PYTHON)) != full)):
+                or (name == "python" and (int(total) > len(controls["python"])) != full)):
             raise ValueError("incomplete unittest discovery")
     # Conservative discovery floors below the preserved full-suite totals.
     # Leave room for platform-specific controls and explicit skips.
     floors = {"rust": 100, "python": 300, "acceptance": 30, "guidance_tests": 6}
     if full and name in floors and passed < floors[name]:
         raise ValueError("insufficient full-suite coverage")
-    for test in TESTS if name == "rust" else PYTHON if name == "python" else ():
+    for test in controls.get(name, ()):
+        suite = NOTICE_TESTS.get(test, "test_runtime_contract.Controls")
         prefix = ("test " + re.escape(test) if name == "rust" else
-                  re.escape(test) + r" \(test_runtime_contract\.Controls(?:\.\w+)?\)")
+                  re.escape(test) + r" \(" + re.escape(suite) + r"(?:\." + re.escape(test) + r")?\)")
         if re.findall("^" + prefix + r" \.\.\. (.*)$", text, re.M) != ["ok"]:
             raise ValueError("missing, duplicate or failed control " + test)
     return {"sha256": sha256(raw), "exit": status, "outcome": "pass",
             "passed": passed, "skipped": skipped}
 
 
-def evidence(head, results, logs, *, full=False):
+def evidence(head, results, logs, *, full=False, identity=None):
+    groups = [*NATIVE.items(), ("mock_protocol", PYTHON)]
+    if identity is not None:
+        groups.append(("scope", COMBINED_PYTHON))
+        if full:
+            groups.extend([("native_tui", TUI_TESTS), ("dependency", NOTICE_TESTS)])
     return {
-        "schema": 5, "jobs": logs, "review": REVIEW,
+        **({"combined": identity} if identity is not None else {}),
+        "schema": 6 if identity is not None else 5, "jobs": logs, "review": REVIEW,
         "suite": "full" if full else "focused", "source": head, "base": BASE, "platform": platform.system(),
         "arch": platform.machine(), "fixture_sha256": sha256(encode(FIXTURE)),
         "examples": [account(), account("π", ("one", "two"), units=24, overhead=6)],
         "cases": [{"id": name, "kind": kind, "expected": "pass", "observed": results.get(name, "missing")}
-                  for kind, names in [*NATIVE.items(), ("mock_protocol", PYTHON)] for name in names],
+                  for kind, names in groups for name in names],
         "runtime_evidence": None, "model_evidence": None, "semantic_correctness": None,
         "launch_authorized": False,
     }
 
 
-def validate(raw, head, directory, *, full=False):
+def validate(raw, head, directory, *, full=False, identity=None):
     """Validate a successful report. Structural checks cannot authenticate a run."""
     jobs = ["rust", "python"]
     if full:
         jobs.extend(["acceptance", "compile", "doctor", "guidance", "guidance_tests"])
-    logs = {name: inspect_job(directory / (name + ".log"), 0, full=full) for name in jobs}
-    expected = evidence(head, dict.fromkeys(TESTS + PYTHON, "pass"), logs, full=full)
+    combined = identity is not None
+    logs = {name: inspect_job(directory / (name + ".log"), 0, full=full, combined=combined)
+            for name in jobs}
+    tests = sum(required(full, combined).values(), ())
+    expected = evidence(head, dict.fromkeys(tests, "pass"), logs, full=full, identity=identity)
     if len(raw) > MAX_REPORT or encode(load_json(raw, "report")) != encode(expected):
         raise ValueError("incomplete, failed or stale controls")
 
 
+def git_bytes(*args):
+    return subprocess.check_output(["git", "--no-replace-objects", *args], cwd=ROOT, timeout=30)
+
+
 def git(*args):
-    return subprocess.check_output(["git", *args], cwd=ROOT, timeout=30).decode().strip()
+    return git_bytes(*args).decode().strip()
+
+
+def entries(tree):
+    # NUL delimiters preserve unusual names. Keep mode, object type and blob ID.
+    return {path: meta for meta, path in
+            (row.split("\t", 1) for row in git("ls-tree", "-rz", tree).rstrip("\0").split("\0"))}
+
+
+def check_delta(expected, actual):
+    if expected.keys() != actual.keys():
+        raise ValueError("added or removed path")
+    for path, original in expected.items():
+        candidate = actual[path]
+        if candidate != original and not (
+                path in RECONCILE and original.startswith("100644 blob ")
+                and candidate.startswith("100644 blob ")):
+            raise ValueError("unreviewed blob or mode: " + path)
+
+
+def combined_identity(head):
+    # No caller-supplied review pins. The dependency verifier is itself pinned
+    # by the tree comparison before it is imported (requires Python 3.11+).
+    for commit in (MAIN, RUNTIME, TUI):
+        git("merge-base", "--is-ancestor", commit, head)
+    tree = git("rev-parse", head + "^{tree}")
+    check_delta(entries(UNION), entries(tree))
+    if git("rev-parse", head + ":rust/vendor/crossterm") != VENDOR:
+        raise ValueError("unexpected vendor tree")
+    from acceptance.audit_cargo import VENDOR_SHA256, verify_vendor
+    verify_vendor(ROOT / "rust")
+    canonical = git_bytes("show", head + ":rust/Cargo.lock")
+    checkout = (ROOT / "rust/Cargo.lock").read_bytes()
+    if sha256(canonical) != LOCK or checkout not in (canonical, canonical.replace(b"\n", b"\r\n")):
+        raise ValueError("unexpected Cargo.lock")
+    scope = {"integrated_base": MAIN, "runtime_candidate": RUNTIME, "tui_candidate": TUI,
+             "union_tree": UNION, "reconciliation": RECONCILE, "lock_git_sha256": LOCK,
+             "vendor_tree": VENDOR, "vendor_sha256": VENDOR_SHA256}
+    return {"tree": tree, "scope": scope, "scope_sha256": sha256(encode(scope)),
+            "lock_checkout_sha256": sha256(checkout)}
 
 
 def preflight():
     if git("status", "--porcelain", "--untracked-files=all"):
         raise ValueError("clean committed checkout required")
-    git("merge-base", "--is-ancestor", REVIEW, "HEAD")
+    head = git("rev-parse", "HEAD")
+    git("merge-base", "--is-ancestor", REVIEW, head)
+    # Schema 5 is confined to the original stack and its exact main integration.
+    standalone = head == MAIN or git("merge-base", RUNTIME, head) == head
+    identity = None if standalone else combined_identity(head)
     allowed = {".agents/skills/tinybuilder-release/SKILL.md", "docs/PROJECT_STATUS.md",
                "docs/research/2026-12-15-review-corrections.md", "tests/test_runtime_contract.py", "docs/research/2026-12-14-runtime-eligibility.md",
                "benchmarks/runtime_contract.py", "docs/research/2026-12-14-runtime-phase2.md",
                "rust/src/process.rs", "rust/src/process_windows.rs", "rust/examples/runtime_smoke.rs"}
     allowed.update(f"rust/examples/smoke/{name}.rs" for name in
                    ("contract", "fixture", "identity", "policy", "windows", "wire"))
-    if set(git("diff", "--no-renames", "--name-only", REVIEW, "HEAD").splitlines()) - allowed:
+    if set(git("diff", "--no-renames", "--name-only", REVIEW, head if standalone else RUNTIME).splitlines()) - allowed:
         raise ValueError("changes outside stacked review")
     # Prove the original extraction separately from the narrow F2 correction.
     reviewed = "d5acd6a3c5788a99aa4f44d40141dea1c9026266"
@@ -288,11 +398,12 @@ def preflight():
     historical = verify_historical()
     if (ROOT / "docs/research/evidence/matched-report.json").read_bytes() != historical:
         raise ValueError("historical report changed")
-    return git("rev-parse", "HEAD")
+    return head, identity
 
 
 def run(directory, full):
-    head = preflight()
+    head, identity = preflight()
+    controls = required(full, identity is not None)
     directory.mkdir(parents=True, exist_ok=False)
     cargo = ["cargo", "test", "--manifest-path", "rust/Cargo.toml", "--offline", "--locked"]
     python = [sys.executable, "-m"]
@@ -318,24 +429,26 @@ def run(directory, full):
             failures[name] = type(error).__name__
             continue
         try:
-            logs[name] = inspect_job(path, result.returncode, full=full)
+            logs[name] = inspect_job(path, result.returncode, full=full, combined=identity is not None)
         except (OSError, ValueError) as error:
             failures[name] = str(error)
             logs[name] = {"exit": result.returncode, "outcome": "failed"}
             continue
-        if name in ("rust", "python"):
-            results.update(dict.fromkeys(TESTS if name == "rust" else PYTHON, "pass"))
+        results.update(dict.fromkeys(controls.get(name, ()), "pass"))
         print(name, result.returncode, path.name, flush=True)
-    report = evidence(head, results, logs, full=full)
-    if git("rev-parse", "HEAD") != head or git("status", "--porcelain"):
-        failures["checkout"] = "changed"
+    report = evidence(head, results, logs, full=full, identity=identity)
+    try:
+        if preflight() != (head, identity):
+            failures["checkout"] = "changed"
+    except (OSError, ValueError, subprocess.SubprocessError):
+        failures["checkout"] = "preflight failed"
     if failures:
         report["failures"] = failures
     raw = json.dumps(report, indent=2).encode() + b"\n"
     (directory / "report.json").write_bytes(raw)
     if failures:
         print("Failed checks:", failures, file=sys.stderr)
-    validate(raw, head, directory, full=full)
+    validate(raw, head, directory, full=full, identity=identity)
     print(f"{len(results)} controls passed on {head}. Actual runtime and model remain unqualified.")
 
 
@@ -346,8 +459,9 @@ def main():
     parser.add_argument("--validate", action="store_true")
     args = parser.parse_args()
     if args.validate:
+        head, identity = preflight()
         with (args.directory / "report.json").open("rb") as stream:
-            validate(stream.read(MAX_REPORT + 1), preflight(), args.directory, full=args.full)
+            validate(stream.read(MAX_REPORT + 1), head, args.directory, full=args.full, identity=identity)
         print("Model-free report matches this checkout and host.")
     else:
         run(args.directory, args.full)

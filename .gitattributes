@@ -1,1 +1,2 @@
 docs/research/evidence/** -text
+rust/vendor/crossterm/** text eol=lf linguist-vendored

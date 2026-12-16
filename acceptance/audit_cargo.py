@@ -11,16 +11,40 @@ import urllib.request
 URL = "https://api.osv.dev/v1/querybatch"
 MAX_RESPONSE = 8 * 1024 * 1024
 
+CROSSTERM = ("crossterm", "0.29.0")
+VENDOR_SHA256 = "8de5d6533e6b9e711b9cbd0a8943a2db103546b6787d985d185a6136bafd2947"
+
+
+def verify_vendor(rust):
+    """Bind the locally patched source to its audited upstream OSV identity."""
+    manifest = tomllib.loads((rust / "Cargo.toml").read_text(encoding="utf-8"))
+    if manifest["patch"]["crates-io"] != {"crossterm": {"path": "vendor/crossterm"}}:
+        raise ValueError("Unexpected Cargo patch")
+    root = rust / "vendor/crossterm"
+    digest = hashlib.sha256()
+    for path in sorted(root.rglob("*"), key=lambda p: p.relative_to(root).as_posix()):
+        if path.is_symlink():
+            raise ValueError("Unexpected vendor link")
+        if path.is_file():
+            digest.update(path.relative_to(root).as_posix().encode() + b"\0")
+            digest.update(hashlib.sha256(path.read_bytes()).digest())
+    if digest.hexdigest() != VENDOR_SHA256:
+        raise ValueError("Vendored Crossterm source mismatch")
+
+
 def packages(lock):
     data = tomllib.loads(lock.decode("utf-8"))
     result = set()
     for p in data["package"]:
         source = p.get("source")
-        if source is None:
-            continue
-        if source != "registry+https://github.com/rust-lang/crates.io-index":
-            raise ValueError("Unreviewed dependency source")
         name, version = p["name"], p["version"]
+        if source is None:
+            if name == "tinybuilder":
+                continue
+            if (name, version) != CROSSTERM:
+                raise ValueError("Unreviewed local dependency")
+        elif source != "registry+https://github.com/rust-lang/crates.io-index" or name == "crossterm":
+            raise ValueError("Unreviewed dependency source")
         if not re.fullmatch(r"[A-Za-z0-9_-]+", name) or not re.fullmatch(r"[0-9A-Za-z.+-]+", version):
             raise ValueError("Invalid lock dependency")
         result.add((name, version))
@@ -69,6 +93,11 @@ def main():
         "source":URL,"status":"incomplete","findings":[]}
     try:
         rows=packages(raw)
+        if CROSSTERM not in rows:
+            raise ValueError("Missing patched Crossterm")
+        verify_vendor(args.lock.parent)
+        report["vendored"] = {"name": CROSSTERM[0], "version": CROSSTERM[1],
+                              "sha256": VENDOR_SHA256}
         report["packages"]=[{"name":n,"version":v} for n,v in rows]
         findings=[]
         for i in range(0,len(rows),50):
