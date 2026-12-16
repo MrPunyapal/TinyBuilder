@@ -1,17 +1,17 @@
 # Native coverage and Python retirement gates
 
-Snapshot at `d509cc202b163d0cee3ded35c600c08865c65733` plus the
+Snapshot at `59a9cd9623fdea507769987ac5a656dc7c39b816` plus the
 [terminal foundation](NATIVE_TUI.md). The native executable already runs
 without Python. A source build uses Cargo. The Python 3.10+ prototype has
 a colliding `tinybuilder` script in [pyproject.toml](../pyproject.toml).
 Use the native binary path. No runtime fallback to Python.
 
-The inventory counts all 201 tracked `*.py` files, including tests and
+The inventory counts all 203 tracked `*.py` files, including tests and
 historical scripts. Recheck with `git ls-files '*.py'`. Prefixes below are
 [P](../tinybuilder) for `tinybuilder/` (32), [R](../rust/src) for `rust/src/`,
 [X](../rust/examples) for `rust/examples/`, [B](../benchmarks) for `benchmarks/`
-(63) and [A](../acceptance) for `acceptance/` (18). Remaining files are in
-[tests](../tests) (64), [packaging](../packaging) (21), [.agents](../.agents)
+(64) and [A](../acceptance) for `acceptance/` (18). Remaining files are in
+[tests](../tests) (65), [packaging](../packaging) (21), [.agents](../.agents)
 (2) and [rust/benchmarks](../rust/benchmarks) (1). All 14 [workflow files](../.github/workflows)
 reference Python or Python sources, including manual and historical lanes.
 These are development dependencies, not imports in Rust.
@@ -54,5 +54,9 @@ Keep the original source revisions, failed runs, oracles and rollback paths.
 | `tests/*.py`, `.agents/{check_guidance,test_check_guidance}.py`, `.github/workflows/*.yml` | N Cargo tests and `rust/tests/release_cli.rs`. P guidance, Python QA and CI control drivers. | Run paired checks for guidance links, negative fixtures and all supported targets. Preserve branch protections, locked MSRV builds and failure reporting. Remove Python setup job by job after parity. | M, preceding gates and maintainer CI review |
 | [training](../training)/`soup.yaml` and sample traces | H optional Soup research. Ø product training. | Keep separate. Require baseline failures, licensed data, schema validation and independent held-out evidence before any experiment. | S to isolate, separate training and compute approval |
 
-If the runtime stack lands, inventory its new evidence runner and tests at
-the merged SHA before migrating that lane. No pending stack code is assumed here.
+The two additions since the 201-file inventory are
+[the runtime qualification runner](../benchmarks/runtime_contract.py) and
+[its tests](../tests/test_runtime_contract.py). Both remain Python development
+tools. Before retiring either, require native parity on exact source checks,
+historical and combined report validation, named discovery, log tampering and
+negative controls. Keep construction and launch authorization separate.

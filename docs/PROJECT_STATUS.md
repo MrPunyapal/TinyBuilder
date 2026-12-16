@@ -1,5 +1,14 @@
 # TinyBuilder project status
 
+## December 16, 2026
+
+[Runtime #49](https://github.com/MrPunyapal/TinyBuilder/pull/49) landed on
+main at `59a9cd9623fdea507769987ac5a656dc7c39b816`. The separate
+[TUI draft](https://github.com/MrPunyapal/TinyBuilder/pull/50) preserves both
+reviewed histories. See [combined qualification](NATIVE_TUI.md#combined-model-free-qualification)
+for schema 6, source boundaries and evidence. The TUI remains model-free and
+read-only. Bound construction, inference, release and final merge remain gated.
+
 ## December 15, 2026
 
 [Review corrections and current owner gates](research/2026-12-15-review-corrections.md)

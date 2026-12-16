@@ -190,15 +190,54 @@ review them before release. No Serde change here. An upstream OSV match check
 cannot establish the security of a local patch. Windows paste, real terminal
 failure recovery and full-screen accessibility still require qualification.
 
-**Runtime integration.** Land the separately reviewed runtime stack first.
-Preserve its original evidence and exact source IDs. The 70 changed paths
-against `d509cc2`, including 50 vendor files, are disjoint from `cc0493a`.
-The runtime runner's reviewed-scope preflight still intentionally excludes
-this work. Review the final inventory explicitly, reconcile only approved
-paths and bind the combined commit, tree, lock and vendor identities. Repeat
-model-free verification and dependency audit on that combination. Require a
-new private runtime identity record before runtime qualification. Never
-transfer earlier report verdicts to the combined source.
+## Combined model-free qualification
+
+Runtime [PR #49](https://github.com/MrPunyapal/TinyBuilder/pull/49) landed as
+`59a9cd9623fdea507769987ac5a656dc7c39b816`. Merge
+`f397bc1ac282e587999aade37698da8bbd493439` preserves both reviewed heads,
+`cc0493af8d9899eaf9585473423197adfc9f62ca` (runtime) and
+`1be3d217454f68dd8ee063a8faa5fcbeac50bdba` (TUI). Against `d509cc2`
+the 22 runtime and 70 TUI paths are disjoint. Comparing all 599 entries by
+path, mode, type and object ID produced the exact union tree
+`c8b4ebe15aadeb02c206cd3347db6900e5ae70c0`. This includes the 50 vendor
+files and the unchanged TUI dependency identities above.
+
+[The runner](../benchmarks/runtime_contract.py) requires all three pinned
+ancestors and compares the complete candidate to that tree. Only regular-file
+edits to the runner, [its tests](../tests/test_runtime_contract.py),
+this document, [status](PROJECT_STATUS.md) and [Python inventory](PYTHON_ROADMAP.md)
+are open for reconciliation. No directory grants. Independently review those
+five diffs and the reference tree before relying on the runner. A program
+cannot authenticate its own source or editable local evidence.
+
+Schema 5 remains specific to the original stack. Its seven logs and report
+(SHA-256 `3d2d658037e25dee75fce62168009c73dc03699d7516794a481e9f5a8401d25d`)
+stay with the reviewed runtime checkout. Schema 6 adds the actual source tree,
+review scope, canonical and checkout lock hashes and vendor identity. The
+scope digest is `8330dbc386afe6c13d17d792ce558ef057606c381ec35758b28e90030744d6d8`.
+The original ownership reconstruction, corrected Windows blob, historical
+evidence and named controls remain required. Full runs also require the TUI,
+CLI, vendor audit and notice regressions.
+
+At `c08a391f1693115fa943dd852f5f651faf8e9617` (tree
+`d9e9b0a73ddb5c999c279e19f5d9c5d62873b25d`), 29 native and nine Python
+focused checks passed on Windows x64. The validated focused report in
+`build/tui-runtime-50-focused/` hashes to
+`c44867f87687215f380b3a1676edadd6f6dcb05e94ab5e241e059cb485f30fb7`.
+The separate full report and seven logs live in ignored
+`build/tui-runtime-50-full/`. [PR #50](https://github.com/MrPunyapal/TinyBuilder/pull/50)
+records the final commit, tree, report hash, actual totals and hosted checks
+outside the checkout to avoid self-referential hashes.
+
+Use Python 3.11+ and a clean, full-history checkout with cached locked crates.
+Run `python -m benchmarks.runtime_contract build/<fresh-name> --full` and
+repeat with `--validate` on the same checkout and host. Retain the logs.
+Check `acceptance/audit_cargo.py` separately with its authorized OSV query.
+All results concern model-free controls, including reproduced limitations.
+Keep construction blocked pending new combined-source review, a fresh private
+identity record and explicit authorization. Inference requires separate
+approval and all [operator gates](research/2026-12-15-review-corrections.md).
+No historical verdict transfers.
 
 ## Original implementation ledger and checks
 
