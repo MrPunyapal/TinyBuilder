@@ -61,6 +61,32 @@ fn edit_clusters_paste_and_multiline_without_auto_submit() {
 }
 
 #[test]
+fn only_control_shortcuts_ignore_ascii_case() {
+    for (c, j) in [('c', 'j'), ('C', 'J')] {
+        let mut ui = fixture();
+        ui.handle(key(KeyCode::Char(c)));
+        ui.handle(key(KeyCode::Char(j)));
+        ui.handle(ctrl(j));
+        ui.handle(key(KeyCode::F(2)));
+        assert_eq!(ui.editor.text, format!("{c}{j}\n\n"));
+        ui.handle(key(KeyCode::Enter));
+        assert_eq!(ui.session.state(), State::Idle);
+        assert!(ui.editor.text.is_empty());
+        ui.handle(ctrl(c));
+        assert_eq!(ui.session.state(), State::Closed);
+
+        let mut busy = fixture();
+        let job = busy.submit("/cat missing").unwrap();
+        busy.handle(key(KeyCode::Char(c)));
+        assert_eq!(busy.session.state(), State::Running);
+        busy.handle(ctrl(c));
+        assert_eq!(busy.session.state(), State::Cancelling);
+        busy.session.finish(job.run());
+        assert_eq!(busy.session.history().back().unwrap().kind, Kind::Cancelled);
+    }
+}
+
+#[test]
 fn semantic_frames_resize_scroll_and_clear() {
     let mut ui = fixture();
     let mut term = Terminal::new(TestBackend::new(100, 20)).unwrap();

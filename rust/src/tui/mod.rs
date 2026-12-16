@@ -81,8 +81,8 @@ impl Ui {
         self.notice = None;
         let ctrl = key.modifiers.contains(KeyModifiers::CONTROL);
         match key.code {
-            Char('c') if ctrl && busy => self.session.cancel(),
-            Char('c') if ctrl => return self.submit("/quit"),
+            Char('c' | 'C') if ctrl && busy => self.session.cancel(),
+            Char('c' | 'C') if ctrl => return self.submit("/quit"),
             Esc if busy => self.session.cancel(),
             Esc => {
                 self.editor = Editor::default();
@@ -100,7 +100,7 @@ impl Ui {
             Delete => self.editor.delete(false),
             F(1) if !busy => return self.submit("/help"),
             F(2) => self.notice = self.editor.insert("\n").err(),
-            Char('j') if ctrl => self.notice = self.editor.insert("\n").err(),
+            Char('j' | 'J') if ctrl => self.notice = self.editor.insert("\n").err(),
             Enter
                 if key
                     .modifiers
