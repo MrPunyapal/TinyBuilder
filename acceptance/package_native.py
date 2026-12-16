@@ -170,9 +170,15 @@ def dependency_notices(target, root):
     directory.mkdir()
     records = []
     for pkg in sorted(metadata["packages"], key=lambda p: (p["name"], p["version"])):
-        if pkg["source"] is None:
-            continue
         source = Path(pkg["manifest_path"]).parent
+        origin = pkg["source"]
+        if origin is None:
+            if pkg["name"] == "tinybuilder":
+                continue
+            if (pkg["name"], pkg["version"], source) != (
+                    "crossterm", "0.29.0", ROOT / "rust/vendor/crossterm"):
+                raise ValueError("Unreviewed local crate")
+            origin = "path+vendor/crossterm"
         dest = directory / (pkg["name"] + "-" + pkg["version"])
         names = set()
         for p in source.iterdir():
@@ -190,8 +196,10 @@ def dependency_notices(target, root):
             dest.mkdir(exist_ok=True)
             shutil.copyfile(p, dest / name)
             copied.append(name)
+        if origin == "path+vendor/crossterm" and "LICENSE" not in copied:
+            raise ValueError("Missing Crossterm license")
         records.append({"name": pkg["name"], "version": pkg["version"],
-                        "source": pkg["source"], "license": pkg.get("license"),
+                        "source": origin, "license": pkg.get("license"),
                         "declared_license_file": declared, "copied_notice_files": copied})
     write_json(directory / "inventory.json", {
         "status": "locked dependency notice inventory; not legal clearance",

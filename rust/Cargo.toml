@@ -27,3 +27,7 @@ ureq = { version = "=2.12.1", default-features = false, features = ["tls", "json
 lto = "thin"
 codegen-units = 1
 strip = true
+
+# Keep every Unix size query, including SIGWINCH, subprocess-free.
+[patch.crates-io]
+crossterm = { path = "vendor/crossterm" }
