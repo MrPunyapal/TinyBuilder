@@ -127,44 +127,47 @@ impl Ui {
 fn interactive(mut ui: Ui) -> Result<()> {
     // Drop the screen guard before waiting for a cancelled scan on shutdown.
     thread::scope(|scope| {
-        let mut screen = screen::Screen::enter()?;
-        let mut terminal =
-            ratatui::Terminal::new(ratatui::backend::CrosstermBackend::new(io::stdout()))?;
-        // One join handle doubles as a one-result mailbox. No worker or timer at idle.
-        let mut pending: Option<thread::ScopedJoinHandle<'_, Completion>> = None;
-        let mut dirty = true;
-        while ui.session.state() != State::Closed {
-            if pending.as_ref().is_some_and(|handle| handle.is_finished()) {
-                match pending.take().unwrap().join() {
-                    Ok(result) => ui.session.finish(result),
-                    Err(_) => ui.session.worker_failed(),
+        screen::enter()?.run(|| {
+            let mut terminal = screen::Display::new(
+                ratatui::backend::CrosstermBackend::new(io::stdout()),
+                crossterm::terminal::size(),
+            )?;
+            // One join handle doubles as a one-result mailbox. No worker or timer at idle.
+            let mut pending: Option<thread::ScopedJoinHandle<'_, Completion>> = None;
+            let mut dirty = true;
+            while ui.session.state() != State::Closed {
+                if pending.as_ref().is_some_and(|handle| handle.is_finished()) {
+                    match pending.take().unwrap().join() {
+                        Ok(result) => ui.session.finish(result),
+                        Err(_) => ui.session.worker_failed(),
+                    }
+                    ui.rows.invalidate();
+                    ui.scroll = 0;
+                    dirty = true;
                 }
-                ui.rows.invalidate();
-                ui.scroll = 0;
+                if dirty {
+                    // Resize events are notifications only. In particular, Windows
+                    // can report buffer dimensions instead of the visible window.
+                    terminal.draw(crossterm::terminal::size(), |frame| ui.draw(frame))?;
+                    dirty = false;
+                }
+                if pending.is_some() && !event::poll(Duration::from_millis(40))? {
+                    continue;
+                }
+                let event = event::read()?;
+                if !matches!(event, Event::Resize(..) | Event::Paste(_) | Event::Key(_)) {
+                    continue;
+                }
+                if let Some(job) = ui.handle(event) {
+                    match thread::Builder::new().spawn_scoped(scope, move || job.run()) {
+                        Ok(handle) => pending = Some(handle),
+                        Err(_) => ui.session.worker_failed(),
+                    }
+                }
                 dirty = true;
             }
-            if dirty {
-                terminal.draw(|frame| ui.draw(frame))?;
-                dirty = false;
-            }
-            if pending.is_some() && !event::poll(Duration::from_millis(40))? {
-                continue;
-            }
-            let event = event::read()?;
-            if !matches!(event, Event::Resize(..) | Event::Paste(_) | Event::Key(_)) {
-                continue;
-            }
-            if let Some(job) = ui.handle(event) {
-                match thread::Builder::new().spawn_scoped(scope, move || job.run()) {
-                    Ok(handle) => pending = Some(handle),
-                    Err(_) => ui.session.worker_failed(),
-                }
-            }
-            dirty = true;
-        }
-        drop(terminal);
-        screen.restore()?;
-        Ok(())
+            Ok(())
+        })
     })
 }
 
