@@ -10,14 +10,14 @@ needed. Both streams must be interactive. For scripts keep using `inspect`,
 | In this session | Effect |
 | --- | --- |
 | F1 or `/help`, `/status`, `/project` | Commands, capabilities, canonical project root |
-| Enter, Ctrl+J, Left/Right, Home/End | Submit, insert newline, move by grapheme, jump to start/end of draft |
+| Enter, F2, Left/Right, Home/End | Submit, insert newline, move by grapheme, jump to start/end of draft |
 | Backspace/Delete, Esc | Delete adjacent grapheme, discard idle draft and return to bottom |
 | Up/Down, PgUp/PgDn | Scroll activity by line or page |
 | `/clear`, `/quit` | Forget activity, close session |
 | Esc or Ctrl+C during inspection | Request cancellation and discard the result. Ctrl+C exits when idle. |
 
 Only `/inspect` accepts a multiline argument. Paste arrives as a single draft
-where the terminal reports bracketed paste. Shift/Alt+Enter also insert LF
+where the terminal reports bracketed paste. Ctrl+J and Shift/Alt+Enter also insert LF
 when distinguishable. `/model /agents /context /diff /approve /stats /history
 /mcp /settings` are unavailable. Plain text never becomes a tool request.
 
@@ -143,7 +143,7 @@ The [session tests](../rust/tests/application.rs) and [buffer tests](../rust/src
 cover denial, late results, size limits, escape handling, navigation and resize.
 Windows isolated pseudo-terminal probes exercised startup, `/cat PRODUCT_VERSION`,
 `/status`, `/quit` and idle Ctrl+C. A first probe showed CRLF noise, corrected
-and rechecked. Verify real keyboards, paste, resize, injected I/O failure and
+and rechecked. A follow-up Windows probe verified Esc cancellation and cursor and Ctrl+C mode restoration. The pseudo-terminal translated LF to Enter, so F2 provides an explicit newline key. The measurements above precede that shortcut change. Verify real keyboards, paste, resize, injected I/O failure and
 panic recovery on each platform before release. CI compilation alone cannot
 qualify these.
 

@@ -15,7 +15,7 @@ fn wrap(text: &str, width: usize, cursor: usize) -> (Vec<&str>, (usize, usize)) 
     let (mut start, mut col) = (0, 0);
     let mut pos = (0, 0);
     for (i, cluster) in text.grapheme_indices(true) {
-        let cells = cluster.width();
+        let cells = if cluster == "\n" { 0 } else { cluster.width() };
         if col + cells > width {
             lines.push(&text[start..i]);
             start = i;
@@ -154,7 +154,7 @@ impl Ui {
         } else if !wide {
             "F1 help   Ctrl+C quit"
         } else if !self.editor.text.is_empty() {
-            "Enter submit   Ctrl+J newline   Esc clear   ←/→ move   F1 help"
+            "Enter submit   F2 newline   Esc clear   ←/→ move   F1 help"
         } else {
             "Enter submit   F1 help   PgUp/PgDn scroll   Ctrl+C quit"
         };

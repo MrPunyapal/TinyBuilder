@@ -99,6 +99,7 @@ impl Ui {
             Backspace => self.editor.delete(true),
             Delete => self.editor.delete(false),
             F(1) if !busy => return self.submit("/help"),
+            F(2) => self.notice = self.editor.insert("\n").err(),
             Char('j') if ctrl => self.notice = self.editor.insert("\n").err(),
             Enter
                 if key

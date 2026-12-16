@@ -45,6 +45,9 @@ fn edit_clusters_paste_and_multiline_without_auto_submit() {
         assert!(ui.notice.is_some() && ui.editor.text.is_empty());
     }
     ui.handle(Event::Paste("/inspect foo".into()));
+    ui.handle(key(KeyCode::F(2)));
+    assert_eq!(ui.editor.text, "/inspect foo\n");
+    ui.handle(key(KeyCode::Backspace));
     ui.handle(ctrl('j'));
     ui.handle(key(KeyCode::Char('語')));
     assert_eq!(ui.editor.text, "/inspect foo\n語");
