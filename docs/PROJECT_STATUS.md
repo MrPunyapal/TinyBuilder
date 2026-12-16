@@ -1,5 +1,22 @@
 # TinyBuilder project status
 
+## December 15, 2026
+
+[Review corrections and current owner gates](research/2026-12-15-review-corrections.md)
+supersede earlier launch proposals. The product retains b12359. The b12658 lab
+has model-free and static evidence only. Construction and inference remain blocked.
+
+## December 14, 2026
+
+See the [runtime eligibility ledger](research/2026-12-14-runtime-eligibility.md) for advisory disposition, local corrections and pending owner decisions.
+
+Work resumed on [model-free runtime qualification](research/2026-12-14-runtime-contract.md).
+The b12359 contract tests exercise the native transport with a trusted test
+process. The [Phase 2 driver](research/2026-12-14-runtime-phase2.md) adds strict decoding,
+owner cancellation and sampled Windows Job telemetry in a separate Rust example.
+The supported CLI retains its original limitations. No runtime or model is qualified for release. The [one-request proposal](research/2026-12-14-runtime-smoke.md)
+requires separate approval. Direct inspection remains the baseline.
+
 ## December 9, 2026
 
 Phase 5 research is complete. Development is on pause. [PR #44](https://github.com/MrPunyapal/TinyBuilder/pull/44)
