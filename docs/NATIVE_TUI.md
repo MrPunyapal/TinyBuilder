@@ -50,7 +50,10 @@ when distinguishable. `/model /agents /context /diff /approve /stats /history
   labels. No fabricated responses or telemetry. Use linear CLI output for
   screen readers. Full-screen accessibility and font-dependent widths need
   user testing.
-- [Screen guard](../rust/src/tui/screen.rs) rejects pre-existing raw mode.
+- [Screen guard](../rust/src/tui/screen.rs) rejects raw mode
+  when Crossterm reports it. On Unix this reflects the library's in-process
+  saved state only. On Windows it checks console input flags. Neither proves
+  that another application left the terminal in its default state.
   After enabling raw mode it arms rollback before alternate-screen or paste
   setup. On exit, I/O error or unwind it attempts all repairs independently,
   shows the cursor and restores Windows console modes. The standalone command
@@ -78,7 +81,7 @@ MIT OR Apache-2.0 (Rust 1.85 and 1.66). All four pins and lock acquisition
 were separately approved. See [manifest](../rust/Cargo.toml) and [lock](../rust/Cargo.lock).
 
 Cargo resolved for 1.88 with fallback. Direct dependencies rose from 11 to 15,
-registry packages from 130 to 196 across targets, with no previous versions
+registry packages initially from 130 to 196 across targets, with no previous versions
 replaced. The adapter builds into the ordinary binary, trading build size
 for a single install and command. Offline builds require a populated cache
 for the selected target. Use `--frozen` to refuse fetches and lock changes.
@@ -116,7 +119,88 @@ distribution.
    delegation. Measure matched correctness and cost before expanding concurrency.
    Keep external results transient. See [migration gates](PYTHON_ROADMAP.md).
 
-## Implementation ledger and checks
+## Independent review corrections · December 16
+
+The reviewed head `8e3981813ffc478e369a23b43ec3e614510bc368` remains an
+ancestor. Corrected code and tests are at `a23fe782483afe153e6c8fb227557d63c3fa4f32`
+(tree `94ec9cceee8ab5a016ad5f43ce6e47b446cd963d`). See
+[PR #50](https://github.com/MrPunyapal/TinyBuilder/pull/50) for the
+documentation-inclusive head, tree and hosted results.
+
+**F1.** The [Ratatui backend](https://github.com/ratatui/ratatui/blob/e665c36cb14752a61cd777fbd06dbef8474f2add/ratatui-crossterm/src/lib.rs#L337-L340)
+and Crossterm's [SIGWINCH handler](https://github.com/crossterm-rs/crossterm/blob/36d95b26a26e64b0f8c12edfe11f410a6d56a812/src/event/source/unix/mio.rs#L123-L135)
+can independently reach the [Unix fallback](https://github.com/crossterm-rs/crossterm/blob/36d95b26a26e64b0f8c12edfe11f410a6d56a812/src/terminal/sys/unix.rs#L99-L105).
+The approved [local patch](../rust/vendor/crossterm/src/terminal/sys/unix.rs)
+returns the kernel window query result directly, including errors. It removes
+the process import and both `tput` helpers. This covers both Unix event
+sources and backend queries during viewport clearing. Windows retains its
+console API. No helper was executed to demonstrate the fallback.
+
+Reproduce from the cached `crossterm-0.29.0.crate`, SHA-256
+`d8b9f2e4c67f833b660cdb0a3523065869fb35570177239812ed4c905aeff87b`,
+upstream `36d95b26a26e64b0f8c12edfe11f410a6d56a812`. Extract only `src/`,
+`Cargo.toml`, `.cargo_vcs_info.json` and [MIT license](../rust/vendor/crossterm/LICENSE)
+under `rust/vendor/crossterm`, normalize CRLF to LF and apply the one-file
+change above (`size` body `window_size().map(|s| (s.columns, s.rows))`,
+also remove its unused lint allowance). Verify the pinned aggregate in
+[audit_cargo.py](../acceptance/audit_cargo.py) and the single provider with
+`cargo tree --manifest-path rust/Cargo.toml --frozen -i crossterm`. Vendor
+Git tree `17204b56127021b7a0e3becff1eace257fa6ac7f`. Only that package's
+registry source and checksum left the lock. Corrected lock SHA-256
+`3bb801a87d591d02a3583e90ad7ae670272160c0fea7e2e7ed1f1dd128fee1c4`.
+Repeat source review and digest verification on upgrades. Retire the patch
+only after verifying upstream has no equivalent fallback.
+
+**F2.** A fixed viewport disables implicit allocation during construction
+and redraw. [Display](../rust/src/tui/screen.rs) checks the visible size
+before construction and on each dirty draw. Resize events signal a fresh
+query, since Windows buffer dimensions may differ from the visible window.
+Both axes must be positive. Limits are **500 columns, 240 rows and 60,000
+cells**, using checked multiplication. This fits 500×120 or 250×240. Small
+nonzero windows retain the resize hint. A 48-byte Cell on Windows x64 costs
+5,760,000 bytes across both full buffers at the cap. Leave headroom for
+vector capacity growth, transient diffs, graphemes and the bounded history.
+This limits grid storage, not total resident memory. Invalid sizes and
+query errors exit through the guard without rendering the rejected area.
+
+**F3–F4.** Ctrl+C and Ctrl+J now accept either ASCII case. Uppercase text
+without Control, Enter and F2 retain their meanings. The supported CLI uses
+Clap's fallible parser, preserving help, version and exit codes. It escapes
+controls and bidi markers in diagnostics. Normal diagnostic newlines survive.
+If argv contains LF the rendered message is escaped as one block to prevent
+forged rows.
+
+**Verification.** On Windows x64 (rustc and Cargo 1.96.1, Python 3.12.14),
+the frozen all-target suite below passed 141 tests and skipped the manual
+timer. Cases include failed startup and resize, a changed backend size,
+unwinding, cleanup failure, both key cases and malformed arguments
+([diagnostics](../rust/tests/diagnostics.rs)). The frozen release build
+was 5,005,824 bytes. A separate manual 1,000-edit TestBackend sample took
+123.15 ms, excluding real terminal I/O and size queries. An isolated Windows
+pseudo-terminal read `PRODUCT_VERSION`, exited on idle Ctrl+C with code 0
+and restored cursor visibility and Ctrl+C handling. Python ran 312 tests
+(310 passed, same two skips as below) and all 39 acceptance tests passed.
+Compileall and doctor passed. OSV returned no known matches across 195
+registry pairs plus patched Crossterm. Rust 1.88 and the other two targets
+are checked by hosted CI, separate from these observations.
+
+**Release gates.** The cached registry index marks inherited `serde`,
+`serde_core` and `serde_derive` 1.0.229 as yanked. Resolve and independently
+review them before release. No Serde change here. An upstream OSV match check
+cannot establish the security of a local patch. Windows paste, real terminal
+failure recovery and full-screen accessibility still require qualification.
+
+**Runtime integration.** Land the separately reviewed runtime stack first.
+Preserve its original evidence and exact source IDs. The 70 changed paths
+against `d509cc2`, including 50 vendor files, are disjoint from `cc0493a`.
+The runtime runner's reviewed-scope preflight still intentionally excludes
+this work. Review the final inventory explicitly, reconcile only approved
+paths and bind the combined commit, tree, lock and vendor identities. Repeat
+model-free verification and dependency audit on that combination. Require a
+new private runtime identity record before runtime qualification. Never
+transfer earlier report verdicts to the combined source.
+
+## Original implementation ledger and checks
 
 Based on `d509cc202b163d0cee3ded35c600c08865c65733`. Implementation
 `bea88f53dcaf971606e2c8afe5227d7c3362e520`. No dependency on PRs 46–49.
