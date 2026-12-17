@@ -224,20 +224,26 @@ At `c08a391f1693115fa943dd852f5f651faf8e9617` (tree
 focused checks passed on Windows x64. The validated focused report in
 `build/tui-runtime-50-focused/` hashes to
 `c44867f87687215f380b3a1676edadd6f6dcb05e94ab5e241e059cb485f30fb7`.
-The separate full report and seven logs live in ignored
-`build/tui-runtime-50-full/`. [PR #50](https://github.com/MrPunyapal/TinyBuilder/pull/50)
-records the final commit, tree, report hash, actual totals and hosted checks
-outside the checkout to avoid self-referential hashes.
+The full schema 6 report and seven logs remain bound to
+`c5d4ce3e8cb8af4b4c459d67d63427e3c15918c7` in `build/tui-runtime-50-full/`.
+The report SHA-256 is
+`1c1b3e207738297feb7db66d2a5a64988fb2cc271eb88a36f91f9ca3ec5e070f`.
+[PR #50](https://github.com/MrPunyapal/TinyBuilder/pull/50) landed as
+`a787514ac8c78e94f4ef706b8faa759f17eaf43d` with the same tree as that candidate,
+`464b09f76bfe2b6f5fee9486cb0fe5922d20b21a`. The original report identity stays
+with the candidate.
+
+### Reproducing the historical checks
 
 Use Python 3.11+ and a clean, full-history checkout with cached locked crates.
 Run `python -m benchmarks.runtime_contract build/<fresh-name> --full` and
 repeat with `--validate` on the same checkout and host. Retain the logs.
 Check `acceptance/audit_cargo.py` separately with its authorized OSV query.
 All results concern model-free controls, including reproduced limitations.
-Keep construction blocked pending new combined-source review, a fresh private
-identity record and explicit authorization. Inference requires separate
-approval and all [operator gates](research/2026-12-15-review-corrections.md).
-No historical verdict transfers.
+Strict qualification paused before construction. Its
+[operator gates](research/2026-12-15-review-corrections.md) still apply to
+that path. Any future development experiment requires separate review and
+authorization under the [proposed roadmap](PROJECT_STATUS.md#actual-coding-intelligence-v1-proposed).
 
 ## Original implementation ledger and checks
 

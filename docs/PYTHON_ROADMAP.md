@@ -1,10 +1,12 @@
 # Native coverage and Python retirement gates
 
-Snapshot at `59a9cd9623fdea507769987ac5a656dc7c39b816` plus the
-[terminal foundation](NATIVE_TUI.md). The native executable already runs
-without Python. A source build uses Cargo. The Python 3.10+ prototype has
-a colliding `tinybuilder` script in [pyproject.toml](../pyproject.toml).
-Use the native binary path. No runtime fallback to Python.
+Snapshot at `a787514ac8c78e94f4ef706b8faa759f17eaf43d` including the
+[terminal foundation](NATIVE_TUI.md). The native executable runs without
+Python. A source build uses Cargo. The Python 3.10+ prototype declares no
+runtime dependencies and uses setuptools 68+ to build. Its `tinybuilder`
+script in [pyproject.toml](../pyproject.toml) shares the native command name.
+Use the native binary path. The [combined qualification runner](../benchmarks/runtime_contract.py)
+requires Python 3.11+. Keep it reproducible during native migration.
 
 The inventory counts all 203 tracked `*.py` files, including tests and
 historical scripts. Recheck with `git ls-files '*.py'`. Prefixes below are
