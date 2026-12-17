@@ -1,13 +1,56 @@
 # TinyBuilder project status
 
-## December 16, 2026
+## December 17, 2026
 
-[Runtime #49](https://github.com/MrPunyapal/TinyBuilder/pull/49) landed on
-main at `59a9cd9623fdea507769987ac5a656dc7c39b816`. The separate
-[TUI draft](https://github.com/MrPunyapal/TinyBuilder/pull/50) preserves both
-reviewed histories. See [combined qualification](NATIVE_TUI.md#combined-model-free-qualification)
-for schema 6, source boundaries and evidence. The TUI remains model-free and
-read-only. Bound construction, inference, release and final merge remain gated.
+[Runtime #49](https://github.com/MrPunyapal/TinyBuilder/pull/49) and
+[native TUI #50](https://github.com/MrPunyapal/TinyBuilder/pull/50) are integrated
+at [a787514](https://github.com/MrPunyapal/TinyBuilder/commit/a787514ac8c78e94f4ef706b8faa759f17eaf43d).
+The seven project push workflows passed all 14 applicable jobs. The
+[combined model-free report](NATIVE_TUI.md#combined-model-free-qualification)
+covers the same tree. The native CLI supports inspection, search and reading.
+The interactive [Rust TUI](NATIVE_TUI.md) shares these read-only operations.
+It has no model session, editing, command execution or MCP client.
+
+Strict qualification is paused before construction. The experimental b12658
+path has static and model-free evidence only. The supported CLI keeps its
+b12359 inference gate. Live token counts, completion quality, resource use
+and cleanup with the real model remain unverified. No release is qualified.
+
+## Actual Coding Intelligence v1 (proposed)
+
+1. **A. Local inference.** Start with one fixed request to the retained Qwen
+   1.5B model. Check authentication, token accounting, completion, latency,
+   peak memory and cleanup. Verify live cancellation separately before
+   relying on it. Record failed attempts.
+2. **B. Repository intelligence.** Freeze independent reading and coding tasks
+   and scoring rules first. Compare against direct inspection and deterministic
+   retrieval. Report correctness, unsupported claims, abstentions, tokens,
+   latency and resource use. Retain negative results. Smaller prompts alone
+   do not demonstrate better answers.
+3. **C. Native AI interface.** Reuse the shared Rust application for qualified
+   inference. Keep answer display separate from permission requests.
+4. **D. External agents.** Gate native MCP and delegation to Codex or Claude
+   Code behind explicit consent. Compare quality and cost with direct work.
+   Direct inspection led the [earlier pilot](research/2026-12-09-phase53-pilot.md).
+5. **E. Coding actions.** Introduce reviewed edits and scoped execution in
+   stages. Require per-action approval, containment and semantic evaluation
+   before accepting generated changes.
+6. **F. Distribution.** Replace [Python tooling](PYTHON_ROADMAP.md) as native
+   equivalents prove parity. Retain reproducible research. Resolve dependency,
+   terminal, packaging and [release gates](RELEASE_0_1.md) separately.
+
+For A, propose a separate development contract for a non-elevated session
+on a potentially connected host. Require explicit risk acceptance, verified
+artifacts and loader paths, authenticated loopback, bounded resources,
+timeouts, cancellation and owned process cleanup. Exclude external endpoints,
+agents and tools. Keep the strict offline contract intact. Neither contract
+confers release approval.
+
+## December 16, 2026 (historical)
+
+Runtime #49 had landed at `59a9cd9623fdea507769987ac5a656dc7c39b816`.
+The TUI was then a separate draft. Earlier entries below describe the
+decisions and gates in force at the time.
 
 ## December 15, 2026
 
