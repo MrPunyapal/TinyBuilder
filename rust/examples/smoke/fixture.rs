@@ -106,6 +106,35 @@ pub fn serve() -> Result<()> {
             }
             _ => contract::synthetic(&alias),
         };
+        #[cfg(test)]
+        let (code, reply) = match (mode.as_str(), i) {
+            ("unready", 0) => (200, json!({"status":"not ready"})),
+            ("no_key", 1) | ("bad_key", 2) => (200, json!({})),
+            ("denied", 3) => (
+                401,
+                json!({"error":{"type":"authentication_error","message":key}}),
+            ),
+            ("wrong_build", 3) => {
+                let mut v = reply;
+                v["build_info"] = json!("private-build-string");
+                (200, v)
+            }
+            ("wrong_alias", 4) => (200, json!({"data":[]})),
+            ("wrong_prompt", 5) => (200, json!({"prompt":"private-rendering"})),
+            ("wrong_ids", 6) => (200, json!({"tokens":[17]})),
+            ("chat_http", 8) => (400, json!({"error":{"message":"private-runtime-error"}})),
+            ("chat_content", 8) => {
+                let mut v = reply;
+                v["choices"][0]["message"]["content"] = json!("private-generated-text");
+                (200, v)
+            }
+            ("chat_fingerprint", 8) => {
+                let mut v = reply;
+                v["system_fingerprint"] = json!("private-build-string");
+                (200, v)
+            }
+            _ => (code, reply),
+        };
         let text = reply.to_string();
         write!(s,"HTTP/1.1 {code} Fixture\r\nContent-Length: {}\r\nContent-Type: application/json\r\nConnection: close\r\n\r\n",text.len())?;
         if i == 8 && matches!(mode.as_str(), "blocked" | "timeout") {

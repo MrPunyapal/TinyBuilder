@@ -1,8 +1,9 @@
 use crate::{
     contract::{self, decode},
+    diagnostic::Stage,
     policy::gate,
 };
-use anyhow::{bail, ensure, Result};
+use anyhow::{bail, ensure, Context, Result};
 use serde_json::{json, Value};
 use sha2::{Digest, Sha256};
 use std::{
@@ -32,7 +33,7 @@ pub fn hash(s: &str) -> String {
     format!("{:x}", Sha256::digest(s.as_bytes()))
 }
 
-fn header(raw: &[u8]) -> Result<(u16, usize)> {
+fn header(raw: &[u8], at: &mut Stage) -> Result<(u16, usize)> {
     ensure!(raw.is_ascii() && raw.len() <= 32768, "header limit");
     let mut lines = std::str::from_utf8(raw)?.split("\r\n");
     let status = lines.next().unwrap_or("");
@@ -41,7 +42,12 @@ fn header(raw: &[u8]) -> Result<(u16, usize)> {
         parts.next() == Some("HTTP/1.1") && status.bytes().all(|b| (32..127).contains(&b)),
         "invalid status"
     );
-    let code = match parts.next() {
+    let status = parts.next();
+    at.status = status
+        .filter(|s| s.len() == 3 && s.bytes().all(|b| b.is_ascii_digit()))
+        .and_then(|s| s.parse::<u16>().ok())
+        .filter(|n| (100..=599).contains(n));
+    let code = match status {
         Some("200") => 200,
         Some("401") => 401,
         Some("503") => 503,
@@ -67,20 +73,26 @@ fn header(raw: &[u8]) -> Result<(u16, usize)> {
         n.bytes().all(|b| b.is_ascii_digit()) && n.len() <= 8,
         "bad length"
     );
-    let len = n.parse::<usize>()?;
+    let len = n.parse::<usize>().context("bad length")?;
+    ensure!((1..=contract::LIMIT).contains(&len), "length limit");
     ensure!(
-        (1..=contract::LIMIT).contains(&len)
-            && !fields.contains_key("transfer-encoding")
-            && fields
-                .get("content-encoding")
-                .is_none_or(|v| v.eq_ignore_ascii_case("identity"))
-            && fields.get("content-type").is_some_and(|s| s
-                .split(';')
-                .next()
-                .unwrap_or("")
-                .trim()
-                .eq_ignore_ascii_case("application/json")),
-        "unsupported framing"
+        !fields.contains_key("transfer-encoding"),
+        "transfer encoding"
+    );
+    ensure!(
+        fields
+            .get("content-encoding")
+            .is_none_or(|v| v.eq_ignore_ascii_case("identity")),
+        "content encoding"
+    );
+    ensure!(
+        fields.get("content-type").is_some_and(|s| s
+            .split(';')
+            .next()
+            .unwrap_or("")
+            .trim()
+            .eq_ignore_ascii_case("application/json")),
+        "content type"
     );
     Ok((code, len))
 }
@@ -95,8 +107,10 @@ fn exchange(
     data: &[u8],
     end: Instant,
     scenario: Option<&str>,
+    at: &mut Stage,
 ) -> Result<(u16, Value)> {
-    s.set_nonblocking(true)?;
+    at.phase = Some("send");
+    s.set_nonblocking(true).context("socket mode")?;
     let mut sent = 0;
     while sent < data.len() {
         gate(end)?;
@@ -104,9 +118,10 @@ fn exchange(
             Ok(0) => bail!("short write"),
             Ok(n) => sent += n,
             Err(e) if e.kind() == std::io::ErrorKind::WouldBlock => pause(end)?,
-            Err(_) => bail!("send failed"),
+            Err(e) => return Err(e).context("send failed"),
         }
     }
+    at.phase = Some("receive");
     let mut buf = [0; 8192];
     let mut wire = Vec::new();
     let mut framing = None;
@@ -121,7 +136,7 @@ fn exchange(
                     let begin = previous.saturating_sub(3);
                     if let Some(i) = wire[begin..].windows(4).position(|b| b == b"\r\n\r\n") {
                         let pos = begin + i;
-                        let (code, n) = header(&wire[..pos])?;
+                        let (code, n) = header(&wire[..pos], at)?;
                         framing = Some((code, pos + 4, n));
                     } else {
                         ensure!(wire.len() <= 32771, "header limit");
@@ -136,11 +151,12 @@ fn exchange(
                 }
             }
             Err(e) if e.kind() == std::io::ErrorKind::WouldBlock => pause(end)?,
-            Err(_) => bail!("receive failed"),
+            Err(e) => return Err(e).context("receive failed"),
         }
     }
     let (code, offset, n) = framing.ok_or_else(|| anyhow::anyhow!("missing header"))?;
     ensure!(wire.len() == offset + n, "short body");
+    at.phase = Some("decode");
     let value = if scenario == Some("parse") {
         // Inject cancellation after reading the first byte, inside serde's reader.
         struct Interrupt<'a>(&'a [u8]);
@@ -156,6 +172,7 @@ fn exchange(
         decode(&wire[offset..])?
     };
     gate(end)?;
+    at.response(&value);
     Ok((code, value))
 }
 
@@ -170,22 +187,27 @@ impl Session {
     }
     fn call(
         &self,
+        at: &mut Stage,
         path: &str,
         key: Option<&str>,
         payload: Option<&Value>,
         end: Instant,
     ) -> Result<(u16, Value)> {
         gate(end)?;
+        at.phase = Some("listener_owner");
         ensure!(self.owned()?, "listener changed");
+        at.phase = Some("connect");
         let s = TcpStream::connect_timeout(
             &([127, 0, 0, 1], self.port).into(),
             gate(end)?.min(Duration::from_secs(2)),
-        )?;
-        let client = s.local_addr()?;
+        )
+        .context("connect")?;
+        at.phase = Some("connection_owner");
+        let client = s.local_addr().context("local address")?;
         ensure!(
             client.ip().is_loopback()
                 && client.port() != self.port
-                && s.peer_addr()? == ([127, 0, 0, 1], self.port).into(),
+                && s.peer_addr().context("peer address")? == ([127, 0, 0, 1], self.port).into(),
             "invalid tuple"
         );
         #[cfg(windows)]
@@ -196,6 +218,7 @@ impl Session {
             }
             gate(limit)?;
         }
+        at.phase = Some("request");
         let method = if payload.is_some() { "POST" } else { "GET" };
         let body = payload.map(Value::to_string).unwrap_or_default();
         ensure!(
@@ -211,23 +234,31 @@ impl Session {
         } else {
             None
         };
-        let result = exchange(s, raw.as_bytes(), end, scenario)?;
+        let result = exchange(s, raw.as_bytes(), end, scenario, at)?;
+        at.phase = Some("listener_recheck");
         ensure!(self.owned()?, "listener lost");
         gate(end)?;
+        at.phase = Some("validate");
         Ok(result)
     }
-    fn ok(&self, path: &str, body: Option<&Value>, end: Instant) -> Result<Value> {
-        let (code, v) = self.call(path, Some(&self.key), body, end)?;
+    fn ok(&self, at: &mut Stage, path: &str, body: Option<&Value>, end: Instant) -> Result<Value> {
+        let (code, v) = self.call(at, path, Some(&self.key), body, end)?;
         ensure!(code == 200, "expected HTTP success");
         Ok(v)
     }
     // Consumed once. The only retry loop is public readiness.
     pub fn run(self) -> Result<(Value, Instant)> {
+        let mut at = Stage::new("listener");
+        self.run_inner(&mut at).context(at)
+    }
+    fn run_inner(&self, at: &mut Stage) -> Result<(Value, Instant)> {
         let startup = self.end.min(self.start + Duration::from_secs(180));
         loop {
+            *at = Stage::new("listener");
             gate(startup)?;
             if self.owned()? {
-                match self.call("/health", None, None, startup)? {
+                *at = Stage::new("readiness");
+                match self.call(at, "/health", None, None, startup)? {
                     (200, v) if v["status"] == "ok" => break,
                     (503, _) => (),
                     _ => bail!("readiness response"),
@@ -236,23 +267,33 @@ impl Session {
             pause(startup)?;
         }
         for key in [None, Some("invalid-session")] {
+            *at = Stage::new(if key.is_none() {
+                "auth_missing"
+            } else {
+                "auth_invalid"
+            });
             ensure!(
-                self.call("/props", key, None, startup)?.0 == 401,
+                self.call(at, "/props", key, None, startup)?.0 == 401,
                 "auth bypass"
             );
         }
-        let p = self.ok("/props", None, startup)?;
+        *at = Stage::new("properties");
+        let p = self.ok(at, "/props", None, startup)?;
         ensure!(
-            p["default_generation_settings"]["n_ctx"].as_u64() == Some(contract::CONTEXT)
-                && p["total_slots"] == 1
-                && p["model_alias"] == self.alias
-                && p["build_info"] == self.build
-                && p["chat_template"]
-                    .as_str()
-                    .is_some_and(|s| !s.is_empty() && hash(s) == self.template_sha),
-            "properties mismatch"
+            p["default_generation_settings"]["n_ctx"].as_u64() == Some(contract::CONTEXT),
+            "context mismatch"
         );
-        let m = self.ok("/v1/models", None, startup)?;
+        ensure!(p["total_slots"] == 1, "slot mismatch");
+        ensure!(p["model_alias"] == self.alias, "model alias");
+        ensure!(p["build_info"] == self.build, "build fingerprint");
+        ensure!(
+            p["chat_template"]
+                .as_str()
+                .is_some_and(|s| !s.is_empty() && hash(s) == self.template_sha),
+            "chat template"
+        );
+        *at = Stage::new("models");
+        let m = self.ok(at, "/v1/models", None, startup)?;
         ensure!(
             m["data"]
                 .as_array()
@@ -263,7 +304,8 @@ impl Session {
         let ready = self.start.elapsed();
         let tokens = self.end.min(Instant::now() + Duration::from_secs(5));
         let body = contract::request(&self.alias);
-        let prompt = self.ok("/apply-template", Some(&body), tokens)?;
+        *at = Stage::new("apply_template");
+        let prompt = self.ok(at, "/apply-template", Some(&body), tokens)?;
         ensure!(
             prompt.as_object().unwrap().len() == 1
                 && prompt["prompt"]
@@ -271,7 +313,9 @@ impl Session {
                     .is_some_and(|s| !s.is_empty() && hash(s) == self.prompt_sha),
             "rendered prompt"
         );
+        *at = Stage::new("tokenize");
         let ids = self.ok(
+            at,
             "/tokenize",
             Some(&json!({"content":prompt["prompt"],"add_special":true,"parse_special":true})),
             tokens,
@@ -279,7 +323,8 @@ impl Session {
         let n = self.tokens.len() as u64;
         contract::reserve(n)?;
         ensure!(ids == json!({"tokens":self.tokens}), "token ids");
-        let count = self.ok(COUNT, Some(&body), tokens)?;
+        *at = Stage::new("input_tokens");
+        let count = self.ok(at, COUNT, Some(&body), tokens)?;
         ensure!(
             count == json!({"object":"response.input_tokens","input_tokens":n}),
             "token count"
@@ -292,7 +337,9 @@ impl Session {
             Duration::from_secs(120)
         };
         let done = self.end.min(sent + completion);
-        let answer = self.ok(CHAT, Some(&body), done)?;
+        *at = Stage::new("completion");
+        let answer = self.ok(at, CHAT, Some(&body), done)?;
+        at.rename("completion_validation");
         let mut accepted = contract::completion(&answer, &self.alias, &self.build, n)?;
         accepted["ready_ms"] = json!(ready.as_millis());
         accepted["request_ms"] = json!(sent.elapsed().as_millis());
@@ -306,7 +353,18 @@ impl Session {
 mod tests {
     use super::*;
     #[test]
+    fn rejected_status_never_echoes_text() {
+        let mut stage = Stage::new("completion");
+        let err = header(b"HTTP/1.1 500 SECRET\r\nX-Private: SECRET", &mut stage).unwrap_err();
+        let report = crate::diagnostic::failure(&err.context(stage));
+        assert_eq!(report["http_status"], 500);
+        assert_eq!(report["reason"], "unexpected HTTP status");
+        assert!(!report.to_string().contains("SECRET"));
+    }
+
+    #[test]
     fn framing() {
+        let header = |raw: &[u8]| super::header(raw, &mut Stage::new("test"));
         let h = "HTTP/1.1 200 OK\r\nContent-Length: 2\r\nContent-Type: application/json";
         assert_eq!(header(h.as_bytes()).unwrap(), (200, 2));
         for extra in [

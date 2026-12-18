@@ -3,6 +3,9 @@
 #[path = "smoke/contract.rs"]
 mod contract;
 #[cfg(windows)]
+#[path = "smoke/diagnostic.rs"]
+mod diagnostic;
+#[cfg(windows)]
 #[path = "smoke/driver.rs"]
 mod driver;
 #[cfg(windows)]

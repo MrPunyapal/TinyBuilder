@@ -1,9 +1,10 @@
 use super::{
+    diagnostic::{failure, reason, Stage},
     fixture, identity,
-    policy::{gate, CANCEL},
+    policy::{gate, Cleanup, CANCEL},
     windows, wire,
 };
-use anyhow::{ensure, Result};
+use anyhow::{ensure, Context, Result};
 use rand::{distributions::Alphanumeric, Rng};
 use serde_json::{json, Value};
 use std::{
@@ -30,19 +31,49 @@ pub fn run(mode: &str, pins: Option<&identity::Pins>) -> Result<Value> {
             mode,
             "ok" | "mismatch" | "blocked" | "before" | "parse" | "cleanup" | "timeout"
         ) && pins.is_none()
-            || cfg!(test) && matches!(mode, "telemetry" | "fail" | "fail_tree") && pins.is_none()
+            || cfg!(test)
+                && matches!(
+                    mode,
+                    "telemetry"
+                        | "fail"
+                        | "fail_tree"
+                        | "unready"
+                        | "no_key"
+                        | "bad_key"
+                        | "denied"
+                        | "wrong_build"
+                        | "wrong_alias"
+                        | "wrong_prompt"
+                        | "wrong_ids"
+                        | "chat_http"
+                        | "chat_content"
+                        | "chat_fingerprint"
+                )
+                && pins.is_none()
             || mode == "approved" && pins.is_some(),
         "invalid mode"
     );
+    // Before spawn there is no child to clean up. All fallible live work
+    // after attachment stays inside the supervised response boundary.
+    Ok(supervise(mode, pins).unwrap_or_else(
+        |error| json!({"accepted":false, "outcome":"startup_failed", "failure":failure(&error)}),
+    ))
+}
+
+fn supervise(mode: &str, pins: Option<&identity::Pins>) -> Result<Value> {
     let alias = format!("tinybuilder-{}", nonce(24));
     let key = nonce(48);
-    let port = TcpListener::bind(("127.0.0.1", 0))?.local_addr()?.port();
+    let port = TcpListener::bind(("127.0.0.1", 0))
+        .context(Stage::new("port_bind"))?
+        .local_addr()
+        .context(Stage::new("port_address"))?
+        .port();
     super::policy::PARTIAL.store(false, Ordering::SeqCst);
     let mut command = match pins {
         Some(p) => Command::new(&p.exe),
-        None => Command::new(std::env::current_exe()?),
+        None => Command::new(std::env::current_exe().context(Stage::new("fixture_path"))?),
     };
-    let system = std::env::var_os("SystemRoot").ok_or_else(|| anyhow::anyhow!("SystemRoot"))?;
+    let system = std::env::var_os("SystemRoot").context(Stage::new("system_root"))?;
     command
         .env_clear()
         .env("SystemRoot", &system)
@@ -61,7 +92,8 @@ pub fn run(mode: &str, pins: Option<&identity::Pins>) -> Result<Value> {
                 std::env::join_paths([
                     dir.to_owned(),
                     std::path::PathBuf::from(system).join("System32"),
-                ])?,
+                ])
+                .context(Stage::new("loader_path"))?,
             )
             .arg("--model")
             .arg(&p.model)
@@ -114,13 +146,13 @@ pub fn run(mode: &str, pins: Option<&identity::Pins>) -> Result<Value> {
     if matches!(mode, "fail" | "fail_tree") {
         command.stdin(Stdio::piped());
     }
-    let job = windows::Job::new()?;
+    let job = windows::Job::new().context(Stage::new("job_create"))?;
     let start = Instant::now();
     let deadline = start + Duration::from_secs(if pins.is_some() { 310 } else { 20 });
     let end = deadline - Duration::from_secs(5);
-    gate(end)?;
-    let mut child = command.spawn()?;
-    if job.attach(&child).is_err() {
+    gate(end).context(Stage::new("spawn"))?;
+    let mut child = command.spawn().context(Stage::new("spawn"))?;
+    if let Err(err) = job.attach(&child) {
         // Exact suspended handle, never a PID lookup. Do not resume on attach failure.
         let killed = child.kill().is_ok();
         let until = Instant::now() + Duration::from_secs(5);
@@ -129,6 +161,7 @@ pub fn run(mode: &str, pins: Option<&identity::Pins>) -> Result<Value> {
         }
         return Ok(
             json!({"accepted":false,"outcome":"attach_failed","forced":killed,
+            "failure": failure(&err.context(Stage::new("job_attach"))),
             "exited":matches!(child.try_wait(),Ok(Some(_))),"cleanup":"uncertain"}),
         );
     }
@@ -151,28 +184,32 @@ pub fn run(mode: &str, pins: Option<&identity::Pins>) -> Result<Value> {
     let mut worker = None;
     let response = (|| -> Result<Value> {
         gate(end)?;
-        monitor.sample(&job, pid)?;
+        monitor.sample(&job, pid).context(Stage::new("monitor"))?;
         if mode == "before" {
             CANCEL.store(true, Ordering::SeqCst);
         }
         gate(end)?;
-        windows::resume_primary(&child)?;
+        windows::resume_primary(&child).context(Stage::new("resume"))?;
         resumed = true;
         gate(end)?;
         let (tx, rx) = mpsc::sync_channel(1);
-        worker = Some(thread::Builder::new().spawn(move || {
-            let _ = tx.send(session.run());
-        })?);
+        worker = Some(
+            thread::Builder::new()
+                .spawn(move || {
+                    let _ = tx.send(session.run());
+                })
+                .context(Stage::new("worker_start"))?,
+        );
         #[cfg(test)]
         if mode == "telemetry" {
-            super::policy::budget(None, None)?;
+            super::policy::budget(None, None).context(Stage::new("monitor"))?;
         }
         loop {
             let wait = gate(end)?.min(Duration::from_millis(100));
             match rx.recv_timeout(wait) {
                 Ok(value) => {
                     let (accepted, expires) = value?;
-                    monitor.sample(&job, pid)?;
+                    monitor.sample(&job, pid).context(Stage::new("monitor"))?;
                     gate(expires)?;
                     return Ok(accepted);
                 }
@@ -184,7 +221,7 @@ pub fn run(mode: &str, pins: Option<&identity::Pins>) -> Result<Value> {
                         CANCEL.store(true, Ordering::SeqCst);
                         anyhow::bail!("cancelled");
                     }
-                    monitor.sample(&job, pid)?;
+                    monitor.sample(&job, pid).context(Stage::new("monitor"))?;
                 }
             }
         }
@@ -230,38 +267,131 @@ pub fn run(mode: &str, pins: Option<&identity::Pins>) -> Result<Value> {
     }
     drop(child);
     cleanup.deadline_exceeded |= Instant::now() >= until;
-    let outcome = if !cleanup.confirmed() || !joined {
-        "cleanup_unverified"
-    } else if cancelled || (response.is_ok() && CANCEL.load(Ordering::SeqCst)) {
-        "cancelled"
-    } else if Instant::now() >= deadline {
-        "deadline"
-    } else if let Err(err) = &response {
-        match err.to_string().as_str() {
-            "deadline" => "deadline",
-            "token count" => "token_mismatch",
-            "measurement or memory stop" => "resource_stop",
-            "invalid JSON" | "completion identity" | "usage conflict" | "unexpected choice" => {
-                "response_rejected"
-            }
-            _ => "operation_failed",
-        }
-    } else if !cleanup.execution_ok() {
-        "server_exit_unverified"
-    } else {
-        "complete"
-    };
+    let primary = classify(&response, cancelled, deadline);
+    let outcome = verdict(primary, &cleanup, joined);
     let mut report = json!({"schema":1,"runtime_qualified":false,"model_qualified":false,"token_source":if pins.is_some(){"server"}else{"synthetic"},"kind":if pins.is_some(){"runtime_smoke"}else{"trusted_fixture"},
         "identity":pins.map(|p|json!({"record":p.record,"driver":p.driver})),
         "accepted":outcome=="complete","outcome":outcome,"monitor":monitor,"resumed":resumed,"cleanup":cleanup,"joined":joined,
         "elapsed_ms":start.elapsed().as_millis(),"cleanup_ms":cleanup_start.elapsed().as_millis()});
+    add_diagnostics(&mut report, &response, &cleanup, joined, primary);
     if outcome == "complete" {
         report["completion"] = response.unwrap();
     }
     if gate(until).is_err() && outcome == "complete" {
         report["accepted"] = json!(false);
         report["outcome"] = json!("late_or_cancelled");
+        report["failure"] = json!({"stage":"final_gate","reason":"late_or_cancelled"});
         report.as_object_mut().unwrap().remove("completion");
     }
     Ok(report)
+}
+
+fn classify(response: &Result<Value>, cancelled: bool, deadline: Instant) -> &'static str {
+    if cancelled || (response.is_ok() && CANCEL.load(Ordering::SeqCst)) {
+        "cancelled"
+    } else if Instant::now() >= deadline {
+        "deadline"
+    } else if let Err(err) = response {
+        match reason(err) {
+            "deadline" => "deadline",
+            "token count" => "token_mismatch",
+            "measurement or memory stop" => "resource_stop",
+            "invalid JSON"
+            | "completion identity"
+            | "completion fingerprint"
+            | "usage conflict"
+            | "unexpected choice" => "response_rejected",
+            _ => "operation_failed",
+        }
+    } else {
+        "complete"
+    }
+}
+
+fn verdict(primary: &'static str, cleanup: &Cleanup, joined: bool) -> &'static str {
+    if !cleanup.confirmed() || !joined {
+        "cleanup_unverified"
+    } else if primary == "complete" && !cleanup.execution_ok() {
+        "server_exit_unverified"
+    } else {
+        primary
+    }
+}
+
+// Cleanup can override the verdict, never the cause of the failed operation.
+fn add_diagnostics(
+    report: &mut Value,
+    response: &Result<Value>,
+    cleanup: &Cleanup,
+    joined: bool,
+    primary: &str,
+) {
+    if let Err(err) = response {
+        report["failure"] = failure(err);
+    } else if matches!(primary, "cancelled" | "deadline") {
+        report["failure"] = json!({"stage":"supervisor","reason":primary});
+    }
+    if !cleanup.confirmed() || !joined {
+        report["cleanup_failure"] = json!({"stage":"cleanup","reason":"unverified"});
+    } else if !cleanup.execution_ok() {
+        report["cleanup_failure"] = json!({"stage":"termination","reason":"unverified_exit"});
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    #[test]
+    fn startup_and_ownership_diagnostics() {
+        let err =
+            anyhow::Error::from(std::io::Error::from_raw_os_error(2)).context(Stage::new("spawn"));
+        assert_eq!(failure(&err)["stage"], "spawn");
+        assert_eq!(failure(&err)["os_code"], 2);
+        let err = anyhow::anyhow!("listener lost").context(Stage::new("models"));
+        assert_eq!(failure(&err)["reason"], "listener lost");
+    }
+
+    #[test]
+    fn cleanup_cannot_hide_primary_failure() {
+        let response: Result<Value> =
+            Err(anyhow::anyhow!("token ids").context(Stage::new("tokenize")));
+        let mut cleanup = Cleanup {
+            initial_members: Some(1),
+            forced: true,
+            child_in_job: Some(true),
+            running_before_stop: Some(true),
+            exited: true,
+            exit_code: Some(crate::policy::SUPERVISOR_EXIT),
+            remaining: Some(0),
+            listener_released: Some(true),
+            closed: true,
+            deadline_exceeded: false,
+        };
+        for (remaining, joined) in [(Some(0), true), (None, true), (Some(0), false)] {
+            cleanup.remaining = remaining;
+            let primary = classify(&response, false, Instant::now() + Duration::from_secs(10));
+            let status = verdict(primary, &cleanup, joined);
+            let mut report = json!({});
+            add_diagnostics(&mut report, &response, &cleanup, joined, primary);
+            assert_eq!(report["failure"]["stage"], "tokenize");
+            assert_eq!(report["failure"]["reason"], "token ids");
+            if remaining.is_none() || !joined {
+                assert_eq!(status, "cleanup_unverified");
+                assert_eq!(report["cleanup_failure"]["stage"], "cleanup");
+                let mut cancelled = json!({});
+                add_diagnostics(
+                    &mut cancelled,
+                    &Ok(Value::Null),
+                    &cleanup,
+                    joined,
+                    "cancelled",
+                );
+                assert_eq!(cancelled["failure"]["reason"], "cancelled");
+                assert_eq!(cancelled["cleanup_failure"]["stage"], "cleanup");
+            } else {
+                assert_eq!(status, "operation_failed");
+                assert!(report.get("cleanup_failure").is_none());
+            }
+        }
+    }
 }

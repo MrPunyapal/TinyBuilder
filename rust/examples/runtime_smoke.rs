@@ -3,6 +3,8 @@
 #![cfg_attr(not(windows), allow(dead_code))]
 #[path = "smoke/contract.rs"]
 mod contract;
+#[path = "smoke/diagnostic.rs"]
+mod diagnostic;
 #[cfg(windows)]
 #[path = "smoke/fixture.rs"]
 mod fixture;
@@ -74,6 +76,17 @@ mod tests {
     fn supervised_matrix() {
         for (case, result) in [
             ("ok", "complete"),
+            ("unready", "operation_failed"),
+            ("no_key", "operation_failed"),
+            ("bad_key", "operation_failed"),
+            ("denied", "operation_failed"),
+            ("wrong_build", "operation_failed"),
+            ("wrong_alias", "operation_failed"),
+            ("wrong_prompt", "operation_failed"),
+            ("wrong_ids", "operation_failed"),
+            ("chat_http", "operation_failed"),
+            ("chat_content", "response_rejected"),
+            ("chat_fingerprint", "response_rejected"),
             ("fail", "server_exit_unverified"),
             ("fail_tree", "server_exit_unverified"),
             ("mismatch", "token_mismatch"),
@@ -113,6 +126,54 @@ mod tests {
                 .all(|r| r["created_100ns"].as_u64().unwrap() > 0
                     && r["last_cpu_100ns"].as_u64() >= r["first_cpu_100ns"].as_u64()));
             assert_eq!(report.get("completion").is_some(), case == "ok");
+            let expected = match case {
+                "unready" => ("readiness", "readiness response", 200),
+                "no_key" => ("auth_missing", "auth bypass", 200),
+                "bad_key" => ("auth_invalid", "auth bypass", 200),
+                "denied" => {
+                    assert_eq!(report["failure"]["runtime_error"], "authentication_error");
+                    ("properties", "expected HTTP success", 401)
+                }
+                "wrong_build" => ("properties", "build fingerprint", 200),
+                "wrong_alias" => ("models", "alias mismatch", 200),
+                "wrong_prompt" => ("apply_template", "rendered prompt", 200),
+                "wrong_ids" => ("tokenize", "token ids", 200),
+                "mismatch" => ("input_tokens", "token count", 200),
+                "chat_http" => ("completion", "unexpected HTTP status", 400),
+                "chat_content" => ("completion_validation", "unexpected choice", 200),
+                "chat_fingerprint" => ("completion_validation", "completion fingerprint", 200),
+                "telemetry" => ("monitor", "measurement or memory stop", 0),
+                "before" | "blocked" | "cleanup" => ("supervisor", "cancelled", 0),
+                "parse" => ("completion", "cancelled", 200),
+                "timeout" => ("completion", "deadline", 200),
+                "fail" | "fail_tree" => {
+                    assert_eq!(report["cleanup_failure"]["stage"], "termination");
+                    continue;
+                }
+                "ok" => {
+                    assert!(report.get("failure").is_none());
+                    continue;
+                }
+                _ => unreachable!(),
+            };
+            let detail = &report["failure"];
+            assert_eq!(detail["stage"], expected.0, "{case} {detail}");
+            assert_eq!(detail["reason"], expected.1, "{case} {detail}");
+            assert_eq!(
+                detail["http_status"].as_u64().unwrap_or(0),
+                expected.2,
+                "{case} {detail}"
+            );
+            match case {
+                "timeout" | "chat_http" => assert_eq!(detail["phase"], "receive"),
+                "parse" => assert_eq!(detail["phase"], "decode"),
+                "denied" | "wrong_build" | "wrong_ids" | "chat_content" => {
+                    assert_eq!(detail["phase"], "validate")
+                }
+                _ => {}
+            }
+            assert!(detail.to_string().len() <= 256);
+            assert!(!report.to_string().contains("private-"));
         }
         policy::CANCEL.store(false, std::sync::atomic::Ordering::SeqCst);
     }

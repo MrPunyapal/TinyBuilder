@@ -1,5 +1,46 @@
 # TinyBuilder project status
 
+## December 18, 2026 | Milestone A.1, first live failure
+
+The one private Windows development attempt at [1b4a79c](https://github.com/MrPunyapal/TinyBuilder/commit/1b4a79c95c4ec49de7351261555f28e8091cb20a)
+returned `operation_failed`. The child resumed, the worker started and joined,
+and ten samples stayed within the observed memory limits. The child was still
+running when the supervisor stopped it. The Job emptied and the listener was
+released. The attempt is spent. Preserve the private outcome and marker.
+
+**Cause unknown.** The [original classifier](https://github.com/MrPunyapal/TinyBuilder/blob/1b4a79c95c4ec49de7351261555f28e8091cb20a/rust/examples/smoke/driver.rs#L232-L261)
+discarded unmapped errors and reported completion details only on success.
+Child output was disabled. The server token-source label came from the pins.
+No retained observation proves even a successful health check. Elapsed time
+cannot identify the last endpoint, runtime compatibility or model quality.
+
+| Original failure paths | What the evidence establishes |
+| --- | --- |
+| Initial sample, resume or worker start | Repeated supervision samples and resume exclude these. Worker disconnect via panic conflicts with successful join. |
+| Later monitoring | Job membership, identity, telemetry or arithmetic errors remain possible. A budget stop had its own outcome. |
+| Any request | Listener or connection ownership, TCP inspection, I/O, status, framing, size and object shape errors were generic. Invalid JSON had a separate rejection. |
+| Startup and authentication | Health status, either negative probe, authenticated properties, slot, context, alias, build, template and model listing remain unresolved. |
+| Template and tokenizer | Rendering or token ID mismatch and count request failure remain possible. The fixed 34-token reference fits the budget. A count mismatch had its own outcome. |
+| Chat | Transport, field sets, timing types, counts and durations could fail generically. Identity, choice and usage conflicts had a separate rejection. |
+
+The b12658 [routes](https://github.com/ggml-org/llama.cpp/blob/03813c56e47f6cd7a9b9bc2ad8edcebed88ce342/tools/server/server.cpp#L178-L211),
+[authentication](https://github.com/ggml-org/llama.cpp/blob/03813c56e47f6cd7a9b9bc2ad8edcebed88ce342/tools/server/server-http.cpp#L337-L416)
+and [completion serializer](https://github.com/ggml-org/llama.cpp/blob/03813c56e47f6cd7a9b9bc2ad8edcebed88ce342/tools/server/server-task.cpp#L415-L449)
+give no basis to rank those causes or change the protocol.
+
+The [shared supervisor](../rust/examples/smoke/driver.rs) now retains
+`failure` alongside any `cleanup_failure`. [Diagnostics](../rust/examples/smoke/diagnostic.rs)
+use fixed labels, optional transport phase, numeric OS and HTTP codes and
+allowlisted error types when decoding succeeded. Rejected statuses still
+stop at the header. No raw peer text, credentials, paths or answer are
+included in diagnostics. Cleanup uncertainty still prevents acceptance.
+
+The frozen Windows example tests below now pass 15 strict and 17 development
+tests, including shared cases and synthetic failures. Strict qualification
+remains paused. A new development attempt needs a fresh ID, register and
+record for the new source, separate construction approval, independent binary
+verification and separate single-use launch approval.
+
 ## December 18, 2026 | Milestone A, model-free development contract
 
 [Foundation #51](https://github.com/MrPunyapal/TinyBuilder/pull/51) landed at
