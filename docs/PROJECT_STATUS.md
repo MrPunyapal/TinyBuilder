@@ -1,5 +1,39 @@
 # TinyBuilder project status
 
+## December 18, 2026 | Milestone A, model-free development contract
+
+[Foundation #51](https://github.com/MrPunyapal/TinyBuilder/pull/51) landed at
+`a54b418b78227324142f6089ac0596248562e15a`. The new
+[development example](../rust/examples/runtime_development.rs) is a separate
+Windows x64 experiment. It shares the [supervisor](../rust/examples/smoke/driver.rs)
+and locked artifact checks with the strict example. The latter still requires
+its original offline record and bindings. Historical reports remain tied to
+their original candidates. The CLI and TUI expose neither experiment.
+
+- Scope is one fixed Qwen 1.5B Q4_K_M request on b12658. A connected host
+  permits residual local file and outbound access by the native process.
+  Authenticated loopback, the runtime's offline option and Job supervision
+  do not isolate the host. Keep untrusted inputs, tools and agents out.
+- The development record has exactly `policy` (`connected-development-v1`),
+  `connected_host_risk_accepted`, `trusted_loader_verified` (both true),
+  `attempt_id` (fresh 32 lowercase hex digits) and `identity` (the 20 common
+  [identity fields](../rust/examples/smoke/identity.rs), excluding
+  `offline_verified`). Verify current custody, paths, ancestors, permissions
+  and loader trust before attesting. Use a new private record and exact
+  source. Never convert or reuse an old approval.
+- Only a separately approved build may bind `TINYBUILDER_DEV_V1_RECORD_SHA256`,
+  `TINYBUILDER_DEV_V1_MANIFEST_SHA256` and `TINYBUILDER_DEV_V1_SOURCE`.
+  Independently verify its digest before separate single-use launch consent.
+  The sole invocation shape is `--development-v1 RECORD DRIVER_SHA256 ATTEMPT_ID`.
+  The operator maintains the external register. Before spawn the driver
+  exclusively creates and flushes `tinybuilder-development-ATTEMPT_ID.used`
+  beside the pinned model. Keep it even on failure. This guards against
+  accidental reuse under trusted custody. It cannot prevent deliberate deletion.
+- Model-free Windows tests use
+  `cargo test --frozen --manifest-path rust/Cargo.toml --example runtime_smoke --example runtime_development`.
+  The two example harnesses passed 11 and 13 tests respectively, including
+  shared cases. Live completion, cancellation and resource usage remain open.
+
 ## December 17, 2026
 
 [Runtime #49](https://github.com/MrPunyapal/TinyBuilder/pull/49) and
