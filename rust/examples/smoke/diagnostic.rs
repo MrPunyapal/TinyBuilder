@@ -1,4 +1,4 @@
-//! Only static labels and bounded numbers cross the reporting boundary.
+//! Only static labels, fixed-size digests and bounded numbers cross the reporting boundary.
 use anyhow::Error;
 use serde_json::{json, Value};
 
@@ -7,6 +7,7 @@ pub struct Stage {
     name: &'static str,
     pub status: Option<u16>,
     pub phase: Option<&'static str>,
+    pub template: Option<(usize, sha2::digest::Output<sha2::Sha256>)>,
     runtime_error: Option<&'static str>,
 }
 
@@ -17,6 +18,7 @@ impl Stage {
             status: None,
             phase: None,
             runtime_error: None,
+            template: None,
         }
     }
 
@@ -107,7 +109,10 @@ pub fn reason(err: &Error) -> &'static str {
             | "slot mismatch"
             | "model alias"
             | "build fingerprint"
-            | "chat template"
+            | "template missing"
+            | "template type"
+            | "template empty"
+            | "template digest"
             | "alias mismatch"
             | "rendered prompt"
             | "token ids"
@@ -133,14 +138,19 @@ pub fn reason(err: &Error) -> &'static str {
 pub fn failure(err: &Error) -> Value {
     let at = err.downcast_ref::<Stage>();
     let io = err.downcast_ref::<std::io::Error>();
-    json!({
+    let mut detail = json!({
         "phase": at.and_then(|s| s.phase),
         "stage": at.map_or("supervisor", |s| s.name),
         "reason": reason(err),
         "http_status": at.and_then(|s| s.status),
         "runtime_error": at.and_then(|s| s.runtime_error),
         "os_code": io.and_then(|e| e.raw_os_error()),
-    })
+    });
+    if let Some((bytes, digest)) = at.and_then(|s| s.template.as_ref()) {
+        detail["template_bytes"] = json!(bytes);
+        detail["template_sha256"] = json!(format!("{digest:x}"));
+    }
+    detail
 }
 
 #[cfg(test)]

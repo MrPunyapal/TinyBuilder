@@ -33,6 +33,18 @@ pub fn hash(s: &str) -> String {
     format!("{:x}", Sha256::digest(s.as_bytes()))
 }
 
+pub(crate) fn check_template(props: &Value, expected: &str, at: &mut Stage) -> Result<()> {
+    let value = props.get("chat_template").context("template missing")?;
+    let text = value.as_str().context("template type")?;
+    let digest = Sha256::digest(text.as_bytes());
+    if text.is_empty() || format!("{digest:x}") != expected {
+        at.template = Some((text.len(), digest));
+        ensure!(!text.is_empty(), "template empty");
+        bail!("template digest");
+    }
+    Ok(())
+}
+
 fn header(raw: &[u8], at: &mut Stage) -> Result<(u16, usize)> {
     ensure!(raw.is_ascii() && raw.len() <= 32768, "header limit");
     let mut lines = std::str::from_utf8(raw)?.split("\r\n");
@@ -286,12 +298,7 @@ impl Session {
         ensure!(p["total_slots"] == 1, "slot mismatch");
         ensure!(p["model_alias"] == self.alias, "model alias");
         ensure!(p["build_info"] == self.build, "build fingerprint");
-        ensure!(
-            p["chat_template"]
-                .as_str()
-                .is_some_and(|s| !s.is_empty() && hash(s) == self.template_sha),
-            "chat template"
-        );
+        check_template(&p, &self.template_sha, at)?;
         *at = Stage::new("models");
         let m = self.ok(at, "/v1/models", None, startup)?;
         ensure!(

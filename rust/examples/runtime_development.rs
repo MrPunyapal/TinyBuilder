@@ -45,7 +45,11 @@ mod development {
         10950, 17847, 13, 151645, 198, 151644, 872, 198, 20841, 448, 6896, 10402, 13, 151645, 198,
         151644, 77091, 198,
     ];
-    const TEMPLATE: &str = "d5495a1e5db0611132a97e46a65dbb64a642a499421228b9c8b93229097fa9a4";
+    const EMBEDDED_TEMPLATE: &str =
+        "d5495a1e5db0611132a97e46a65dbb64a642a499421228b9c8b93229097fa9a4";
+    // b12658 Jinja consumes the final LF. The record still pins the exact GGUF bytes.
+    const EFFECTIVE_B12658_TEMPLATE: &str =
+        "4e9918361c284a93880606d182d64da6a9fe97cdc1f5c5a78c1c8840444246fc";
     const PROMPT: &str = "14e5d4cae163fb93767fc7b9c66c887e6acbcb7041cdbe1d1c97c19cce7d8ea4";
     const TOKENIZER: &str = "db18a59f5f900ded3a1973ad90dabce36a3ef6df8b833779b0fa3bc74f0a5547";
 
@@ -59,7 +63,11 @@ mod development {
         identity: Value,
     }
 
-    fn validate(data: &[u8], source: &str, attempt: &str) -> Result<identity::Validated> {
+    fn validate(
+        data: &[u8],
+        source: &str,
+        attempt: &str,
+    ) -> Result<(identity::Validated, &'static str)> {
         // Decode unique object keys recursively before serde can discard duplicates.
         let record: DevelopmentV1 = serde_json::from_value(contract::decode(data)?)?;
         ensure!(
@@ -78,13 +86,16 @@ mod development {
         ensure!(
             r.as_object().is_some_and(|m| m.len() == 20)
                 && r["build_info"] == "b12658-03813c56e"
-                && r["template_sha256"] == TEMPLATE
+                && r["template_sha256"] == EMBEDDED_TEMPLATE
                 && r["prompt_sha256"] == PROMPT
                 && r["tokenizer_sha256"] == TOKENIZER
                 && r["prompt_ids"] == json!(IDS.as_slice()),
             "development reference"
         );
-        identity::validate_identity(r, source)
+        Ok((
+            identity::validate_identity(r, source)?,
+            EFFECTIVE_B12658_TEMPLATE,
+        ))
     }
 
     fn loader(root: &Path) -> Result<()> {
@@ -139,11 +150,12 @@ mod development {
             option_env!("TINYBUILDER_DEV_V1_MANIFEST_SHA256"),
             option_env!("TINYBUILDER_DEV_V1_SOURCE"),
         )?;
-        let validated = validate(&bound.data, bound.source, id)?;
+        let (validated, effective_template) = validate(&bound.data, bound.source, id)?;
         let root = std::env::var_os("SystemRoot").ok_or_else(|| anyhow::anyhow!("SystemRoot"))?;
         loader(Path::new(&root))?;
         windows::console()?;
-        let pins = identity::lock_pins(bound, validated)?;
+        let mut pins = identity::lock_pins(bound, validated)?;
+        pins.template = effective_template.into();
         let _marker = claim(&pins.model, id, &pins.record, &pins.driver)?;
         let mut report = driver::run("approved", Some(&pins))?;
         report["kind"] = json!("connected-development-v1");
@@ -167,9 +179,79 @@ mod development {
                 "model_bytes":1117320768u64,"manifest_sha256":"b5830a3d4a70624d0b6211629f810f402d51c7983a88a445c1df94d3ad74ee5c",
                 "model":"Qwen/Qwen2.5-Coder-1.5B-Instruct-GGUF","quantization":"Q4_K_M",
                 "runtime":"b12658","runtime_source":"03813c56e47f6cd7a9b9bc2ad8edcebed88ce342",
-                "template_sha256":TEMPLATE,"prompt_sha256":PROMPT,"tokenizer_sha256":TOKENIZER,
+                "template_sha256":EMBEDDED_TEMPLATE,"prompt_sha256":PROMPT,"tokenizer_sha256":TOKENIZER,
                 "source":SOURCE,"prompt_ids":IDS.as_slice(),"runtime_root":"fixture",
                 "model_path":"fixture","build_info":"b12658-03813c56e"}})
+        }
+
+        fn properties(value: &Value, expected: &str) -> Result<()> {
+            let mut at = crate::diagnostic::Stage::new("properties");
+            at.phase = Some("validate");
+            at.status = Some(200);
+            crate::wire::check_template(value, expected, &mut at).map_err(|e| e.context(at))
+        }
+
+        #[test]
+        fn effective_template_is_exact() {
+            let raw = include_str!("smoke/qwen/chat_template.jinja");
+            assert_eq!(raw.len(), 2509);
+            assert_eq!(crate::wire::hash(raw), EMBEDDED_TEMPLATE);
+            let effective = raw.strip_suffix('\n').unwrap();
+            assert_eq!(effective.len(), 2508);
+            assert!(!effective.ends_with('\n'));
+            let (_, expected) = validate(sample().to_string().as_bytes(), SOURCE, ID).unwrap();
+            assert_eq!(expected, EFFECTIVE_B12658_TEMPLATE);
+            assert_eq!(crate::wire::hash(effective), expected);
+            let reply = json!({"chat_template":effective});
+            properties(&reply, expected).unwrap();
+            let escaped = reply.to_string().replace("<", "\\u003c");
+            assert_ne!(escaped, reply.to_string());
+            properties(&contract::decode(escaped.as_bytes()).unwrap(), expected).unwrap();
+            for altered in [
+                raw.to_owned(),
+                format!("{raw}\n"),
+                format!("{effective} "),
+                effective.replacen("assistant", "ASSISTANT", 1),
+            ] {
+                let err = properties(&json!({"chat_template":altered}), expected).unwrap_err();
+                let detail = crate::diagnostic::failure(&err);
+                assert_eq!(detail["reason"], "template digest");
+                assert_eq!(detail["template_bytes"], altered.len());
+                assert_eq!(detail["template_sha256"], crate::wire::hash(&altered));
+            }
+        }
+
+        #[test]
+        fn template_diagnostics_are_bounded() {
+            let private = "SECRET-\u{e9}".repeat(4096);
+            for (props, reason) in [
+                (json!({}), "template missing"),
+                (json!({"chat_template":null}), "template type"),
+                (
+                    json!({"chat_template":{"message":private}}),
+                    "template type",
+                ),
+                (json!({"chat_template":false}), "template type"),
+                (json!({"chat_template":""}), "template empty"),
+                (json!({"chat_template":private}), "template digest"),
+            ] {
+                let err = properties(&props, EFFECTIVE_B12658_TEMPLATE).unwrap_err();
+                let detail = crate::diagnostic::failure(&err);
+                assert_eq!(detail["reason"], reason);
+                assert_eq!(detail["stage"], "properties");
+                assert_eq!(detail["phase"], "validate");
+                assert_eq!(detail["http_status"], 200);
+                if let Some(text) = props["chat_template"].as_str() {
+                    assert_eq!(detail["template_bytes"], text.len());
+                    assert_eq!(detail["template_sha256"], crate::wire::hash(text));
+                } else {
+                    assert!(detail.get("template_bytes").is_none());
+                    assert!(detail.get("template_sha256").is_none());
+                }
+                assert!(!detail.to_string().contains("SECRET"));
+                assert!(detail.to_string().len() <= 256);
+            }
+            assert!(properties(&json!({"chat_template":""}), &crate::wire::hash("")).is_err());
         }
 
         #[test]
@@ -221,6 +303,11 @@ mod development {
                 ("prompt_ids", json!([1, 2])),
                 ("tokenizer_sha256", json!("1".repeat(64))),
                 ("runtime", json!("b12359")),
+                ("runtime_source", json!("a".repeat(40))),
+                ("model_sha256", json!("0".repeat(64))),
+                ("manifest_sha256", json!("0".repeat(64))),
+                ("build_info", json!("b12658-other")),
+                ("template_sha256", json!(EFFECTIVE_B12658_TEMPLATE)),
                 ("offline_verified", json!(true)),
                 ("unknown", json!(true)),
             ] {
