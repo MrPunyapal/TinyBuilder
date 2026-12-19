@@ -27,7 +27,7 @@ pub struct Pins {
     _locks: Vec<File>,
 }
 
-fn plain(p: &Path) -> Result<()> {
+pub(super) fn plain(p: &Path) -> Result<()> {
     use std::path::{Component, Prefix};
     // Avoid even a metadata lookup on a UNC path or mapped remote drive.
     let mut parts = p.components();
@@ -168,12 +168,36 @@ fn check_elevation(value: Option<u32>) -> Result<()> {
 }
 
 pub fn approved(record: &Path, expected_driver: &str) -> Result<Pins> {
-    let (expected, source) = bindings(
+    // Isolation and one-use consent remain external for the strict path.
+    let bound = read_bound(
+        record,
+        expected_driver,
         option_env!("TINYBUILDER_SMOKE_RECORD_SHA256"),
         option_env!("TINYBUILDER_RUNTIME_MANIFEST_SHA256"),
         option_env!("TINYBUILDER_SMOKE_SOURCE"),
     )?;
-    // Standard account membership, isolation and one-use consent remain external.
+    let validated = validate_record(&bound.data, bound.source)?;
+    lock_pins(bound, validated)
+}
+
+// Both examples verify the running binary and the complete record before
+// interpreting any paths. Each entry point supplies its own compile-time pins.
+pub(super) struct Bound {
+    pub(super) data: Vec<u8>,
+    pub(super) source: &'static str,
+    expected: &'static str,
+    driver: String,
+    driver_file: File,
+}
+
+pub(super) fn read_bound(
+    record: &Path,
+    expected_driver: &str,
+    hash: Option<&'static str>,
+    manifest: Option<&str>,
+    source: Option<&'static str>,
+) -> Result<Bound> {
+    let (expected, source) = bindings(hash, manifest, source)?;
     check_elevation(elevation())?;
     let driver_file = lock(&std::env::current_exe()?, 128 << 20)?;
     let driver = digest(&driver_file)?;
@@ -184,7 +208,16 @@ pub fn approved(record: &Path, expected_driver: &str) -> Result<Pins> {
         format!("{:x}", Sha256::digest(&data)) == expected,
         "unapproved record"
     );
-    let (r, tokens) = validate_record(&data, source)?;
+    Ok(Bound {
+        data,
+        source,
+        expected,
+        driver,
+        driver_file,
+    })
+}
+
+pub(super) fn lock_pins(bound: Bound, Validated(r, tokens): Validated) -> Result<Pins> {
     let field = |k: &str| {
         r[k].as_str()
             .filter(|s| !s.is_empty())
@@ -219,7 +252,7 @@ pub fn approved(record: &Path, expected_driver: &str) -> Result<Pins> {
         .as_object()
         .ok_or_else(|| anyhow::anyhow!("inventory"))?;
     let mut locks = lock_inventory(&root, files.clone())?;
-    locks.extend([driver_file, manifest]);
+    locks.extend([bound.driver_file, manifest]);
     let exe = root.join("llama-server.exe");
     let model = PathBuf::from(field("model_path")?);
     ensure!(
@@ -240,21 +273,27 @@ pub fn approved(record: &Path, expected_driver: &str) -> Result<Pins> {
         template: field("template_sha256")?.into(),
         prompt: field("prompt_sha256")?.into(),
         tokens,
-        record: expected.into(),
-        driver,
+        record: bound.expected.into(),
+        driver: bound.driver,
         _locks: locks,
     })
 }
 
-fn validate_record(data: &[u8], source: &str) -> Result<(serde_json::Value, Vec<u32>)> {
+pub(super) struct Validated(serde_json::Value, Vec<u32>);
+
+fn validate_record(data: &[u8], source: &str) -> Result<Validated> {
     let r = contract::decode(data)?;
     ensure!(
         r.as_object().unwrap().len() == 21,
         "unexpected record fields"
     );
+    ensure!(r["offline_verified"] == true, "identity");
+    validate_identity(r, source)
+}
+
+pub(super) fn validate_identity(r: serde_json::Value, source: &str) -> Result<Validated> {
     ensure!(
         r["platform"] == "windows-x64"
-            && r["offline_verified"] == true
             && r["advisories_reviewed"] == true
             && r["license_reviewed"] == true
             && r["license"] == "Apache-2.0"
@@ -293,7 +332,7 @@ fn validate_record(data: &[u8], source: &str) -> Result<(serde_json::Value, Vec<
     for key in ["runtime_root", "model_path", "build_info"] {
         field(key)?;
     }
-    Ok((r, tokens))
+    Ok(Validated(r, tokens))
 }
 
 #[cfg(test)]
@@ -338,6 +377,7 @@ mod tests {
         }
         assert!(matches!(elevation(), Some(0 | 1)));
         bindings(Some(&hash), Some(MANIFEST), Some(&source)).unwrap();
+        assert!(bindings(Some(&hash), Some(&hash), Some(&source)).is_err());
         assert!(bindings(Some(&hash), None, Some(&source)).is_err());
         assert!(bindings(Some(&hash), Some(MANIFEST), None).is_err());
         assert!(bindings(Some(""), Some(MANIFEST), Some(&source)).is_err());
@@ -351,6 +391,16 @@ mod tests {
         "prompt_ids":[1,2],"runtime_root":"fixture","model_path":"fixture","build_info":"fixture"});
         let check = |v: &serde_json::Value| validate_record(v.to_string().as_bytes(), &source);
         check(&r).unwrap();
+        let mut connected = r.clone();
+        connected["offline_verified"] = json!(false);
+        assert!(check(&connected).is_err());
+        connected
+            .as_object_mut()
+            .unwrap()
+            .remove("offline_verified");
+        connected["connected_host_risk_accepted"] = json!(true);
+        assert!(check(&connected).is_err());
+        assert!(check(&json!({"policy":"connected-development-v1","identity":connected})).is_err());
         for k in r.as_object().unwrap().keys() {
             let mut altered = r.clone();
             altered[k] = serde_json::Value::Null;

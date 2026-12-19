@@ -1,5 +1,5 @@
 //! Strict, non-streaming b12658 smoke response subset. No action decoding.
-use anyhow::{ensure, Result};
+use anyhow::{ensure, Context, Result};
 use serde::{
     de::{self, MapAccess, SeqAccess, Visitor},
     Deserialize, Deserializer,
@@ -125,7 +125,8 @@ pub fn completion(v: &Value, alias: &str, build: &str, prompt: u64) -> Result<Va
             "id",
             "timings",
         ],
-    )?;
+    )
+    .context("completion fields")?;
     let id = v["id"]
         .as_str()
         .and_then(|s| s.strip_prefix("chatcmpl-"))
@@ -137,10 +138,10 @@ pub fn completion(v: &Value, alias: &str, build: &str, prompt: u64) -> Result<Va
             && v["object"] == "chat.completion"
             && !alias.is_empty()
             && v["model"] == alias
-            && !build.is_empty()
-            && v["system_fingerprint"] == build,
+            && !build.is_empty(),
         "completion identity"
     );
+    ensure!(v["system_fingerprint"] == build, "completion fingerprint");
     ensure!(
         v["choices"]
             == json!([{"index":0,"finish_reason":"stop",
@@ -156,7 +157,8 @@ pub fn completion(v: &Value, alias: &str, build: &str, prompt: u64) -> Result<Va
             "total_tokens",
             "prompt_tokens_details",
         ],
-    )?;
+    )
+    .context("usage fields")?;
     let c = u["completion_tokens"].as_u64().unwrap_or_default();
     ensure!(
         (1..=RESERVE).contains(&c)
@@ -179,7 +181,8 @@ pub fn completion(v: &Value, alias: &str, build: &str, prompt: u64) -> Result<Va
             "predicted_per_token_ms",
             "predicted_per_second",
         ],
-    )?;
+    )
+    .context("timing fields")?;
     ensure!(
         t["cache_n"].as_u64() == Some(0)
             && t["prompt_n"].as_u64() == Some(prompt)
