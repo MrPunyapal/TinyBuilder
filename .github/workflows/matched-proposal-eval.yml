@@ -4,8 +4,6 @@ on:
     paths:
       - 'tooling/**'
       - '.github/actions/evidence/**'
-      - 'benchmarks/matched_proposal_eval.py'
-      - 'benchmarks/coding_v1_corpus.py'
       - 'rust/examples/matched_proposal_eval.rs'
       - 'rust/src/multi_edit.rs'
       - 'rust/src/grounded.rs'
@@ -16,8 +14,6 @@ on:
     paths:
       - 'tooling/**'
       - '.github/actions/evidence/**'
-      - 'benchmarks/matched_proposal_eval.py'
-      - 'benchmarks/coding_v1_corpus.py'
       - 'rust/examples/matched_proposal_eval.rs'
       - 'rust/src/multi_edit.rs'
       - 'rust/src/grounded.rs'

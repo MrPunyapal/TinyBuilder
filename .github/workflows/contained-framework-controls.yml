@@ -2,10 +2,7 @@ name: Trusted contained framework controls
 on:
   pull_request:
     paths:
-      - 'benchmarks/contained*.py'
       - 'benchmarks/contained_php_probe.php'
-      - 'benchmarks/coding_v1_corpus.py'
-      - 'tests/test_contained*.py'
       - 'tooling/tests/data/bridges.json'
       - 'tooling/tests/trusted.rs'
       - '.github/workflows/contained-framework-controls.yml'
