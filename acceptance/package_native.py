@@ -161,50 +161,13 @@ def stage(archive, target, runtime):
     return digest(runtime / "runtime-manifest.json")
 
 
-def dependency_notices(target, root):
-    """Inventory locked crate notices; legal completeness still needs review."""
-    metadata = json.loads(subprocess.check_output(
+def dependency_notices(target, root, helper):
+    """Stage locked crate notice inventory with the native helper."""
+    metadata = subprocess.check_output(
         ["cargo", "metadata", "--locked", "--filter-platform", target, "--format-version", "1"],
-        cwd=ROOT / "rust", encoding="utf-8", timeout=120))
-    directory = root / "crate-notices"
-    directory.mkdir()
-    records = []
-    for pkg in sorted(metadata["packages"], key=lambda p: (p["name"], p["version"])):
-        source = Path(pkg["manifest_path"]).parent
-        origin = pkg["source"]
-        if origin is None:
-            if pkg["name"] == "tinybuilder":
-                continue
-            if (pkg["name"], pkg["version"], source) != (
-                    "crossterm", "0.29.0", ROOT / "rust/vendor/crossterm"):
-                raise ValueError("Unreviewed local crate")
-            origin = "path+vendor/crossterm"
-        dest = directory / (pkg["name"] + "-" + pkg["version"])
-        names = set()
-        for p in source.iterdir():
-            if p.is_file() and not p.is_symlink() and p.name.upper().startswith(
-                    ("LICENSE", "LICENCE", "COPYING", "NOTICE", "COPYRIGHT")):
-                names.add(p.name)
-        declared = pkg.get("license_file")
-        if declared and Path(declared).name == declared:
-            names.add(declared)
-        copied = []
-        for name in sorted(names):
-            p = source / name
-            if not p.is_file() or p.is_symlink():
-                continue
-            dest.mkdir(exist_ok=True)
-            shutil.copyfile(p, dest / name)
-            copied.append(name)
-        if origin == "path+vendor/crossterm" and "LICENSE" not in copied:
-            raise ValueError("Missing Crossterm license")
-        records.append({"name": pkg["name"], "version": pkg["version"],
-                        "source": origin, "license": pkg.get("license"),
-                        "declared_license_file": declared, "copied_notice_files": copied})
-    write_json(directory / "inventory.json", {
-        "status": "locked dependency notice inventory; not legal clearance",
-        "target": target, "packages": records,
-    })
+        cwd=ROOT / "rust", timeout=120)
+    subprocess.run([str(helper), str(ROOT / "rust"), target, str(root)],
+                   input=metadata, cwd=ROOT / "rust", check=True, timeout=120)
 
 
 def build(target, source_commit, output):
@@ -224,13 +187,16 @@ def build(target, source_commit, output):
         manifest_hash = stage(archive, target, root / "runtime")
         env = dict(os.environ, TINYBUILDER_RUNTIME_MANIFEST_SHA256=manifest_hash)
         subprocess.run(["cargo", "build", "--release", "--locked", "--target", target,
-                        "--bin", "tinybuilder", "--example", "native_package_smoke"],
+                        "--bin", "tinybuilder", "--example", "native_package_smoke",
+                        "--example", "crate_notices"],
                        cwd=ROOT / "rust", env=env, check=True)
         binary = "tinybuilder.exe" if platform == "windows" else "tinybuilder"
         shutil.copy2(ROOT / "rust" / "target" / target / "release" / binary, root / binary)
         shutil.copy2(ROOT / "LICENSE", root / "LICENSE")
         shutil.copy2(ROOT / "docs" / "CANDIDATE_QUICKSTART.md", root / "README.md")
-        dependency_notices(target, root)
+        notices_name = "crate_notices.exe" if platform == "windows" else "crate_notices"
+        notices_helper = ROOT / "rust" / "target" / target / "release" / "examples" / notices_name
+        dependency_notices(target, root, notices_helper)
         with tempfile.TemporaryDirectory(prefix="tinybuilder smoke ") as project:
             project = Path(project)
             (project / "probe.txt").write_text("candidate-smoke-fact", encoding="utf-8")
