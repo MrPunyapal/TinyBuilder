@@ -43,7 +43,7 @@ fn tree(path: &Path, prefix: &str, files: &mut BTreeMap<String, Vec<u8>>) -> Res
     Ok(())
 }
 
-fn verify_vendor() -> Result<()> {
+pub(crate) fn verify_vendor() -> Result<()> {
     let mut files = BTreeMap::new();
     tree(&repo().join("rust/vendor/crossterm"), "", &mut files)?;
     let mut digest = Sha256::new();

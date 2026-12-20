@@ -71,7 +71,7 @@ pub fn manifest() -> Result<Vec<u8>> {
     Ok(bytes)
 }
 
-fn git(args: &[&str]) -> Result<Vec<u8>> {
+pub(crate) fn git(args: &[&str]) -> Result<Vec<u8>> {
     let out = Command::new("git")
         .arg("--no-replace-objects")
         .args(args)
@@ -83,7 +83,7 @@ fn git(args: &[&str]) -> Result<Vec<u8>> {
     );
     Ok(out.stdout)
 }
-fn object(rev: &str, path: &str) -> Result<Vec<u8>> {
+pub(crate) fn object(rev: &str, path: &str) -> Result<Vec<u8>> {
     git(&["cat-file", "blob", &format!("{rev}:{path}")])
 }
 fn text(v: &Value) -> Result<&str> {

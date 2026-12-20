@@ -1,5 +1,6 @@
 mod archive;
 mod audit;
+mod controls;
 mod evidence;
 mod package;
 mod runtime;
@@ -13,6 +14,7 @@ fn repo() -> &'static Path {
 fn main() -> anyhow::Result<()> {
     let args = std::env::args().skip(1).collect::<Vec<_>>();
     match args.as_slice() {
+        [cmd, mode, name] if cmd == "controls" => controls::check(mode, name)?,
         [cmd, path, meta, commit, digest, reviewed] if cmd == "verify-package" => {
             verify::package(Path::new(path), Path::new(meta), commit, digest, reviewed)?
         }

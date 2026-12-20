@@ -130,3 +130,25 @@ runtime pin or differences between package bytes and the reviewed inventory.
 It accepts only native single-architecture packages built by this driver.
 It does not establish signing, installed-directory integrity, loader behavior,
 lifecycle evidence or a model result.
+
+## Combined model-free controls
+
+Use a clean full-history checkout with the evidence refs above and cached locked
+dependencies. From the repository root, choose a fresh simple name.
+
+```sh
+cargo run --manifest-path tooling/Cargo.toml --locked --offline -- controls run local-one
+cargo run --manifest-path tooling/Cargo.toml --locked --offline -- controls validate local-one
+```
+
+Keep the four logs under `build/local-one` with report.json. The focused suite
+separates runtime_smoke from runtime_development because both register some
+identical test names. The broad suite includes both. The runner checks the
+pinned app tree, Cargo lock and vendor files, full Git ancestry, frozen evidence,
+host, named controls, discovery counts and log hashes. Local files can be
+edited and require independent review. A failed run must be retained separately
+and cannot yield a validated success report.
+
+This is a new native regression format. The scope differs from historical
+schemas 5 and 6. Preserve those records and their original validators at the
+corresponding commits. Native regression evidence never grants launch approval.
