@@ -27,7 +27,7 @@ tasks, report proposed edits without writing. Routine questions need no log.
    historical failures. Keep current guidance concise. Do not copy entire
    third-party sources, private project content, transcripts or remote
    tool results into persistent product memory.
-5. Run `python .agents/check_guidance.py` after guidance changes; inspect the
+5. Run [the Rust guidance checker](../../GUIDANCE_CHECK.md) after guidance changes; inspect the
    diff and run relevant tests. The check validates file conventions, not
    actual skill discovery in every client.
    Coordinate edits with active agents. Use an authorized branch/PR; no
