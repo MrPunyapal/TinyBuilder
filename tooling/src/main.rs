@@ -1,4 +1,5 @@
 mod archive;
+mod package;
 mod runtime;
 use std::path::Path;
 
@@ -28,7 +29,11 @@ fn main() -> anyhow::Result<()> {
             let digest = runtime::stage(pin, Path::new(archive), Path::new(dest))?;
             println!("Unqualified input {} manifest {digest}", runtime::UPSTREAM);
         }
-        _ => anyhow::bail!("Expected source TARGET or stage TARGET ARCHIVE NEW_DIRECTORY"),
+        [cmd, target, commit] if cmd == "synthetic" => package::build(target, commit, None)?,
+        [cmd, target, commit, archive, out] if cmd == "package" => {
+            package::build(target, commit, Some((Path::new(archive), Path::new(out))))?
+        }
+        _ => anyhow::bail!("Expected source, stage, synthetic or package. See tooling/README.md"),
     }
     Ok(())
 }

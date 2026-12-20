@@ -2,9 +2,9 @@ name: Rust native rewrite
 on:
   push:
     branches: [main, 'feat/rust-native-rewrite', 'integration/standalone-preview-20261125', 'release/0.1']
-    paths: ['rust/**', '.github/workflows/rust-native.yml']
+    paths: ['rust/**', 'tooling/**', 'acceptance/llama-b12359-*', '.github/workflows/rust-native.yml']
   pull_request:
-    paths: ['rust/**', '.github/workflows/rust-native.yml']
+    paths: ['rust/**', 'tooling/**', 'acceptance/llama-b12359-*', '.github/workflows/rust-native.yml']
 permissions:
   contents: read
 concurrency:
@@ -31,6 +31,7 @@ jobs:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
           persist-credentials: false
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
       - name: Install declared minimum Rust toolchain
         run: rustup toolchain install 1.88.0 --profile minimal
       - run: rustup override set 1.88.0
@@ -39,6 +40,15 @@ jobs:
         run: cargo metadata --locked --format-version 1 --no-deps
       - run: cargo test --all-targets --locked --target ${{ matrix.target }}
       - run: cargo build --release --locked --target ${{ matrix.target }}
+      - name: Test Rust packaging on synthetic inputs only
+        env:
+          HEAD_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+        shell: bash
+        working-directory: .
+        run: |
+          cargo +1.88.0 fetch --manifest-path tooling/Cargo.toml --locked
+          cargo +1.88.0 test --manifest-path tooling/Cargo.toml --locked --offline
+          cargo +1.88.0 run --manifest-path tooling/Cargo.toml --locked --offline -- synthetic "${{ matrix.target }}" "$HEAD_SHA"
       - name: Native CLI smoke (no models)
         shell: bash
         run: |
@@ -64,7 +74,7 @@ jobs:
         shell: pwsh
         env:
           TB_TARGET: ${{ matrix.target }}
-          TB_SHA: ${{ github.sha }}
+          TB_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
         run: |
           $ErrorActionPreference = 'Stop'
           $ext = if ($IsWindows) { '.exe' } else { '' }
@@ -85,7 +95,7 @@ jobs:
       - name: Retain lab binaries
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
-          name: tinybuilder-rust-lab-${{ matrix.target }}-${{ github.sha }}
+          name: tinybuilder-rust-lab-${{ matrix.target }}-${{ github.event.pull_request.head.sha || github.sha }}
           path: rust/lab-binaries/
           if-no-files-found: error
           retention-days: 14

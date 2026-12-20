@@ -31,3 +31,36 @@ materialized payloads. Use a trusted, private build directory.
 
 Synthetic tests never dispense trust to a runtime, invoke inference, or
 qualify a model or an install.
+
+## Exercise packaging without a runtime
+
+Use the native target triple printed by `rustc -vV`. With application and tooling
+dependencies cached, this example runs on Windows PowerShell.
+
+```powershell
+cargo run --manifest-path tooling/Cargo.toml --locked --offline -- synthetic x86_64-pc-windows-msvc (git rev-parse HEAD)
+```
+
+The equivalent on Linux is
+
+```sh
+cargo run --manifest-path tooling/Cargo.toml --locked --offline -- synthetic x86_64-unknown-linux-gnu "$(git rev-parse HEAD)"
+```
+
+This builds the trusted app and three helpers, stages Cargo notices, verifies
+the unpacked inventory and metadata, runs native first launch on the staged
+and unpacked binary and checks the separate project after removal. All package
+output is temporary. The synthetic marker replaces the entire runtime directory.
+Archive fixtures separately exercise the staging rules.
+
+## Manual candidates
+
+The dispatch-only native-package workflow uses HTTPS curl for the pinned input,
+then runs `package TARGET HEAD_SHA ARCHIVE NEW_OUTPUT_DIRECTORY` with Cargo
+offline. Only use this mode on an authorized clean native build host. It
+authenticates the input, binds the manifest into a separate release build,
+checks doctor and manifest tampering, and executes the pinned server with
+`--version`. It retains an unsigned, unqualified archive and artifact.json only
+after verification. The OS loader, clean installation and unchanged ten-trial
+genuine-read gate still require independent evidence. The offline classifier
+tests do not perform any qualification trials.
