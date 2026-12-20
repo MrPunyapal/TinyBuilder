@@ -16,7 +16,24 @@ fn main() -> anyhow::Result<()> {
     match args.as_slice() {
         [cmd, mode, name] if cmd == "controls" => controls::check(mode, name)?,
         [cmd, path, meta, commit, digest, reviewed] if cmd == "verify-package" => {
-            verify::package(Path::new(path), Path::new(meta), commit, digest, reviewed)?
+            verify::package(
+                Path::new(path),
+                Path::new(meta),
+                commit,
+                digest,
+                reviewed,
+                None,
+            )?
+        }
+        [cmd, root, path, meta, commit, digest, reviewed] if cmd == "verify-installed" => {
+            verify::package(
+                Path::new(path),
+                Path::new(meta),
+                commit,
+                digest,
+                reviewed,
+                Some(Path::new(root)),
+            )?
         }
         [cmd, revision, os] if cmd == "archive-url" => runtime::inspect(revision, os, None)?,
         [cmd, revision, os, input] if cmd == "inspect" => {

@@ -49,8 +49,11 @@ clean-machine readiness.
 2. Copy to the clean host along with one separately vetted permissively licensed
    existing GGUF (exact hash, bytes, license, immutable revision). No downloads
    on the clean host. Disable network connectivity; loopback must still work.
-3. Extract into a new directory, verify files against build.json, and retain
-   runtime beside the executable. Verify version, doctor and runtime inventory.
+3. Extract into a new directory and retain runtime beside the executable. Use
+   [the Rust installed-file QA command](../tooling/README.md#static-acceptance)
+   on the evaluator to compare the installed files with the independently
+   reviewed archive. It does not launch the app. Separately verify version,
+   doctor and runtime inventory during the authorized clean-host test.
    Note any OS security prompt, loader error, missing library or unsupported CPU.
 4. Launch with no arguments, choose a disposable project outside the package,
    leave model blank, exercise /cat, /search, /inspect, /help and /quit. Check

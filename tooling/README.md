@@ -128,8 +128,19 @@ This reads the archive without extracting or launching it. It rejects unexpected
 members, wrong target headers, sensitive payloads, missing notices, an incorrect
 runtime pin or differences between package bytes and the reviewed inventory.
 It accepts only native single-architecture packages built by this driver.
-It does not establish signing, installed-directory integrity, loader behavior,
-lifecycle evidence or a model result.
+To verify the extracted directory against the same independently reviewed
+archive and inventory, leave that directory unchanged during the check and run:
+
+```sh
+cargo run --manifest-path tooling/Cargo.toml --locked --offline -- verify-installed INSTALL_DIR ARCHIVE ARTIFACT_JSON FULL_COMMIT ARCHIVE_SHA256 BUILD_JSON_SHA256
+```
+
+This also checks the installed build report and rejects missing, additional,
+linked, or changed files, including unexpected directories. It reads neither
+outside the supplied inputs nor runs any installed binaries. Synthetic tests
+exercise this alongside archive verification in Linux, macOS and Windows CI.
+Neither check establishes signing, loader behavior, lifecycle evidence, or
+a packaged model result.
 
 ## Combined model-free controls
 

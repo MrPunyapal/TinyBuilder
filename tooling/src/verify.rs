@@ -130,12 +130,88 @@ fn regular(path: &Path, limit: u64) -> Result<Vec<u8>> {
     Ok(bytes)
 }
 
+/// Compare a quiescent extracted directory with the independently verified archive.
+/// Never launch anything from the directory. Only hash expected, bounded files.
+fn installed_tree(root: &Path, records: &BTreeMap<String, Value>) -> Result<()> {
+    fn unlinked(path: &Path) -> Result<fs::Metadata> {
+        let metadata = path.symlink_metadata()?;
+        ensure!(!metadata.file_type().is_symlink(), "Linked installed path");
+        #[cfg(windows)]
+        {
+            use std::os::windows::fs::MetadataExt;
+            ensure!(metadata.file_attributes() & 0x400 == 0, "Reparse point");
+        }
+        Ok(metadata)
+    }
+
+    ensure!(unlinked(root)?.is_dir(), "Expected installed directory");
+    let mut expected_dirs = BTreeSet::new();
+    for path in records.keys() {
+        let mut parent = path.as_str();
+        while let Some((prefix, _)) = parent.rsplit_once('/') {
+            ensure!(prefix.matches('/').count() < 32, "Installed path too deep");
+            expected_dirs.insert(prefix.to_owned());
+            parent = prefix;
+        }
+    }
+    let mut directories = vec![(root.to_path_buf(), String::new())];
+    let mut seen = BTreeSet::new();
+    let mut files_seen = 0;
+    while let Some((dir, prefix)) = directories.pop() {
+        for child in dir.read_dir()? {
+            let child = child?;
+            let name = child.file_name();
+            let name = name.to_str().context("Non-UTF-8 installed path")?;
+            let relative = if prefix.is_empty() {
+                name.to_owned()
+            } else {
+                format!("{prefix}/{name}")
+            };
+            check_name(&relative)?;
+            ensure!(
+                seen.insert(relative.to_ascii_lowercase()),
+                "Duplicate installed path"
+            );
+            let path = child.path();
+            let metadata = unlinked(&path)?;
+            if metadata.is_dir() {
+                ensure!(
+                    expected_dirs.remove(&relative),
+                    "Unexpected installed directory: {relative}"
+                );
+                directories.push((path, relative));
+                continue;
+            }
+            let expected = records
+                .get(&relative)
+                .with_context(|| format!("Unexpected installed file: {relative}"))?;
+            let length = expected["bytes"].as_u64().context("Missing byte count")?;
+            ensure!(
+                metadata.is_file() && metadata.len() == length,
+                "Wrong installed file type or size: {relative}"
+            );
+            let bytes = regular(&path, length)?;
+            ensure!(
+                bytes.len() as u64 == length && expected["sha256"] == archive::hash(&bytes),
+                "Installed file differs from archive: {relative}"
+            );
+            files_seen += 1;
+        }
+    }
+    ensure!(
+        expected_dirs.is_empty() && files_seen == records.len(),
+        "Missing installed files or directories"
+    );
+    Ok(())
+}
+
 pub fn package(
     path: &Path,
     artifact: &Path,
     commit: &str,
     digest: &str,
     reviewed: &str,
+    installed: Option<&Path>,
 ) -> Result<()> {
     ensure!(
         commit.len() == 40
@@ -164,6 +240,7 @@ pub fn package(
     );
     let mut records = BTreeMap::new();
     let mut build = Value::Null;
+    let mut build_record = Value::Null;
     let mut manifest = Value::Null;
     let mut runtime_files = BTreeMap::new();
     let mut notices = Value::Null;
@@ -181,6 +258,7 @@ pub fn package(
                 "Reviewed build inventory mismatch"
             );
             build = serde_json::from_slice(&entry.data)?;
+            build_record = json!({"bytes":entry.data.len(),"path":name,"sha256":hash});
             return Ok(());
         }
         if name == "runtime/runtime-manifest.json" {
@@ -254,10 +332,16 @@ pub fn package(
         "Runtime inventory mismatch"
     );
     ensure!(
-        build["files"] == json!(records.into_values().collect::<Vec<_>>()),
+        build["files"] == json!(records.values().collect::<Vec<_>>()),
         "File inventory mismatch"
     );
-    println!("Static archive and inventory verified. No execution or qualification.");
+    if let Some(root) = installed {
+        records.insert("build.json".into(), build_record);
+        installed_tree(root, &records)?;
+        println!("Installed files match the verified archive. No execution or qualification.");
+    } else {
+        println!("Static archive and inventory verified. No execution or qualification.");
+    }
     Ok(())
 }
 
@@ -370,9 +454,40 @@ fn independently_bound_archive_and_report() -> Result<()> {
             &json!({"target":pin.target,"source_commit":commit,"name":format!("{name}.tar.gz"),"bytes":path.metadata()?.len(),"sha256":digest}),
         )?,
     )?;
-    package(&path, &meta, &commit, &digest, &reviewed)?;
-    assert!(package(&path, &meta, &commit, &digest, "wrong").is_err());
-    assert!(package(&path, &meta, &commit, "wrong", &reviewed).is_err());
-    assert!(package(&path, &meta, &"b".repeat(40), &digest, &reviewed).is_err());
+    package(&path, &meta, &commit, &digest, &reviewed, None)?;
+    assert!(package(&path, &meta, &commit, &digest, "wrong", None).is_err());
+    assert!(package(&path, &meta, &commit, "wrong", &reviewed, None).is_err());
+    assert!(package(&path, &meta, &"b".repeat(40), &digest, &reviewed, None).is_err());
+
+    let installed = root.join("installed copy");
+    for (file, bytes) in &inputs {
+        let path = installed.join(file);
+        fs::create_dir_all(path.parent().unwrap())?;
+        fs::write(path, bytes)?;
+    }
+    let check = || package(&path, &meta, &commit, &digest, &reviewed, Some(&installed));
+    check()?;
+    fs::write(installed.join("LICENSE"), b"changed")?;
+    assert!(check().is_err(), "same-size change");
+    fs::write(installed.join("LICENSE"), &inputs["LICENSE"])?;
+    fs::write(installed.join("build.json"), b"{}")?;
+    assert!(check().is_err(), "changed build.json");
+    fs::write(installed.join("build.json"), &inputs["build.json"])?;
+    fs::write(installed.join("extra.txt"), b"extra")?;
+    assert!(check().is_err(), "extra file");
+    fs::remove_file(installed.join("extra.txt"))?;
+    fs::create_dir(installed.join("empty-dir"))?;
+    assert!(check().is_err(), "extra directory");
+    fs::remove_dir(installed.join("empty-dir"))?;
+    fs::remove_file(installed.join("README.md"))?;
+    assert!(check().is_err(), "missing file");
+    #[cfg(unix)]
+    {
+        std::os::unix::fs::symlink(root.join("README.md"), installed.join("README.md"))?;
+        assert!(check().is_err(), "symlink in installed tree");
+        fs::remove_file(installed.join("README.md"))?;
+    }
+    fs::write(installed.join("README.md"), &inputs["README.md"])?;
+    check()?;
     Ok(())
 }
