@@ -3,8 +3,11 @@
 Draft [PR #53](https://github.com/MrPunyapal/TinyBuilder/pull/53) targets the
 read-only product. The pre-migration tree is
 [8814ec53d6cc6bdb2bf6b6b0116c17e086c953da](https://github.com/MrPunyapal/TinyBuilder/tree/8814ec53d6cc6bdb2bf6b6b0116c17e086c953da).
-Inspect prior revisions as Git data only. Git recorded 220 unchanged file
-moves in 6891897, including all 203 Python files. The archived layout is
+Inspect prior revisions as Git data only. Commit 6891897 moved 220 files
+with unchanged contents, including all 203 Python files. A subsequent Git
+tree comparison against 10affa1 caught seven lost executable bits on archived
+Linux and macOS packaging scripts. Their original modes were restored.
+The archived layout is
 for inspection. Historical reports, their failed trials, source pins, model
 oracles and evidence ZIPs remain in their original revisions. No historical
 or generated application ran during this migration.
