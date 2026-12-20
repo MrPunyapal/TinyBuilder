@@ -3,6 +3,7 @@ mod audit;
 mod evidence;
 mod package;
 mod runtime;
+mod verify;
 use std::path::Path;
 
 fn repo() -> &'static Path {
@@ -12,6 +13,9 @@ fn repo() -> &'static Path {
 fn main() -> anyhow::Result<()> {
     let args = std::env::args().skip(1).collect::<Vec<_>>();
     match args.as_slice() {
+        [cmd, path, meta, commit, digest, reviewed] if cmd == "verify-package" => {
+            verify::package(Path::new(path), Path::new(meta), commit, digest, reviewed)?
+        }
         [cmd, revision, os] if cmd == "archive-url" => runtime::inspect(revision, os, None)?,
         [cmd, revision, os, input] if cmd == "inspect" => {
             runtime::inspect(revision, os, Some(Path::new(input)))?

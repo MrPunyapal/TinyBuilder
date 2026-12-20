@@ -119,3 +119,14 @@ They accept no candidate sources. The route job checks baseline, both
 negative exits, the reference, registration, seed restoration and environment
 integrity in detached worktrees. These controls do not establish evaluator
 containment or authorize running generated applications.
+
+## Static acceptance
+
+Use `verify-package ARCHIVE ARTIFACT_JSON FULL_COMMIT ARCHIVE_SHA256 BUILD_JSON_SHA256`
+only with independently reviewed commit, archive and build inventory identities.
+This reads the archive without extracting or launching it. It rejects unexpected
+members, wrong target headers, sensitive payloads, missing notices, an incorrect
+runtime pin or differences between package bytes and the reviewed inventory.
+It accepts only native single-architecture packages built by this driver.
+It does not establish signing, installed-directory integrity, loader behavior,
+lifecycle evidence or a model result.

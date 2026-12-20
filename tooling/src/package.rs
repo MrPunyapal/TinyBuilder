@@ -97,7 +97,7 @@ fn check_source(target: &str, commit: &str) -> Result<&'static Pin> {
     Ok(pin)
 }
 
-fn write_archive(
+pub(crate) fn write_archive(
     path: &Path,
     root: &Path,
     name: &str,
@@ -324,10 +324,6 @@ pub fn build(target: &str, commit: &str, production: Option<(&Path, &Path)>) -> 
         )?;
         Ok(())
     };
-    smoke(&root)?;
-    if production.is_some() {
-        check_runtime(&root, &project, pin)?;
-    }
     let inventory = helper("package_inventory");
     let recorded = command(
         Command::new(&inventory).arg("record").arg(&root),
@@ -342,6 +338,14 @@ pub fn build(target: &str, commit: &str, production: Option<(&Path, &Path)>) -> 
             paths.insert(row["path"].as_str().context("Missing path")?.to_owned()),
             "Duplicate file"
         );
+    }
+    for name in paths.iter().filter(|name| name.as_str() != "build.json") {
+        crate::verify::payload(name, &fs::read(root.join(name))?, pin)
+            .with_context(|| format!("Invalid package member {name}"))?;
+    }
+    smoke(&root)?;
+    if production.is_some() {
+        check_runtime(&root, &project, pin)?;
     }
     let report = if let Some(digest) = manifest {
         json!({"product_version":version,"source_commit":commit,"target":target,"runtime_revision":REV,
