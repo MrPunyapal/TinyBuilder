@@ -1,0 +1,41 @@
+name: Verify frozen proposal evidence
+description: Inspect pinned history as data or compare the current scripted evaluator
+inputs:
+  lane:
+    required: true
+    description: historical or corrected
+  report:
+    default: corrected-matched-report.json
+    description: Corrected report filename
+  summary:
+    default: corrected-source-identity.json
+    description: Summary filename
+runs:
+  using: composite
+  steps:
+    - shell: bash
+      run: |
+        set -euo pipefail
+        git fetch --no-tags origin refs/heads/lab/scripted-runtime-session-v1:refs/remotes/origin/lab/scripted-runtime-session-v1
+        git fetch --no-tags origin refs/heads/lab/mock-transport-preflight-v1:refs/remotes/origin/lab/mock-transport-preflight-v1
+        rustup toolchain install 1.88.0 --profile minimal
+        cargo +1.88.0 fetch --manifest-path tooling/Cargo.toml --locked
+    - shell: bash
+      env:
+        LANE: ${{ inputs.lane }}
+        REPORT: ${{ inputs.report }}
+        SUMMARY: ${{ inputs.summary }}
+      run: |
+        set -euo pipefail
+        tool=(cargo +1.88.0 run --manifest-path tooling/Cargo.toml --locked --offline --)
+        "${tool[@]}" historical
+        if [[ "$LANE" == historical ]]; then exit 0; fi
+        test "$LANE" = corrected
+        cargo +1.88.0 fetch --manifest-path rust/Cargo.toml --locked
+        cargo +1.88.0 test --manifest-path tooling/Cargo.toml --locked --offline
+        cargo +1.88.0 test --manifest-path rust/Cargo.toml --locked --offline --example matched_proposal_eval
+        lab=(cargo +1.88.0 run --manifest-path rust/Cargo.toml --locked --offline --example matched_proposal_eval)
+        "${tool[@]}" manifest > "$RUNNER_TEMP/input.json"
+        "${lab[@]}" < "$RUNNER_TEMP/input.json" > "$RUNNER_TEMP/$REPORT"
+        "${lab[@]}" -- --transport-accounting < "$RUNNER_TEMP/input.json" > "$RUNNER_TEMP/transport-accounting.json"
+        "${tool[@]}" compare "$RUNNER_TEMP/$REPORT" "$RUNNER_TEMP/transport-accounting.json" | tee "$RUNNER_TEMP/$SUMMARY"

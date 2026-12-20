@@ -64,3 +64,28 @@ checks doctor and manifest tampering, and executes the pinned server with
 after verification. The OS loader, clean installation and unchanged ten-trial
 genuine-read gate still require independent evidence. The offline classifier
 tests do not perform any qualification trials.
+
+## Deterministic proposal controls
+
+Use a full-history clone with the preserved lab/scripted-runtime-session-v1
+and lab/mock-transport-preflight-v1 refs available. The historical command
+only reads Git objects and frozen evidence. The corrected commands run the
+current Rust scripted harness. PHP is inert fixture text throughout.
+
+```bash
+tool=(cargo run --manifest-path tooling/Cargo.toml --locked --offline --)
+lab=(cargo run --manifest-path rust/Cargo.toml --locked --offline --example matched_proposal_eval)
+"${tool[@]}" historical
+mkdir -p build
+"${tool[@]}" manifest > build/input.json
+"${lab[@]}" < build/input.json > build/session.json
+"${lab[@]}" -- --transport-accounting < build/input.json > build/wire.json
+"${tool[@]}" compare build/session.json build/wire.json
+```
+
+corpus.json contains the class bodies, prompts, changes and wrong replacements
+from the coding_v1_corpus definitions at 8814ec53d6cc6bdb2bf6b6b0116c17e086c953da.
+The tool verifies the original source blob identities and regenerates all 60
+panels with the frozen input digest. It enforces byte equality for the 330-row
+session and transport reports, checks the matched projection, and independently
+reconciles budgets and ledgers. There are no semantic observations.
