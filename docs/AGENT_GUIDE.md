@@ -39,7 +39,8 @@ chatbot wrapper or wholesale copy of another project is not the goal.
   Investigate SFT/QLoRA on licensed, independently verified trajectories only
   when measured evidence and explicit authorization justify it.
 - Preserve the native 0.1 read-only release and unchanged 10/10 read oracle.
-  Python and write-capable examples are reference/lab only.
+  [Native tooling](../tooling/README.md) owns build and deterministic checks.
+  Python is archived. Write-capable examples remain lab only.
 
 ## Document ownership and precedence
 

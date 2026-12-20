@@ -18,10 +18,14 @@ Important constraints:
 Quick local checks:
 
 ```
-python -m unittest discover -s tests -v
-python -m compileall -q tinybuilder
-python -m tinybuilder doctor --project .
+cargo test --manifest-path rust/Cargo.toml --locked --all-targets
+cargo test --manifest-path tooling/Cargo.toml --locked
+cargo run --manifest-path rust/Cargo.toml --locked --bin tinybuilder -- doctor --project .
 ```
+
+See [native checks](tooling/README.md) for offline prerequisites. Keep
+[archived Python sources](archive/python/README.md) outside active CI,
+builds, runtime and package inputs. Historical docs describe their own revisions.
 
 ## Release/0.1 scope
 

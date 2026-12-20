@@ -4,6 +4,12 @@ description: Design, run or review independent TinyBuilder coding, retrieval, pr
 ---
 # Benchmark
 
+For the active scripted controls follow the [Rust evidence procedure](../../../tooling/README.md).
+Verify historical Git objects as data only. Run the current evaluator with
+the exact regenerated manifest. Compare both complete reports and keep semantic
+observations at zero. PHP control execution belongs only in the separate
+hosted workflows. Python commands below describe archived experiments.
+
 Read current lab docs and reuse existing evaluator. Freeze task/environment
 manifest, repository lineage splits, hashes, model/runtime/template, settings
 and budgets before evaluation. Use trusted disposable worktrees plus suitable

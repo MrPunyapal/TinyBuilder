@@ -1,116 +1,46 @@
 # TinyBuilder
 
-TinyBuilder is an experimental command-line tool for inspecting source code
-with optional local models. The read-only Rust CLI reads, searches, and
-inspects projects without a model. For questions that use a model, it works
-with llama.cpp and a GGUF file you supply. File editing, command execution,
-and MCP are features of the separate Python prototype.
+TinyBuilder is an experimental read-only coding assistant. Inspect, read and
+search source locally without a model. Optional model-backed questions require
+a separately trusted llama.cpp runtime and an existing GGUF file. The
+standalone preview remains [unqualified](docs/RELEASE_0_1.md).
 
-The standalone 0.1 preview is on hold pending runtime, model, and clean-machine
-checks. The Python prototype is available from source for development and
-benchmarks. See the [release requirements](docs/RELEASE_0_1.md).
+## Try it without a model
 
-- [Documentation](docs/index.md)
-- [Build the Rust CLI](rust/README.md)
-- [Run the Python prototype](docs/QUICKSTART.md)
-- [Project status](docs/PROJECT_STATUS.md)
-- [Benchmarks and results](benchmarks/README.md)
+Use Rust 1.88 or newer and Cargo from the repository root.
 
-## Python prototype
-
-Install Python 3.10 or later and start a local OpenAI-compatible server such as
-Ollama or llama.cpp. Install your model separately. With
-`qwen2.5-coder:3b` already available in Ollama, try a read-only inspection from
-the repository root.
-
-```bash
-python -m pip install -e .
-ollama list
-tinybuilder doctor --project .
-tinybuilder chat "Use read_file to inspect pyproject.toml and report the exact project name." \
-  --project . --model qwen2.5-coder:3b \
-  --tool-protocol strict-json --strict-json-profile constrained --verbose
+```sh
+cargo build --manifest-path rust/Cargo.toml --locked --release
+rust/target/release/tinybuilder doctor --project .
+rust/target/release/tinybuilder read README.md --project .
+rust/target/release/tinybuilder tui --project .
 ```
 
-Check for a successful `read_file` event and compare the answer with the
-file. The `--verbose` log records tool names and outcomes. It omits file
-contents, tool arguments, and model responses.
+On Windows use `rust/target/release/tinybuilder.exe`. The terminal interface
+requires interactive input and output. Press F1 for help. Use the
+[line commands](rust/README.md) for scripts.
 
-The default endpoint is Ollama at `http://127.0.0.1:11434/v1`. To use a
-llama.cpp server, pass its URL with `--base-url` and select the model it serves.
-The [Python quickstart](docs/QUICKSTART.md) covers PowerShell setup and
-troubleshooting.
+The native CLI does not expose general file mutation, shell commands,
+live MCP, delegation or persistent memory. Select a trusted project.
+Reading source can expose private data. See the [security guide](docs/SECURITY.md).
 
-### Tool calls and permissions
+## Development
 
-Native tool calling is the default. The optional strict JSON protocol accepts a
-single validated JSON object and supports five local tools. The optional
-`constrained` profile asks the server to apply a JSON schema. It requires
-server support for `response_format`.
-
-The Python CLI requires `--allow-write` for local file edits and `--allow-exec`
-for local commands. Use these flags only in a trusted disposable project.
-Without `--exec-command`, `--allow-exec` permits arbitrary commands under your
-account. An exact argument array controls which process starts. That process
-can still change files or launch other commands. See the
-[security guide](docs/SECURITY.md) for isolation requirements.
-
-```bash
-tinybuilder chat 'Run the tests' --project /path/to/disposable-app --allow-exec \
-  --exec-command '["php","artisan","test"]' --verbose
+```sh
+cargo test --manifest-path rust/Cargo.toml --all-targets --locked
+cargo test --manifest-path tooling/Cargo.toml --locked
 ```
 
-### Laravel Boost
+- [Native build, synthetic package and benchmark checks](tooling/README.md)
+- [Terminal controls](docs/NATIVE_TUI.md)
+- [Project status](docs/PROJECT_STATUS.md) and [documentation](docs/index.md)
+- [Migration and remaining gates](docs/research/2026-12-20-native-tooling.md)
+- [Benchmark history](benchmarks/README.md) and [archived Python source](archive/python/README.md)
 
-Install Boost in an existing Laravel app.
-
-```bash
-composer require laravel/boost --dev
-php artisan boost:install
-```
-
-Use native tool calling with the [example configuration](examples/mcp.json).
-TinyBuilder starts `php artisan boost:mcp` from the Laravel project directory
-and discovers the server's available tools. MCP servers run separately and
-can write files or run commands regardless of TinyBuilder's local permission
-flags. Configure only servers you trust.
-
-```bash
-tinybuilder chat "Use Boost to inspect my Laravel version and suggest a test" \
-  --project /path/to/laravel-app \
-  --mcp-config /path/to/tinybuilder/examples/mcp.json
-```
-
-### Project preferences
-
-Use `tinybuilder memory` to store explicit preferences per project. It saves
-those preferences in `~/.tinybuilder/memory.sqlite`. Tool results and
-conversation context are used for the current run.
-
-```bash
-tinybuilder memory set test_runner Pest --project /path/to/laravel-app
-tinybuilder memory list --project /path/to/laravel-app
-tinybuilder memory delete test_runner --project /path/to/laravel-app
-```
-
-## Tests and benchmarks
-
-```bash
-python -m unittest discover -s tests -v
-cargo test --manifest-path rust/Cargo.toml --locked
-```
-
-The Python suite uses a fake model and MCP server. The
-[benchmark guide](benchmarks/README.md) covers the separate Laravel and
-local-model evaluations. The
-[Windows validation report](benchmarks/results/2026-11-16-windows-preview-validation.md)
-and [parameter follow-up](benchmarks/results/2026-11-16-parameter-followup.md)
-record the results and failures of the historical Python preview.
-
-[Soup training files](training/) are separate from the CLI. The starter
-configuration and sample traces are for format checks. See the
-[model research notes](docs/research/2026-11-26-specialized-model.md) for the
-conditions for training.
+Historical prototype commands and research scripts are outside the supported
+build. Preserve the [Windows validation failures](benchmarks/results/2026-11-16-windows-preview-validation.md)
+and [parameter follow-up](benchmarks/results/2026-11-16-parameter-followup.md).
+[Soup training](training/) remains separate from the product.
 
 ## License
 

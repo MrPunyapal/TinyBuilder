@@ -17,4 +17,4 @@ rustc --edition=2021 .agents/check_guidance.rs -o $checker
 & $checker .
 ```
 
-Use `rustc --edition=2021 --test .agents/check_guidance.rs` to build the synthetic test suite. The legacy Python checker remains temporarily for the historical qualification harness until that caller is migrated.
+Use `rustc --edition=2021 --test .agents/check_guidance.rs` to build the synthetic test suite. The native regression runner also checks guidance and retains the test output.

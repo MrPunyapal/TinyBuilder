@@ -1,5 +1,10 @@
 # Local functional evaluation
 
+Use the [native deterministic controls](../tooling/README.md) for the current
+scripted benchmark. The historical instructions below refer to the
+[archived research code](../archive/python/README.md) in its original tree.
+No previous experiment authorizes rerunning candidate code.
+
 `evaluate.py` is an opt-in functional harness. It never pulls weights, trains a
 model, calls a paid provider, or runs in baseline CI. Install TinyBuilder in a
 virtual environment and pull the models explicitly first.
