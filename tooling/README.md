@@ -103,3 +103,19 @@ Both runtime inspection workflows are manual. `archive-url REVISION OS`
 prints the pinned URL and `inspect REVISION OS ARCHIVE` verifies a local
 file as input evidence. b6500 is historical only. Neither command extracts,
 launches or qualifies a runtime.
+
+## Trusted framework controls
+
+The Rust integration tests embed the reviewed public inputs, expected
+observations and wrong, narrow, partial and policy variants exported from
+the checked-in corpus and bridge test at the pre-migration commit. The
+validation and parameter fixtures preserve the original hidden and visible
+assertions and use a fresh sibling marker. Normal tests verify the exact
+fixture hashes and the 72 pure PHP, 15 framework and 9 route probe counts.
+
+Only the separate hosted workflows run the two ignored tests. They require
+the workflow-created disposable Laravel tree and PHP, Composer and Git.
+They accept no candidate sources. The route job checks baseline, both
+negative exits, the reference, registration, seed restoration and environment
+integrity in detached worktrees. These controls do not establish evaluator
+containment or authorize running generated applications.

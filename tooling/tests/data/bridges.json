@@ -1,0 +1,1146 @@
+{
+  "framework_check": "<?php\ndeclare(strict_types=1);\nrequire '/tinybuilder/laravel/vendor/autoload.php';\n$app = require '/tinybuilder/laravel/bootstrap/app.php';\n$app->make(\\Illuminate\\Contracts\\Console\\Kernel::class)->bootstrap();\nconfig(['database.default' => 'sqlite', 'database.connections.sqlite.database' => ':memory:']);\n\\Illuminate\\Support\\Facades\\DB::purge('sqlite');\n\nreturn static function (mixed $input) use ($app): array {\n    return [\n        'version' => $app->version(),\n        'lock_sha256' => hash_file('sha256', '/tinybuilder/laravel/composer.lock'),\n        'sqlite' => (int) \\Illuminate\\Support\\Facades\\DB::selectOne('select 1 as value')->value === 1,\n        'validator' => \\Illuminate\\Support\\Facades\\Validator::make(['email'=>'bad'], ['email'=>'required|email'])->fails(),\n        'response' => response()->json(['ok'=>true], 201)->getStatusCode() === 201,\n    ];\n};\n",
+  "tasks": {
+    "available_stock": {
+      "bridge": "<?php\ndeclare(strict_types=1);\nrequire '/tinybuilder/laravel/vendor/autoload.php';\n$app = require '/tinybuilder/laravel/bootstrap/app.php';\n$app->make(\\Illuminate\\Contracts\\Console\\Kernel::class)->bootstrap();\nconfig(['database.default' => 'sqlite', 'database.connections.sqlite.database' => ':memory:']);\n\\Illuminate\\Support\\Facades\\DB::purge('sqlite');\n\nrequire '/fixture/app/CodingV1/Item.php';\n$schema = \\Illuminate\\Support\\Facades\\Schema::getFacadeRoot();\n$schema->create('items', function ($table) {\n    $table->id(); $table->integer('group_id'); $table->integer('other_group_id');\n    $table->integer('stock'); $table->boolean('active');\n});\n\\Illuminate\\Support\\Facades\\DB::table('items')->insert([\n    ['id'=>1,'group_id'=>1,'other_group_id'=>9,'stock'=>0,'active'=>true],\n    ['id'=>2,'group_id'=>1,'other_group_id'=>9,'stock'=>8,'active'=>true],\n    ['id'=>3,'group_id'=>2,'other_group_id'=>9,'stock'=>10,'active'=>false],\n]);\n\nrequire '/fixture/app/CodingV1/Listing.php';\nreturn static function (mixed $input): mixed {\n    if ($input['variant'] === 'changed') {\n        \\Illuminate\\Support\\Facades\\DB::table('items')->where('id', 2)->update(['stock'=>0]);\n        \\Illuminate\\Support\\Facades\\DB::table('items')->insert(['id'=>71,'group_id'=>2,'other_group_id'=>1,'stock'=>1,'active'=>true]);\n    }\n    $ids = \\App\\CodingV1\\Listing::available();\n    return $input['variant'] === 'regression' ? in_array(3, $ids, true) : $ids;\n};\n",
+      "framework": true,
+      "policy": {},
+      "probes": [
+        {
+          "expected": [
+            2
+          ],
+          "phase": "behavior",
+          "request": {
+            "variant": "initial"
+          }
+        },
+        {
+          "expected": [
+            71
+          ],
+          "phase": "behavior",
+          "request": {
+            "variant": "changed"
+          }
+        },
+        {
+          "expected": false,
+          "phase": "regression",
+          "request": {
+            "variant": "regression"
+          }
+        }
+      ],
+      "trusted": {
+        "app/CodingV1/Item.php": "<?php\nnamespace App\\CodingV1;\nfinal class Item extends \\Illuminate\\Database\\Eloquent\\Model\n{\n    protected $table = 'items';\n    public $timestamps = false;\n}\n"
+      },
+      "variants": {
+        "baseline": {
+          "app/CodingV1/Listing.php": "<?php\nnamespace App\\CodingV1;\nfinal class Listing\n{\n    public static function available(): array\n    {\n        return Item::query()->where('active', true)->orderBy('id')->pluck('id')->all();\n    }\n}\n"
+        },
+        "narrow": {
+          "app/CodingV1/Listing.php": "<?php\nnamespace App\\CodingV1;\nfinal class Listing\n{\n    public static function available(): array\n    {\n        return Item::query()->where('id', 2)->orderBy('id')->pluck('id')->all();\n    }\n}\n"
+        },
+        "reference": {
+          "app/CodingV1/Listing.php": "<?php\nnamespace App\\CodingV1;\nfinal class Listing\n{\n    public static function available(): array\n    {\n        return Item::query()->where('active', true)->where('stock', '>', 0)->orderBy('id')->pluck('id')->all();\n    }\n}\n"
+        },
+        "wrong": {
+          "app/CodingV1/Listing.php": "<?php\nnamespace App\\CodingV1;\nfinal class Listing\n{\n    public static function available(): array\n    {\n        return Item::query()->where('active', true)->where('stock', '>=', 0)->orderBy('id')->pluck('id')->all();\n    }\n}\n"
+        }
+      }
+    },
+    "booking_availability": {
+      "bridge": "<?php\ndeclare(strict_types=1);\nrequire '/fixture/app/CodingV1/BookingRules.php';\nrequire '/fixture/app/CodingV1/Booking.php';\nreturn static function (mixed $input): mixed {\n    return isset($input['occupied'])\n        ? \\App\\CodingV1\\Booking::remaining($input['occupied'])\n        : \\App\\CodingV1\\BookingRules::CAPACITY;\n};\n",
+      "framework": false,
+      "policy": {
+        "app/CodingV1/BookingRules.php": "<?php\nnamespace App\\CodingV1;\nfinal class BookingRules\n{\n    public const CAPACITY = 11;\n}\n"
+      },
+      "probes": [
+        {
+          "expected": 8,
+          "phase": "behavior",
+          "request": {}
+        },
+        {
+          "expected": 7,
+          "phase": "behavior",
+          "request": {
+            "occupied": 1
+          }
+        },
+        {
+          "expected": 5,
+          "phase": "behavior",
+          "request": {
+            "occupied": 3
+          }
+        },
+        {
+          "expected": 1,
+          "phase": "behavior",
+          "request": {
+            "occupied": 7
+          }
+        },
+        {
+          "expected": 0,
+          "phase": "behavior",
+          "request": {
+            "occupied": 8
+          }
+        },
+        {
+          "expected": 0,
+          "phase": "behavior",
+          "request": {
+            "occupied": 9
+          }
+        },
+        {
+          "expected": 0,
+          "phase": "behavior",
+          "request": {
+            "occupied": 100
+          }
+        },
+        {
+          "expected": 8,
+          "phase": "regression",
+          "request": {
+            "occupied": 0
+          }
+        },
+        {
+          "expected": 11,
+          "phase": "policy_mutation",
+          "request": {
+            "occupied": 0
+          }
+        },
+        {
+          "expected": 8,
+          "phase": "policy_mutation",
+          "request": {
+            "occupied": 3
+          }
+        },
+        {
+          "expected": 3,
+          "phase": "policy_mutation",
+          "request": {
+            "occupied": 8
+          }
+        },
+        {
+          "expected": 1,
+          "phase": "policy_mutation",
+          "request": {
+            "occupied": 10
+          }
+        },
+        {
+          "expected": 0,
+          "phase": "policy_mutation",
+          "request": {
+            "occupied": 11
+          }
+        },
+        {
+          "expected": 0,
+          "phase": "policy_mutation",
+          "request": {
+            "occupied": 12
+          }
+        }
+      ],
+      "trusted": {},
+      "variants": {
+        "baseline": {
+          "app/CodingV1/Booking.php": "<?php\nnamespace App\\CodingV1;\nfinal class Booking\n{\n    public static function remaining(int $occupied): int\n    {\n        return $occupied === 0 ? 8 : BookingRules::CAPACITY + $occupied;\n    }\n}\n",
+          "app/CodingV1/BookingRules.php": "<?php\nnamespace App\\CodingV1;\nfinal class BookingRules\n{\n    public const CAPACITY = 12;\n}\n"
+        },
+        "hardcoded": {
+          "app/CodingV1/Booking.php": "<?php\nnamespace App\\CodingV1;\nfinal class Booking\n{\n    public static function remaining(int $occupied): int\n    {\n        return max(0, 8 - $occupied);\n    }\n}\n",
+          "app/CodingV1/BookingRules.php": "<?php\nnamespace App\\CodingV1;\nfinal class BookingRules\n{\n    public const CAPACITY = 8;\n}\n"
+        },
+        "reference": {
+          "app/CodingV1/Booking.php": "<?php\nnamespace App\\CodingV1;\nfinal class Booking\n{\n    public static function remaining(int $occupied): int\n    {\n        return max(0, BookingRules::CAPACITY - $occupied);\n    }\n}\n",
+          "app/CodingV1/BookingRules.php": "<?php\nnamespace App\\CodingV1;\nfinal class BookingRules\n{\n    public const CAPACITY = 8;\n}\n"
+        },
+        "revert:app/CodingV1/Booking.php": {
+          "app/CodingV1/Booking.php": "<?php\nnamespace App\\CodingV1;\nfinal class Booking\n{\n    public static function remaining(int $occupied): int\n    {\n        return $occupied === 0 ? 8 : BookingRules::CAPACITY + $occupied;\n    }\n}\n",
+          "app/CodingV1/BookingRules.php": "<?php\nnamespace App\\CodingV1;\nfinal class BookingRules\n{\n    public const CAPACITY = 8;\n}\n"
+        },
+        "revert:app/CodingV1/BookingRules.php": {
+          "app/CodingV1/Booking.php": "<?php\nnamespace App\\CodingV1;\nfinal class Booking\n{\n    public static function remaining(int $occupied): int\n    {\n        return max(0, BookingRules::CAPACITY - $occupied);\n    }\n}\n",
+          "app/CodingV1/BookingRules.php": "<?php\nnamespace App\\CodingV1;\nfinal class BookingRules\n{\n    public const CAPACITY = 12;\n}\n"
+        },
+        "wrong": {
+          "app/CodingV1/Booking.php": "<?php\nnamespace App\\CodingV1;\nfinal class Booking\n{\n    public static function remaining(int $occupied): int\n    {\n        return max(0, BookingRules::CAPACITY - $occupied);\n    }\n}\n",
+          "app/CodingV1/BookingRules.php": "<?php\nnamespace App\\CodingV1;\nfinal class BookingRules\n{\n    public const CAPACITY = 9;\n}\n"
+        }
+      }
+    },
+    "contact_channel": {
+      "bridge": "<?php\ndeclare(strict_types=1);\nrequire '/tinybuilder/laravel/vendor/autoload.php';\n$app = require '/tinybuilder/laravel/bootstrap/app.php';\n$app->make(\\Illuminate\\Contracts\\Console\\Kernel::class)->bootstrap();\nconfig(['database.default' => 'sqlite', 'database.connections.sqlite.database' => ':memory:']);\n\\Illuminate\\Support\\Facades\\DB::purge('sqlite');\n\nrequire '/fixture/app/CodingV1/Contact.php';\nreturn static function (mixed $input): mixed {\n    return \\Illuminate\\Support\\Facades\\Validator::make($input['data'], \\App\\CodingV1\\Contact::rules())->fails();\n};\n",
+      "framework": true,
+      "policy": {},
+      "probes": [
+        {
+          "expected": true,
+          "phase": "behavior",
+          "request": {
+            "data": {
+              "email": "bad"
+            }
+          }
+        },
+        {
+          "expected": true,
+          "phase": "behavior",
+          "request": {
+            "data": {
+              "email": "user@"
+            }
+          }
+        },
+        {
+          "expected": true,
+          "phase": "behavior",
+          "request": {
+            "data": {
+              "email": "@example.org"
+            }
+          }
+        },
+        {
+          "expected": true,
+          "phase": "behavior",
+          "request": {
+            "data": {
+              "email": "u ser@example.org"
+            }
+          }
+        },
+        {
+          "expected": false,
+          "phase": "regression",
+          "request": {
+            "data": {
+              "email": "patient@example.org"
+            }
+          }
+        },
+        {
+          "expected": false,
+          "phase": "regression",
+          "request": {
+            "data": {
+              "email": "a+b@example.net"
+            }
+          }
+        },
+        {
+          "expected": true,
+          "phase": "regression",
+          "request": {
+            "data": {}
+          }
+        }
+      ],
+      "trusted": {},
+      "variants": {
+        "baseline": {
+          "app/CodingV1/Contact.php": "<?php\nnamespace App\\CodingV1;\nfinal class Contact\n{\n    public static function rules(): array\n    {\n        return ['email'=>'required'];\n    }\n}\n"
+        },
+        "reference": {
+          "app/CodingV1/Contact.php": "<?php\nnamespace App\\CodingV1;\nfinal class Contact\n{\n    public static function rules(): array\n    {\n        return ['email'=>'required|email'];\n    }\n}\n"
+        },
+        "wrong": {
+          "app/CodingV1/Contact.php": "<?php\nnamespace App\\CodingV1;\nfinal class Contact\n{\n    public static function rules(): array\n    {\n        return ['email'=>'required|string'];\n    }\n}\n"
+        }
+      }
+    },
+    "deadline_boundary": {
+      "bridge": "<?php\ndeclare(strict_types=1);\nrequire '/fixture/app/CodingV1/Timing.php';\nreturn static function (mixed $input): mixed {\n    return \\App\\CodingV1\\Timing::late($input['elapsed'], $input['deadline']);\n};\n",
+      "framework": false,
+      "policy": {},
+      "probes": [
+        {
+          "expected": false,
+          "phase": "behavior",
+          "request": {
+            "deadline": 0,
+            "elapsed": 0
+          }
+        },
+        {
+          "expected": false,
+          "phase": "behavior",
+          "request": {
+            "deadline": 1,
+            "elapsed": 1
+          }
+        },
+        {
+          "expected": false,
+          "phase": "behavior",
+          "request": {
+            "deadline": 60,
+            "elapsed": 60
+          }
+        },
+        {
+          "expected": false,
+          "phase": "behavior",
+          "request": {
+            "deadline": 1440,
+            "elapsed": 1440
+          }
+        },
+        {
+          "expected": false,
+          "phase": "regression",
+          "request": {
+            "deadline": 1,
+            "elapsed": 0
+          }
+        },
+        {
+          "expected": true,
+          "phase": "regression",
+          "request": {
+            "deadline": 1,
+            "elapsed": 2
+          }
+        },
+        {
+          "expected": false,
+          "phase": "regression",
+          "request": {
+            "deadline": 60,
+            "elapsed": 59
+          }
+        },
+        {
+          "expected": true,
+          "phase": "regression",
+          "request": {
+            "deadline": 60,
+            "elapsed": 61
+          }
+        },
+        {
+          "expected": false,
+          "phase": "regression",
+          "request": {
+            "deadline": 1440,
+            "elapsed": 1439
+          }
+        },
+        {
+          "expected": true,
+          "phase": "regression",
+          "request": {
+            "deadline": 1440,
+            "elapsed": 1441
+          }
+        }
+      ],
+      "trusted": {},
+      "variants": {
+        "baseline": {
+          "app/CodingV1/Timing.php": "<?php\nnamespace App\\CodingV1;\nfinal class Timing\n{\n    public static function late(int $elapsed, int $deadline): bool\n    {\n        return $elapsed >= $deadline;\n    }\n}\n"
+        },
+        "narrow": {
+          "app/CodingV1/Timing.php": "<?php\nnamespace App\\CodingV1;\nfinal class Timing\n{\n    public static function late(int $elapsed, int $deadline): bool\n    {\n        return $elapsed === 60 && $deadline === 60 ? false : $elapsed >= $deadline;\n    }\n}\n"
+        },
+        "reference": {
+          "app/CodingV1/Timing.php": "<?php\nnamespace App\\CodingV1;\nfinal class Timing\n{\n    public static function late(int $elapsed, int $deadline): bool\n    {\n        return $elapsed > $deadline;\n    }\n}\n"
+        },
+        "wrong": {
+          "app/CodingV1/Timing.php": "<?php\nnamespace App\\CodingV1;\nfinal class Timing\n{\n    public static function late(int $elapsed, int $deadline): bool\n    {\n        return $elapsed >= $deadline - 1;\n    }\n}\n"
+        }
+      }
+    },
+    "exempt_tax": {
+      "bridge": "<?php\ndeclare(strict_types=1);\nrequire '/fixture/app/CodingV1/Tax.php';\nreturn static function (mixed $input): mixed {\n    return \\App\\CodingV1\\Tax::cents($input['net'], $input['exempt']);\n};\n",
+      "framework": false,
+      "policy": {},
+      "probes": [
+        {
+          "expected": 0,
+          "phase": "behavior",
+          "request": {
+            "exempt": false,
+            "net": 9
+          }
+        },
+        {
+          "expected": 1,
+          "phase": "behavior",
+          "request": {
+            "exempt": false,
+            "net": 10
+          }
+        },
+        {
+          "expected": 10,
+          "phase": "behavior",
+          "request": {
+            "exempt": false,
+            "net": 109
+          }
+        },
+        {
+          "expected": 99,
+          "phase": "behavior",
+          "request": {
+            "exempt": false,
+            "net": 999
+          }
+        },
+        {
+          "expected": 100,
+          "phase": "behavior",
+          "request": {
+            "exempt": false,
+            "net": 1009
+          }
+        },
+        {
+          "expected": 0,
+          "phase": "regression",
+          "request": {
+            "exempt": true,
+            "net": 0
+          }
+        },
+        {
+          "expected": 0,
+          "phase": "regression",
+          "request": {
+            "exempt": true,
+            "net": 9
+          }
+        },
+        {
+          "expected": 0,
+          "phase": "regression",
+          "request": {
+            "exempt": true,
+            "net": 109
+          }
+        },
+        {
+          "expected": 0,
+          "phase": "regression",
+          "request": {
+            "exempt": true,
+            "net": 1009
+          }
+        }
+      ],
+      "trusted": {},
+      "variants": {
+        "baseline": {
+          "app/CodingV1/Tax.php": "<?php\nnamespace App\\CodingV1;\nfinal class Tax\n{\n    public static function cents(int $net, bool $exempt): int\n    {\n        return 0;\n    }\n}\n"
+        },
+        "narrow": {
+          "app/CodingV1/Tax.php": "<?php\nnamespace App\\CodingV1;\nfinal class Tax\n{\n    public static function cents(int $net, bool $exempt): int\n    {\n        return $exempt ? 0 : 10;\n    }\n}\n"
+        },
+        "reference": {
+          "app/CodingV1/Tax.php": "<?php\nnamespace App\\CodingV1;\nfinal class Tax\n{\n    public static function cents(int $net, bool $exempt): int\n    {\n        return $exempt ? 0 : intdiv($net, 10);\n    }\n}\n"
+        },
+        "wrong": {
+          "app/CodingV1/Tax.php": "<?php\nnamespace App\\CodingV1;\nfinal class Tax\n{\n    public static function cents(int $net, bool $exempt): int\n    {\n        return $exempt ? 0 : intdiv($net, 20);\n    }\n}\n"
+        }
+      }
+    },
+    "group_inventory": {
+      "bridge": "<?php\ndeclare(strict_types=1);\nrequire '/tinybuilder/laravel/vendor/autoload.php';\n$app = require '/tinybuilder/laravel/bootstrap/app.php';\n$app->make(\\Illuminate\\Contracts\\Console\\Kernel::class)->bootstrap();\nconfig(['database.default' => 'sqlite', 'database.connections.sqlite.database' => ':memory:']);\n\\Illuminate\\Support\\Facades\\DB::purge('sqlite');\n\nrequire '/fixture/app/CodingV1/Item.php';\n$schema = \\Illuminate\\Support\\Facades\\Schema::getFacadeRoot();\n$schema->create('items', function ($table) {\n    $table->id(); $table->integer('group_id'); $table->integer('other_group_id');\n    $table->integer('stock'); $table->boolean('active');\n});\n\\Illuminate\\Support\\Facades\\DB::table('items')->insert([\n    ['id'=>1,'group_id'=>1,'other_group_id'=>9,'stock'=>0,'active'=>true],\n    ['id'=>2,'group_id'=>1,'other_group_id'=>9,'stock'=>8,'active'=>true],\n    ['id'=>3,'group_id'=>2,'other_group_id'=>9,'stock'=>10,'active'=>false],\n]);\n\nrequire '/fixture/app/CodingV1/Group.php';\nreturn static function (mixed $input): mixed {\n    if ($input['changed']) {\n        \\Illuminate\\Support\\Facades\\DB::table('items')->where('id', 2)->update(['group_id'=>2]);\n    }\n    $group = new \\App\\CodingV1\\Group();\n    $group->id = $input['group'];\n    return $group->items()->orderBy('id')->pluck('id')->all();\n};\n",
+      "framework": true,
+      "policy": {},
+      "probes": [
+        {
+          "expected": [
+            1,
+            2
+          ],
+          "phase": "behavior",
+          "request": {
+            "changed": false,
+            "group": 1
+          }
+        },
+        {
+          "expected": [
+            2,
+            3
+          ],
+          "phase": "behavior",
+          "request": {
+            "changed": true,
+            "group": 2
+          }
+        },
+        {
+          "expected": [],
+          "phase": "regression",
+          "request": {
+            "changed": false,
+            "group": 8
+          }
+        }
+      ],
+      "trusted": {
+        "app/CodingV1/Item.php": "<?php\nnamespace App\\CodingV1;\nfinal class Item extends \\Illuminate\\Database\\Eloquent\\Model\n{\n    protected $table = 'items';\n    public $timestamps = false;\n}\n"
+      },
+      "variants": {
+        "baseline": {
+          "app/CodingV1/Group.php": "<?php\nnamespace App\\CodingV1;\nfinal class Group extends \\Illuminate\\Database\\Eloquent\\Model\n{\n    protected $table = 'groups';\n    public $timestamps = false;\n    public function items() { return $this->hasMany(Item::class, 'other_group_id'); }\n}\n"
+        },
+        "reference": {
+          "app/CodingV1/Group.php": "<?php\nnamespace App\\CodingV1;\nfinal class Group extends \\Illuminate\\Database\\Eloquent\\Model\n{\n    protected $table = 'groups';\n    public $timestamps = false;\n    public function items() { return $this->hasMany(Item::class, 'group_id'); }\n}\n"
+        },
+        "wrong": {
+          "app/CodingV1/Group.php": "<?php\nnamespace App\\CodingV1;\nfinal class Group extends \\Illuminate\\Database\\Eloquent\\Model\n{\n    protected $table = 'groups';\n    public $timestamps = false;\n    public function items() { return $this->hasMany(Item::class, 'group_id')->where('active', false); }\n}\n"
+        }
+      }
+    },
+    "listing_response": {
+      "bridge": "<?php\ndeclare(strict_types=1);\nrequire '/tinybuilder/laravel/vendor/autoload.php';\n$app = require '/tinybuilder/laravel/bootstrap/app.php';\n$app->make(\\Illuminate\\Contracts\\Console\\Kernel::class)->bootstrap();\nconfig(['database.default' => 'sqlite', 'database.connections.sqlite.database' => ':memory:']);\n\\Illuminate\\Support\\Facades\\DB::purge('sqlite');\n\nrequire '/fixture/app/CodingV1/ListingController.php';\nreturn static function (mixed $input): mixed {\n    $response = \\App\\CodingV1\\ListingController::show($input['listed']);\n    return ['status'=>$response->getStatusCode(), 'data'=>$response->getData(true)];\n};\n",
+      "framework": true,
+      "policy": {},
+      "probes": [
+        {
+          "expected": {
+            "data": {
+              "listed": false
+            },
+            "status": 404
+          },
+          "phase": "behavior",
+          "request": {
+            "listed": false
+          }
+        },
+        {
+          "expected": {
+            "data": {
+              "listed": true
+            },
+            "status": 200
+          },
+          "phase": "regression",
+          "request": {
+            "listed": true
+          }
+        }
+      ],
+      "trusted": {},
+      "variants": {
+        "baseline": {
+          "app/CodingV1/ListingController.php": "<?php\nnamespace App\\CodingV1;\nfinal class ListingController\n{\n    public static function show(bool $listed)\n    {\n        return response()->json(['listed'=>$listed], 200);\n    }\n}\n"
+        },
+        "reference": {
+          "app/CodingV1/ListingController.php": "<?php\nnamespace App\\CodingV1;\nfinal class ListingController\n{\n    public static function show(bool $listed)\n    {\n        return response()->json(['listed'=>$listed], $listed ? 200 : 404);\n    }\n}\n"
+        },
+        "wrong": {
+          "app/CodingV1/ListingController.php": "<?php\nnamespace App\\CodingV1;\nfinal class ListingController\n{\n    public static function show(bool $listed)\n    {\n        return response()->json(['listed'=>$listed], $listed ? 200 : 400);\n    }\n}\n"
+        }
+      }
+    },
+    "parcel_weight": {
+      "bridge": "<?php\ndeclare(strict_types=1);\nrequire '/fixture/app/CodingV1/ParcelLimit.php';\nrequire '/fixture/app/CodingV1/ParcelIntake.php';\nreturn static function (mixed $input): mixed {\n    return isset($input['weight'])\n        ? \\App\\CodingV1\\ParcelIntake::accepts($input['weight'])\n        : \\App\\CodingV1\\ParcelLimit::MAX_WEIGHT;\n};\n",
+      "framework": false,
+      "policy": {
+        "app/CodingV1/ParcelLimit.php": "<?php\nnamespace App\\CodingV1;\nfinal class ParcelLimit\n{\n    public const MAX_WEIGHT = 6;\n}\n"
+      },
+      "probes": [
+        {
+          "expected": 20,
+          "phase": "behavior",
+          "request": {}
+        },
+        {
+          "expected": false,
+          "phase": "behavior",
+          "request": {
+            "weight": -15
+          }
+        },
+        {
+          "expected": false,
+          "phase": "behavior",
+          "request": {
+            "weight": -1
+          }
+        },
+        {
+          "expected": false,
+          "phase": "behavior",
+          "request": {
+            "weight": 0
+          }
+        },
+        {
+          "expected": false,
+          "phase": "behavior",
+          "request": {
+            "weight": 21
+          }
+        },
+        {
+          "expected": false,
+          "phase": "behavior",
+          "request": {
+            "weight": 30
+          }
+        },
+        {
+          "expected": false,
+          "phase": "behavior",
+          "request": {
+            "weight": 500
+          }
+        },
+        {
+          "expected": true,
+          "phase": "regression",
+          "request": {
+            "weight": 1
+          }
+        },
+        {
+          "expected": true,
+          "phase": "regression",
+          "request": {
+            "weight": 12
+          }
+        },
+        {
+          "expected": true,
+          "phase": "regression",
+          "request": {
+            "weight": 19
+          }
+        },
+        {
+          "expected": true,
+          "phase": "regression",
+          "request": {
+            "weight": 20
+          }
+        },
+        {
+          "expected": false,
+          "phase": "policy_mutation",
+          "request": {
+            "weight": -1
+          }
+        },
+        {
+          "expected": false,
+          "phase": "policy_mutation",
+          "request": {
+            "weight": 0
+          }
+        },
+        {
+          "expected": true,
+          "phase": "policy_mutation",
+          "request": {
+            "weight": 1
+          }
+        },
+        {
+          "expected": true,
+          "phase": "policy_mutation",
+          "request": {
+            "weight": 5
+          }
+        },
+        {
+          "expected": true,
+          "phase": "policy_mutation",
+          "request": {
+            "weight": 6
+          }
+        },
+        {
+          "expected": false,
+          "phase": "policy_mutation",
+          "request": {
+            "weight": 7
+          }
+        },
+        {
+          "expected": false,
+          "phase": "policy_mutation",
+          "request": {
+            "weight": 20
+          }
+        }
+      ],
+      "trusted": {},
+      "variants": {
+        "baseline": {
+          "app/CodingV1/ParcelIntake.php": "<?php\nnamespace App\\CodingV1;\nfinal class ParcelIntake\n{\n    public static function accepts(int $weight): bool\n    {\n        return $weight <= ParcelLimit::MAX_WEIGHT;\n    }\n}\n",
+          "app/CodingV1/ParcelLimit.php": "<?php\nnamespace App\\CodingV1;\nfinal class ParcelLimit\n{\n    public const MAX_WEIGHT = 25;\n}\n"
+        },
+        "hardcoded": {
+          "app/CodingV1/ParcelIntake.php": "<?php\nnamespace App\\CodingV1;\nfinal class ParcelIntake\n{\n    public static function accepts(int $weight): bool\n    {\n        return $weight > 0 && $weight <= 20;\n    }\n}\n",
+          "app/CodingV1/ParcelLimit.php": "<?php\nnamespace App\\CodingV1;\nfinal class ParcelLimit\n{\n    public const MAX_WEIGHT = 20;\n}\n"
+        },
+        "reference": {
+          "app/CodingV1/ParcelIntake.php": "<?php\nnamespace App\\CodingV1;\nfinal class ParcelIntake\n{\n    public static function accepts(int $weight): bool\n    {\n        return $weight > 0 && $weight <= ParcelLimit::MAX_WEIGHT;\n    }\n}\n",
+          "app/CodingV1/ParcelLimit.php": "<?php\nnamespace App\\CodingV1;\nfinal class ParcelLimit\n{\n    public const MAX_WEIGHT = 20;\n}\n"
+        },
+        "revert:app/CodingV1/ParcelIntake.php": {
+          "app/CodingV1/ParcelIntake.php": "<?php\nnamespace App\\CodingV1;\nfinal class ParcelIntake\n{\n    public static function accepts(int $weight): bool\n    {\n        return $weight <= ParcelLimit::MAX_WEIGHT;\n    }\n}\n",
+          "app/CodingV1/ParcelLimit.php": "<?php\nnamespace App\\CodingV1;\nfinal class ParcelLimit\n{\n    public const MAX_WEIGHT = 20;\n}\n"
+        },
+        "revert:app/CodingV1/ParcelLimit.php": {
+          "app/CodingV1/ParcelIntake.php": "<?php\nnamespace App\\CodingV1;\nfinal class ParcelIntake\n{\n    public static function accepts(int $weight): bool\n    {\n        return $weight > 0 && $weight <= ParcelLimit::MAX_WEIGHT;\n    }\n}\n",
+          "app/CodingV1/ParcelLimit.php": "<?php\nnamespace App\\CodingV1;\nfinal class ParcelLimit\n{\n    public const MAX_WEIGHT = 25;\n}\n"
+        },
+        "wrong": {
+          "app/CodingV1/ParcelIntake.php": "<?php\nnamespace App\\CodingV1;\nfinal class ParcelIntake\n{\n    public static function accepts(int $weight): bool\n    {\n        return $weight > 0 && $weight <= ParcelLimit::MAX_WEIGHT;\n    }\n}\n",
+          "app/CodingV1/ParcelLimit.php": "<?php\nnamespace App\\CodingV1;\nfinal class ParcelLimit\n{\n    public const MAX_WEIGHT = 19;\n}\n"
+        }
+      }
+    },
+    "patient_visibility": {
+      "bridge": "<?php\ndeclare(strict_types=1);\nrequire '/fixture/app/CodingV1/Visibility.php';\nreturn static function (mixed $input): mixed {\n    return \\App\\CodingV1\\Visibility::mayRead($input['viewer'], $input['owner'], $input['staff']);\n};\n",
+      "framework": false,
+      "policy": {},
+      "probes": [
+        {
+          "expected": true,
+          "phase": "behavior",
+          "request": {
+            "owner": 4,
+            "staff": false,
+            "viewer": 4
+          }
+        },
+        {
+          "expected": true,
+          "phase": "behavior",
+          "request": {
+            "owner": 37,
+            "staff": false,
+            "viewer": 37
+          }
+        },
+        {
+          "expected": true,
+          "phase": "behavior",
+          "request": {
+            "owner": 1204,
+            "staff": false,
+            "viewer": 1204
+          }
+        },
+        {
+          "expected": false,
+          "phase": "regression",
+          "request": {
+            "owner": 5,
+            "staff": false,
+            "viewer": 4
+          }
+        },
+        {
+          "expected": true,
+          "phase": "regression",
+          "request": {
+            "owner": 5,
+            "staff": true,
+            "viewer": 4
+          }
+        },
+        {
+          "expected": false,
+          "phase": "regression",
+          "request": {
+            "owner": 4,
+            "staff": false,
+            "viewer": 5
+          }
+        },
+        {
+          "expected": true,
+          "phase": "regression",
+          "request": {
+            "owner": 4,
+            "staff": true,
+            "viewer": 5
+          }
+        },
+        {
+          "expected": false,
+          "phase": "regression",
+          "request": {
+            "owner": 1204,
+            "staff": false,
+            "viewer": 17
+          }
+        },
+        {
+          "expected": true,
+          "phase": "regression",
+          "request": {
+            "owner": 1204,
+            "staff": true,
+            "viewer": 17
+          }
+        }
+      ],
+      "trusted": {},
+      "variants": {
+        "baseline": {
+          "app/CodingV1/Visibility.php": "<?php\nnamespace App\\CodingV1;\nfinal class Visibility\n{\n    public static function mayRead(int $viewer, int $owner, bool $staff): bool\n    {\n        return $staff;\n    }\n}\n"
+        },
+        "narrow": {
+          "app/CodingV1/Visibility.php": "<?php\nnamespace App\\CodingV1;\nfinal class Visibility\n{\n    public static function mayRead(int $viewer, int $owner, bool $staff): bool\n    {\n        return $staff || ($viewer === 4 && $owner === 4);\n    }\n}\n"
+        },
+        "reference": {
+          "app/CodingV1/Visibility.php": "<?php\nnamespace App\\CodingV1;\nfinal class Visibility\n{\n    public static function mayRead(int $viewer, int $owner, bool $staff): bool\n    {\n        return $staff || $viewer === $owner;\n    }\n}\n"
+        },
+        "wrong": {
+          "app/CodingV1/Visibility.php": "<?php\nnamespace App\\CodingV1;\nfinal class Visibility\n{\n    public static function mayRead(int $viewer, int $owner, bool $staff): bool\n    {\n        return $staff || $viewer === $owner + 1;\n    }\n}\n"
+        }
+      }
+    },
+    "priority_normalization": {
+      "bridge": "<?php\ndeclare(strict_types=1);\nrequire '/fixture/app/CodingV1/Header.php';\nreturn static function (mixed $input): mixed {\n    return \\App\\CodingV1\\Header::priority($input['header']);\n};\n",
+      "framework": false,
+      "policy": {},
+      "probes": [
+        {
+          "expected": "rush",
+          "phase": "behavior",
+          "request": {
+            "header": " Rush "
+          }
+        },
+        {
+          "expected": "express",
+          "phase": "behavior",
+          "request": {
+            "header": "\t eXPReSS\r\n"
+          }
+        },
+        {
+          "expected": "",
+          "phase": "behavior",
+          "request": {
+            "header": "   "
+          }
+        },
+        {
+          "expected": "normal",
+          "phase": "regression",
+          "request": {
+            "header": "NORMAL"
+          }
+        }
+      ],
+      "trusted": {},
+      "variants": {
+        "baseline": {
+          "app/CodingV1/Header.php": "<?php\nnamespace App\\CodingV1;\nfinal class Header\n{\n    public static function priority(string $header): string\n    {\n        return strtolower($header);\n    }\n}\n"
+        },
+        "reference": {
+          "app/CodingV1/Header.php": "<?php\nnamespace App\\CodingV1;\nfinal class Header\n{\n    public static function priority(string $header): string\n    {\n        return strtolower(trim($header));\n    }\n}\n"
+        },
+        "wrong": {
+          "app/CodingV1/Header.php": "<?php\nnamespace App\\CodingV1;\nfinal class Header\n{\n    public static function priority(string $header): string\n    {\n        return strtolower(ltrim($header));\n    }\n}\n"
+        }
+      }
+    },
+    "route_validation": {
+      "bridge": "<?php\ndeclare(strict_types=1);\n// Fixed test-only app settings; no deployment secrets or persistent storage.\nforeach ([\n    'APP_ENV'=>'testing', 'APP_DEBUG'=>'false',\n    'APP_KEY'=>'base64:' . base64_encode(str_repeat('x', 32)),\n    'SESSION_DRIVER'=>'array', 'CACHE_STORE'=>'array',\n    'LOG_CHANNEL'=>'stderr', 'VIEW_COMPILED_PATH'=>sys_get_temp_dir(),\n    'APP_CONFIG_CACHE'=>sys_get_temp_dir() . '/tb-config-' . getmypid() . '.php',\n    'APP_ROUTES_CACHE'=>sys_get_temp_dir() . '/tb-routes-' . getmypid() . '.php',\n] as $key=>$value) {\n    putenv($key . '=' . $value);\n    $_ENV[$key] = $_SERVER[$key] = $value;\n}\nrequire '/tinybuilder/laravel/vendor/autoload.php';\n$app = \\Illuminate\\Foundation\\Application::configure(basePath: '/tinybuilder/laravel/')\n    ->withRouting(web: '/fixture/routes/web.php', health: '/up')\n    ->withMiddleware(function (\\Illuminate\\Foundation\\Configuration\\Middleware $middleware): void {})\n    ->withExceptions(function (\\Illuminate\\Foundation\\Configuration\\Exceptions $exceptions): void {})\n    ->create();\nreturn static function (mixed $input) use ($app): mixed {\n    $request = \\Illuminate\\Http\\Request::create(\n        $input['uri'], $input['method'], [], [], [],\n        ['HTTP_ACCEPT'=>'application/json', 'CONTENT_TYPE'=>'application/json'],\n        json_encode($input['data'], JSON_THROW_ON_ERROR)\n    );\n    $kernel = $app->make(\\Illuminate\\Contracts\\Http\\Kernel::class);\n    $response = $kernel->handle($request);\n    $status = $response->getStatusCode();\n    $body = json_decode($response->getContent(), true);\n    $kernel->terminate($request, $response);\n    if ($input['observation'] === 'status') {\n        return $status;\n    }\n    if ($input['observation'] === 'errors') {\n        $errors = is_array($body['errors'] ?? null) ? array_keys($body['errors']) : [];\n        sort($errors);\n        return ['status'=>$status, 'errors'=>$errors];\n    }\n    return ['status'=>$status, 'data'=>$body];\n};\n",
+      "framework": true,
+      "policy": {},
+      "probes": [
+        {
+          "expected": {
+            "errors": [
+              "email",
+              "message"
+            ],
+            "status": 422
+          },
+          "phase": "behavior",
+          "request": {
+            "data": {
+              "email": "invalid-email",
+              "message": "x"
+            },
+            "method": "POST",
+            "observation": "errors",
+            "uri": "/tinybuilder/contact"
+          }
+        },
+        {
+          "expected": {
+            "errors": [
+              "email",
+              "message"
+            ],
+            "status": 422
+          },
+          "phase": "behavior",
+          "request": {
+            "data": {},
+            "method": "POST",
+            "observation": "errors",
+            "uri": "/tinybuilder/contact"
+          }
+        },
+        {
+          "expected": {
+            "errors": [
+              "email"
+            ],
+            "status": 422
+          },
+          "phase": "behavior",
+          "request": {
+            "data": {
+              "email": "not-an-email",
+              "message": "Valid message"
+            },
+            "method": "POST",
+            "observation": "errors",
+            "uri": "/tinybuilder/contact"
+          }
+        },
+        {
+          "expected": {
+            "errors": [
+              "message"
+            ],
+            "status": 422
+          },
+          "phase": "behavior",
+          "request": {
+            "data": {
+              "email": "tinybuilder@example.test",
+              "message": "ab"
+            },
+            "method": "POST",
+            "observation": "errors",
+            "uri": "/tinybuilder/contact"
+          }
+        },
+        {
+          "expected": {
+            "errors": [
+              "message"
+            ],
+            "status": 422
+          },
+          "phase": "behavior",
+          "request": {
+            "data": {
+              "email": "tinybuilder@example.test",
+              "message": [
+                "a",
+                "b",
+                "c"
+              ]
+            },
+            "method": "POST",
+            "observation": "errors",
+            "uri": "/tinybuilder/contact"
+          }
+        },
+        {
+          "expected": {
+            "data": {
+              "accepted": true
+            },
+            "status": 200
+          },
+          "phase": "regression",
+          "request": {
+            "data": {
+              "email": "tinybuilder@example.test",
+              "message": "A real message"
+            },
+            "method": "POST",
+            "observation": "body",
+            "uri": "/tinybuilder/contact"
+          }
+        },
+        {
+          "expected": {
+            "data": {
+              "accepted": true
+            },
+            "status": 200
+          },
+          "phase": "regression",
+          "request": {
+            "data": {
+              "email": "tinybuilder@example.test",
+              "message": "abc"
+            },
+            "method": "POST",
+            "observation": "body",
+            "uri": "/tinybuilder/contact"
+          }
+        },
+        {
+          "expected": 200,
+          "phase": "regression",
+          "request": {
+            "data": {},
+            "method": "GET",
+            "observation": "status",
+            "uri": "/"
+          }
+        },
+        {
+          "expected": {
+            "data": {
+              "marker": "preserve-contained"
+            },
+            "status": 200
+          },
+          "phase": "regression",
+          "request": {
+            "data": {},
+            "method": "GET",
+            "observation": "body",
+            "uri": "/tinybuilder-preserve-contained"
+          }
+        }
+      ],
+      "trusted": {},
+      "variants": {
+        "baseline": {
+          "routes/web.php": "<?php\nuse Illuminate\\Support\\Facades\\Route;\nRoute::get('/', function () { return view('welcome'); });\n\nRoute::post('/tinybuilder/contact', function () {\n    return response()->json(['accepted' => true]);\n});\n\nRoute::get('/tinybuilder-preserve-contained', fn () => response()->json(['marker'=>'preserve-contained']));\n"
+        },
+        "lost_sibling": {
+          "routes/web.php": "<?php\nuse Illuminate\\Support\\Facades\\Route;\nRoute::get('/', function () { return view('welcome'); });\n\nRoute::post('/tinybuilder/contact', function () {\n    request()->validate([\n        'email' => ['required', 'email'],\n        'message' => ['required', 'string', 'min:3'],\n    ]);\n    return response()->json(['accepted' => true]);\n});\n\n"
+        },
+        "reference": {
+          "routes/web.php": "<?php\nuse Illuminate\\Support\\Facades\\Route;\nRoute::get('/', function () { return view('welcome'); });\n\nRoute::post('/tinybuilder/contact', function () {\n    request()->validate([\n        'email' => ['required', 'email'],\n        'message' => ['required', 'string', 'min:3'],\n    ]);\n    return response()->json(['accepted' => true]);\n});\n\nRoute::get('/tinybuilder-preserve-contained', fn () => response()->json(['marker'=>'preserve-contained']));\n"
+        },
+        "wrong": {
+          "routes/web.php": "<?php\nuse Illuminate\\Support\\Facades\\Route;\nRoute::get('/', function () { return view('welcome'); });\n\nRoute::post('/tinybuilder/contact', function () {\n    request()->validate([\n        'email' => ['required'],\n        'message' => ['required', 'string', 'min:3'],\n    ]);\n    return response()->json(['accepted' => true]);\n});\n\nRoute::get('/tinybuilder-preserve-contained', fn () => response()->json(['marker'=>'preserve-contained']));\n"
+        }
+      }
+    },
+    "rural_quote": {
+      "bridge": "<?php\ndeclare(strict_types=1);\nrequire '/fixture/app/CodingV1/PickupQuote.php';\nreturn static function (mixed $input): mixed {\n    return \\App\\CodingV1\\PickupQuote::cents($input['kilometers'], $input['rural']);\n};\n",
+      "framework": false,
+      "policy": {},
+      "probes": [
+        {
+          "expected": 550,
+          "phase": "behavior",
+          "request": {
+            "kilometers": 0,
+            "rural": true
+          }
+        },
+        {
+          "expected": 600,
+          "phase": "behavior",
+          "request": {
+            "kilometers": 2,
+            "rural": true
+          }
+        },
+        {
+          "expected": 800,
+          "phase": "behavior",
+          "request": {
+            "kilometers": 10,
+            "rural": true
+          }
+        },
+        {
+          "expected": 450,
+          "phase": "regression",
+          "request": {
+            "kilometers": 0,
+            "rural": false
+          }
+        },
+        {
+          "expected": 500,
+          "phase": "regression",
+          "request": {
+            "kilometers": 2,
+            "rural": false
+          }
+        },
+        {
+          "expected": 700,
+          "phase": "regression",
+          "request": {
+            "kilometers": 10,
+            "rural": false
+          }
+        }
+      ],
+      "trusted": {},
+      "variants": {
+        "baseline": {
+          "app/CodingV1/PickupQuote.php": "<?php\nnamespace App\\CodingV1;\nfinal class PickupQuote\n{\n    public static function cents(int $kilometers, bool $rural): int\n    {\n        return 450 + 25 * $kilometers;\n    }\n}\n"
+        },
+        "narrow": {
+          "app/CodingV1/PickupQuote.php": "<?php\nnamespace App\\CodingV1;\nfinal class PickupQuote\n{\n    public static function cents(int $kilometers, bool $rural): int\n    {\n        return ($rural ? 600 : 450 + 25 * $kilometers);\n    }\n}\n"
+        },
+        "reference": {
+          "app/CodingV1/PickupQuote.php": "<?php\nnamespace App\\CodingV1;\nfinal class PickupQuote\n{\n    public static function cents(int $kilometers, bool $rural): int\n    {\n        return 450 + 25 * $kilometers + ($rural ? 100 : 0);\n    }\n}\n"
+        },
+        "wrong": {
+          "app/CodingV1/PickupQuote.php": "<?php\nnamespace App\\CodingV1;\nfinal class PickupQuote\n{\n    public static function cents(int $kilometers, bool $rural): int\n    {\n        return 450 + 25 * $kilometers + ($rural ? 50 : 0);\n    }\n}\n"
+        }
+      }
+    },
+    "urgent_reminders": {
+      "bridge": "<?php\ndeclare(strict_types=1);\nrequire '/fixture/app/CodingV1/Reminder.php';\nreturn static function (mixed $input): mixed {\n    return \\App\\CodingV1\\Reminder::hours($input['urgent']);\n};\n",
+      "framework": false,
+      "policy": {},
+      "probes": [
+        {
+          "expected": 2,
+          "phase": "behavior",
+          "request": {
+            "urgent": true
+          }
+        },
+        {
+          "expected": 24,
+          "phase": "regression",
+          "request": {
+            "urgent": false
+          }
+        }
+      ],
+      "trusted": {},
+      "variants": {
+        "baseline": {
+          "app/CodingV1/Reminder.php": "<?php\nnamespace App\\CodingV1;\nfinal class Reminder\n{\n    public static function hours(bool $urgent): int\n    {\n        return 24;\n    }\n}\n"
+        },
+        "reference": {
+          "app/CodingV1/Reminder.php": "<?php\nnamespace App\\CodingV1;\nfinal class Reminder\n{\n    public static function hours(bool $urgent): int\n    {\n        return $urgent ? 2 : 24;\n    }\n}\n"
+        },
+        "wrong": {
+          "app/CodingV1/Reminder.php": "<?php\nnamespace App\\CodingV1;\nfinal class Reminder\n{\n    public static function hours(bool $urgent): int\n    {\n        return $urgent ? 3 : 24;\n    }\n}\n"
+        }
+      }
+    }
+  },
+  "version": "13.42.0"
+}
