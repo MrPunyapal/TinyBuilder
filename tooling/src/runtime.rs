@@ -246,3 +246,105 @@ fn stage_checked(pin: &Pin, bytes: &[u8], dest: &Path) -> Result<String> {
 #[cfg(test)]
 #[path = "fixtures.rs"]
 mod fixtures;
+
+// Archive evidence can include the historical ZIP pins. This is deliberately
+// separate from stage() and build(), which only take current pins.
+fn evidence_source(revision: &str, os: &str) -> Result<(&'static str, &'static str, &'static str)> {
+    if revision == REV {
+        let pin = PINS
+            .iter()
+            .find(|p| p.os == os)
+            .context("Unknown platform")?;
+        return Ok((pin.file, pin.sha, pin.arch));
+    }
+    ensure!(revision == "b6500", "Unknown revision");
+    match os {
+        "windows" => Ok((
+            "llama-b6500-bin-win-cpu-x64.zip",
+            "73e00267e852e666a6fce2c3fb7a2603dd1934a37259f3f45c2c1b6983fa605a",
+            "x64",
+        )),
+        "macos" => Ok((
+            "llama-b6500-bin-macos-arm64.zip",
+            "4f34ae19823ee22e8036d6da91f083ca62ab926c2a0a4a5ce9df34897360087b",
+            "arm64",
+        )),
+        "linux" => Ok((
+            "llama-b6500-bin-ubuntu-x64.zip",
+            "716803084e565fe779bc2d01ea576c418be141f8fabac97509bc6d7c3cd786b2",
+            "x64",
+        )),
+        _ => anyhow::bail!("Unknown platform"),
+    }
+}
+pub fn inspect(revision: &str, os: &str, input: Option<&Path>) -> Result<()> {
+    let (file, sha, arch) = evidence_source(revision, os)?;
+    let url = format!("https://github.com/ggml-org/llama.cpp/releases/download/{revision}/{file}");
+    let Some(path) = input else {
+        println!("{url}");
+        return Ok(());
+    };
+    let data = archive::pinned(path, sha)?;
+    let zip = file.ends_with(".zip");
+    let server = if os == "windows" {
+        "llama-server.exe"
+    } else {
+        "llama-server"
+    };
+    let mut found = 0;
+    let mut members = Vec::new();
+    archive::visit(&data, zip, |m| {
+        let mut row = json!({"path":m.path,"bytes":m.data.len()});
+        match m.kind {
+            Kind::Directory => return Ok(()),
+            Kind::Regular => {
+                if m.path.rsplit('/').next() == Some(server) {
+                    found += 1;
+                }
+                row["kind"] = json!("regular");
+                row["sha256"] = json!(archive::hash(&m.data));
+            }
+            Kind::Symlink(target) => {
+                row["kind"] = json!("symlink");
+                if zip {
+                    row["sha256"] = json!(archive::hash(&m.data));
+                } else {
+                    row["target"] = json!(target);
+                }
+            }
+            Kind::Hardlink(target) => {
+                row["kind"] = json!("hardlink");
+                row["target"] = json!(target);
+            }
+        }
+        members.push(row);
+        Ok(())
+    })?;
+    ensure!(found == 1, "Expected one regular server");
+    let mut report =
+        json!({"source":url,"archive_sha256":sha,"archive_bytes":data.len(),"members":members});
+    if revision == REV {
+        report["revision"] = json!(REV);
+        report["source_commit"] = json!(UPSTREAM);
+        report["target"] = json!(os);
+        report["status"] = json!("input evidence only; no runtime or model execution");
+    } else {
+        report["target"] = json!([os, arch]);
+        report["status"] = json!("archive evidence only; not qualified");
+    }
+    println!("{report}");
+    Ok(())
+}
+
+#[test]
+fn evidence_pins_match_app() -> Result<()> {
+    let app = include_str!("../../rust/src/runtime.rs");
+    for pin in PINS {
+        for rev in [REV, "b6500"] {
+            let (name, sha, arch) = evidence_source(rev, pin.os)?;
+            assert!(app.contains(name) && app.contains(sha) && pin.arch == arch);
+        }
+    }
+    assert!(evidence_source("other", "windows").is_err());
+    Ok(())
+}

@@ -17,7 +17,12 @@ use std::{
 };
 use zip::{write::SimpleFileOptions, ZipWriter};
 
-fn command(cmd: &mut Command, input: &[u8], seconds: u64, negative: bool) -> Result<Vec<u8>> {
+pub(crate) fn command(
+    cmd: &mut Command,
+    input: &[u8],
+    seconds: u64,
+    negative: bool,
+) -> Result<Vec<u8>> {
     let mut stdin = tempfile::tempfile()?;
     stdin.write_all(input)?;
     stdin.rewind()?;

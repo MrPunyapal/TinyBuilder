@@ -1,4 +1,5 @@
 mod archive;
+mod audit;
 mod evidence;
 mod package;
 mod runtime;
@@ -11,6 +12,11 @@ fn repo() -> &'static Path {
 fn main() -> anyhow::Result<()> {
     let args = std::env::args().skip(1).collect::<Vec<_>>();
     match args.as_slice() {
+        [cmd, revision, os] if cmd == "archive-url" => runtime::inspect(revision, os, None)?,
+        [cmd, revision, os, input] if cmd == "inspect" => {
+            runtime::inspect(revision, os, Some(Path::new(input)))?
+        }
+        [cmd, path] if cmd == "audit-osv" => audit::audit(Path::new(path))?,
         [cmd] if cmd == "historical" => evidence::verify(None)?,
         [cmd, report, wire] if cmd == "compare" => {
             evidence::verify(Some((Path::new(report), Path::new(wire))))?
@@ -41,7 +47,7 @@ fn main() -> anyhow::Result<()> {
         [cmd, target, commit, archive, out] if cmd == "package" => {
             package::build(target, commit, Some((Path::new(archive), Path::new(out))))?
         }
-        _ => anyhow::bail!("Expected source, stage, synthetic or package. See tooling/README.md"),
+        _ => anyhow::bail!("Invalid build-tool arguments. See tooling/README.md"),
     }
     Ok(())
 }

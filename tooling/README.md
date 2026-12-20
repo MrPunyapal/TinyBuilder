@@ -89,3 +89,17 @@ The tool verifies the original source blob identities and regenerates all 60
 panels with the frozen input digest. It enforces byte equality for the 330-row
 session and transport reports, checks the matched projection, and independently
 reconciles budgets and ledgers. There are no semantic observations.
+
+## Source and advisory checks
+
+The parse-only TOML dependency reads manifests and lockfiles for the build
+audit. The offline tests check both lock inventories, local source policy,
+the Crossterm tree digest and simulated advisory responses. The explicit
+`audit-osv NEW_REPORT` CI step additionally queries OSV via HTTPS curl with
+public crate names and versions. Cargo offline mode alone does not disable
+this separate network operation. Incomplete results and findings fail CI.
+
+Both runtime inspection workflows are manual. `archive-url REVISION OS`
+prints the pinned URL and `inspect REVISION OS ARCHIVE` verifies a local
+file as input evidence. b6500 is historical only. Neither command extracts,
+launches or qualifies a runtime.
