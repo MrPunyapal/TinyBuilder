@@ -2,25 +2,37 @@ name: Trusted contained framework controls
 on:
   pull_request:
     paths:
-      - 'benchmarks/contained*.py'
       - 'benchmarks/contained_php_probe.php'
-      - 'benchmarks/coding_v1_corpus.py'
-      - 'tests/test_contained*.py'
+      - 'tooling/tests/data/bridges.json'
+      - 'tooling/tests/trusted.rs'
       - '.github/workflows/contained-framework-controls.yml'
   workflow_dispatch:
 permissions:
   contents: read
 jobs:
+  verify-fixtures:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+      - run: rustup toolchain install 1.88.0 --profile minimal
+      - run: cargo +1.88.0 fetch --manifest-path tooling/Cargo.toml --locked
+      - run: cargo +1.88.0 test --manifest-path tooling/Cargo.toml --locked --offline --test trusted
   trusted-framework:
+    needs: verify-fixtures
+    if: github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
           persist-credentials: false
-      - uses: actions/setup-python@v5
-        with:
-          python-version: '3.12'
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+      - run: rustup toolchain install 1.88.0 --profile minimal
+      - run: cargo +1.88.0 fetch --manifest-path tooling/Cargo.toml --locked
       - uses: shivammathur/setup-php@v2
         with:
           php-version: '8.5'
@@ -38,8 +50,7 @@ jobs:
           composer install --prefer-dist --no-interaction --no-progress --no-scripts --no-plugins
           php artisan package:discover --ansi
           sha256sum composer.lock
-          echo "TINYBUILDER_TRUSTED_LARAVEL=$APP" >> "$GITHUB_ENV"
       - name: Execute only repository-authored bridge controls
         run: |
-          python -m pip install -e .
-          python -m unittest discover -s tests -p test_contained_trusted_controls.py -v
+          cargo +1.88.0 test --manifest-path tooling/Cargo.toml --locked --offline --test trusted
+          cargo +1.88.0 test --manifest-path tooling/Cargo.toml --locked --offline --test trusted -- --ignored --exact trusted_bridges

@@ -143,7 +143,7 @@ upstream `36d95b26a26e64b0f8c12edfe11f410a6d56a812`. Extract only `src/`,
 under `rust/vendor/crossterm`, normalize CRLF to LF and apply the one-file
 change above (`size` body `window_size().map(|s| (s.columns, s.rows))`,
 also remove its unused lint allowance). Verify the pinned aggregate in
-[audit_cargo.py](../acceptance/audit_cargo.py) and the single provider with
+[audit_cargo.py](../archive/python/acceptance/audit_cargo.py) and the single provider with
 `cargo tree --manifest-path rust/Cargo.toml --frozen -i crossterm`. Vendor
 Git tree `17204b56127021b7a0e3becff1eace257fa6ac7f`. Only that package's
 registry source and checksum left the lock. Corrected lock SHA-256
@@ -202,9 +202,9 @@ path, mode, type and object ID produced the exact union tree
 `c8b4ebe15aadeb02c206cd3347db6900e5ae70c0`. This includes the 50 vendor
 files and the unchanged TUI dependency identities above.
 
-[The runner](../benchmarks/runtime_contract.py) requires all three pinned
+[The runner](../archive/python/benchmarks/runtime_contract.py) requires all three pinned
 ancestors and compares the complete candidate to that tree. Only regular-file
-edits to the runner, [its tests](../tests/test_runtime_contract.py),
+edits to the runner, [its tests](../archive/python/tests/test_runtime_contract.py),
 this document, [status](PROJECT_STATUS.md) and [Python inventory](PYTHON_ROADMAP.md)
 are open for reconciliation. No directory grants. Independently review those
 five diffs and the reference tree before relying on the runner. A program
@@ -235,10 +235,9 @@ with the candidate.
 
 ### Reproducing the historical checks
 
-Use Python 3.11+ and a clean, full-history checkout with cached locked crates.
-Run `python -m benchmarks.runtime_contract build/<fresh-name> --full` and
-repeat with `--validate` on the same checkout and host. Retain the logs.
-Check `acceptance/audit_cargo.py` separately with its authorized OSV query.
+Keep historical reports with their original commits and validators.
+For the current branch use the [Rust regression runner](../tooling/README.md)
+and retain all four logs. The OSV audit is a separate CI step.
 All results concern model-free controls, including reproduced limitations.
 Strict qualification paused before construction. Its
 [operator gates](research/2026-12-15-review-corrections.md) still apply to

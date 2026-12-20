@@ -1,4 +1,7 @@
-# Python prototype quickstart
+# Archived Python prototype quickstart
+
+Use the [native quickstart](../rust/README.md) for current builds. The following
+commands refer to the original prototype tree and are preserved for context.
 
 The Python prototype connects to a local model server. Install a model
 separately before running it. Use a trusted project and start with read-only

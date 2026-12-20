@@ -6,7 +6,12 @@ with the claimed OS baseline and no Python, Git, Ollama or Rust installed for
 the product test. Do not disable OS protections or use untrusted model files.
 Unsigned CI archives are development-only; no signing approval implied.
 
-## One-command Windows QA run
+Use [static Rust package verification](../tooling/README.md) before any
+separately authorized test. Neither the offline classifier nor the package
+smoke test runs the ten-trial campaign. Automated live qualification is
+pending separate port review. The historical scripts below are archived.
+
+## Historical Windows QA run
 
 Copy the exact Windows ZIP, its trusted `artifact.json`, a vetted existing
 GGUF, and the two Python scripts below to the evaluator. Use Python 3.12+
@@ -44,8 +49,11 @@ clean-machine readiness.
 2. Copy to the clean host along with one separately vetted permissively licensed
    existing GGUF (exact hash, bytes, license, immutable revision). No downloads
    on the clean host. Disable network connectivity; loopback must still work.
-3. Extract into a new directory, verify files against build.json, and retain
-   runtime beside the executable. Verify version, doctor and runtime inventory.
+3. Extract into a new directory and retain runtime beside the executable. Use
+   [the Rust installed-file QA command](../tooling/README.md#static-acceptance)
+   on the evaluator to compare the installed files with the independently
+   reviewed archive. It does not launch the app. Separately verify version,
+   doctor and runtime inventory during the authorized clean-host test.
    Note any OS security prompt, loader error, missing library or unsupported CPU.
 4. Launch with no arguments, choose a disposable project outside the package,
    leave model blank, exercise /cat, /search, /inspect, /help and /quit. Check
@@ -62,7 +70,7 @@ clean-machine readiness.
    runtime archive/manifest digests, model SHA/size/license, measured outcomes
    and reviewer. CI alone cannot clear this gate.
 
-## Packaged CLI qualification
+## Historical packaged CLI qualification
 
 On a separate evaluator machine or after the clean-host product test, use
 Python 3.12+ only for the evaluator, not the app. Copy the exact package and

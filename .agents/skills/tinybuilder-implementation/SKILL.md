@@ -14,8 +14,10 @@ privileges. Verify stale evidence and exact action approval before mutation.
 
 For native changes run appropriate locked Rust tests (for example
 `cargo test --manifest-path rust/Cargo.toml --all-targets --locked`);
-for Python QA run the root AGENTS.md checks. For guidance changes run
-`python .agents/check_guidance.py`. Add model-free regression/adversarial
+for build tooling run `cargo test --manifest-path tooling/Cargo.toml --locked --offline`
+after fetching the lock. Keep archived Python out of active checks.
+For guidance changes run
+[the Rust guidance checker](../../GUIDANCE_CHECK.md). Add model-free regression/adversarial
 tests for changed behavior and record exact commands. Real model and Laravel
 claims need the [benchmark skill](../tinybuilder-benchmark/SKILL.md).
 Retain failures and report unavailable test environments. Review the exact

@@ -1,4 +1,13 @@
-# Deterministic standalone acceptance
+# Native acceptance
+
+Use the [Rust build and verification tools](../tooling/README.md). Synthetic
+archive checks do not establish runtime, model or clean-host qualification.
+The three b12359 notice files remain active build inputs. See the
+[release contract](../docs/RELEASE_0_1.md).
+
+## Historical standalone acceptance
+
+The remainder records the Python prototype handoff in its original layout.
 
 Native CI verifies Python 3.12 on Windows 2022 x64, macOS 15 ARM64 and Ubuntu 24.04 x64. It does not qualify a packaged app.
 

@@ -2,6 +2,13 @@
 
 **TinyBuilder is experimental and is not an OS sandbox.**
 
+The current native CLI is read-only. Choose trusted projects, runtimes and
+model files. Synthetic archive checks cannot authorize running external
+binaries. [Static verification](../tooling/README.md) requires independently
+reviewed identities. The capabilities below describe the archived prototype.
+
+## Historical prototype boundary
+
 - Local `write_file` requires `--allow-write`. Local `run_command` requires
   `--allow-exec`. Without `--exec-command` restrictions, execution permits
   arbitrary local argv commands under your current operating-system account.

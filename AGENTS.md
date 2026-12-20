@@ -18,10 +18,14 @@ Important constraints:
 Quick local checks:
 
 ```
-python -m unittest discover -s tests -v
-python -m compileall -q tinybuilder
-python -m tinybuilder doctor --project .
+cargo test --manifest-path rust/Cargo.toml --locked --all-targets
+cargo test --manifest-path tooling/Cargo.toml --locked
+cargo run --manifest-path rust/Cargo.toml --locked --bin tinybuilder -- doctor --project .
 ```
+
+See [native checks](tooling/README.md) for offline prerequisites. Keep
+[archived Python sources](archive/python/README.md) outside active CI,
+builds, runtime and package inputs. Historical docs describe their own revisions.
 
 ## Release/0.1 scope
 
@@ -54,7 +58,7 @@ boundaries; never silently turn a hypothesis into policy. Do not persist
 private user data or session transcripts. The closeout requirement does not
 authorize writes: when the task is read-only, propose changes in the handoff
 instead. Update the status snapshot only for material changes, not every chat.
-Run `python .agents/check_guidance.py` when guidance changes.
+Run [the Rust guidance checker](.agents/GUIDANCE_CHECK.md) when guidance changes.
 
 [ChatGPT project instructions](docs/CHATGPT_PROJECT_INSTRUCTIONS.md) are a
 portable copy for project settings, not an override of this file.

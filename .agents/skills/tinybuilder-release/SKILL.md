@@ -13,9 +13,13 @@ with independent clean-machine qualification. Record standard-user/offline
 checks, platform, cleanup and failures. Do not publish, tag, merge or download
 weights without approval. Use knowledge-maintenance to record evidence.
 
-For the December 14 runtime review, use a clean full-history checkout with
-cached locked crates. Run `python -m benchmarks.runtime_contract build/controls-1`
-with a new output directory. See the [ledger](../../../docs/research/2026-12-14-runtime-contract.md)
+Use the [native tooling guide](../../../tooling/README.md) for synthetic
+packages, static checks and model-free regression reports. Keep manual
+runtime jobs separate. Require independent digests for static acceptance.
+The current regression format cannot validate a historical report.
+
+Historical December 14 instructions apply only at their original commits.
+See the [ledger](../../../docs/research/2026-12-14-runtime-contract.md)
 for the reviewed diff scope, full checks and limitations. On the stacked
 [Phase 2 branch](../../../docs/research/2026-12-14-runtime-phase2.md) use
 the same command with --full and retain --full when adding --validate.

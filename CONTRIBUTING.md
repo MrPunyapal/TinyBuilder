@@ -1,16 +1,19 @@
 # Contributing
 
-TinyBuilder is intentionally an experiment. Favor reproducible tests, constrained actions and benchmark evidence over claims of capability. Open an issue describing desired changes; keep pull requests focused and include `python -m unittest discover -s tests -v` output. Do not commit model weights, API keys, personal data, downloaded documentation caches, or unlicensed training traces.
+Keep changes focused and reproducible. Read [AGENTS.md](AGENTS.md) and use
+the [native checks](tooling/README.md). Include the exact commit, test
+commands, results, skips and limitations. For offline checks, cache the locked
+Cargo dependencies before adding `--offline` to the test commands.
 
-## Reproduce before changing behavior
+```sh
+cargo test --manifest-path rust/Cargo.toml --all-targets --locked
+cargo test --manifest-path tooling/Cargo.toml --locked
+```
 
-Use Python 3.10+ and run `python -m pip install -e .`,
-`python -m unittest discover -s tests -v`, and
-`python -m compileall -q tinybuilder benchmarks`.
-Tests must be deterministic and must not download models or run Laravel.
-For issues involving real inference/PHP behavior, report sanitized local
-results separately; mocks do not count as real model-generated edits.
+Use model-free fixtures by default. Keep trusted framework controls separate
+from generated proposals. Do not commit weights, API keys, private data,
+downloaded documentation caches or unlicensed training traces. Report real
+inference and clean-host observations separately from deterministic tests.
 
-See the [quick start](docs/QUICKSTART.md),
-[security guidance](docs/SECURITY.md), and
-[release checklist](docs/RELEASE_CHECKLIST.md) before proposing release changes.
+See the [native quickstart](rust/README.md), [security guidance](docs/SECURITY.md)
+and [release contract](docs/RELEASE_0_1.md).

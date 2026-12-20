@@ -161,50 +161,13 @@ def stage(archive, target, runtime):
     return digest(runtime / "runtime-manifest.json")
 
 
-def dependency_notices(target, root):
-    """Inventory locked crate notices; legal completeness still needs review."""
-    metadata = json.loads(subprocess.check_output(
+def dependency_notices(target, root, helper):
+    """Stage locked crate notice inventory with the native helper."""
+    metadata = subprocess.check_output(
         ["cargo", "metadata", "--locked", "--filter-platform", target, "--format-version", "1"],
-        cwd=ROOT / "rust", encoding="utf-8", timeout=120))
-    directory = root / "crate-notices"
-    directory.mkdir()
-    records = []
-    for pkg in sorted(metadata["packages"], key=lambda p: (p["name"], p["version"])):
-        source = Path(pkg["manifest_path"]).parent
-        origin = pkg["source"]
-        if origin is None:
-            if pkg["name"] == "tinybuilder":
-                continue
-            if (pkg["name"], pkg["version"], source) != (
-                    "crossterm", "0.29.0", ROOT / "rust/vendor/crossterm"):
-                raise ValueError("Unreviewed local crate")
-            origin = "path+vendor/crossterm"
-        dest = directory / (pkg["name"] + "-" + pkg["version"])
-        names = set()
-        for p in source.iterdir():
-            if p.is_file() and not p.is_symlink() and p.name.upper().startswith(
-                    ("LICENSE", "LICENCE", "COPYING", "NOTICE", "COPYRIGHT")):
-                names.add(p.name)
-        declared = pkg.get("license_file")
-        if declared and Path(declared).name == declared:
-            names.add(declared)
-        copied = []
-        for name in sorted(names):
-            p = source / name
-            if not p.is_file() or p.is_symlink():
-                continue
-            dest.mkdir(exist_ok=True)
-            shutil.copyfile(p, dest / name)
-            copied.append(name)
-        if origin == "path+vendor/crossterm" and "LICENSE" not in copied:
-            raise ValueError("Missing Crossterm license")
-        records.append({"name": pkg["name"], "version": pkg["version"],
-                        "source": origin, "license": pkg.get("license"),
-                        "declared_license_file": declared, "copied_notice_files": copied})
-    write_json(directory / "inventory.json", {
-        "status": "locked dependency notice inventory; not legal clearance",
-        "target": target, "packages": records,
-    })
+        cwd=ROOT / "rust", timeout=120)
+    subprocess.run([str(helper), str(ROOT / "rust"), target, str(root)],
+                   input=metadata, cwd=ROOT / "rust", check=True, timeout=120)
 
 
 def build(target, source_commit, output):
@@ -223,13 +186,17 @@ def build(target, source_commit, output):
                  archive, expected)
         manifest_hash = stage(archive, target, root / "runtime")
         env = dict(os.environ, TINYBUILDER_RUNTIME_MANIFEST_SHA256=manifest_hash)
-        subprocess.run(["cargo", "build", "--release", "--locked", "--target", target],
+        subprocess.run(["cargo", "build", "--release", "--locked", "--target", target,
+                        "--bin", "tinybuilder", "--example", "native_package_smoke",
+                        "--example", "crate_notices", "--example", "package_inventory"],
                        cwd=ROOT / "rust", env=env, check=True)
         binary = "tinybuilder.exe" if platform == "windows" else "tinybuilder"
         shutil.copy2(ROOT / "rust" / "target" / target / "release" / binary, root / binary)
         shutil.copy2(ROOT / "LICENSE", root / "LICENSE")
         shutil.copy2(ROOT / "docs" / "CANDIDATE_QUICKSTART.md", root / "README.md")
-        dependency_notices(target, root)
+        notices_name = "crate_notices.exe" if platform == "windows" else "crate_notices"
+        notices_helper = ROOT / "rust" / "target" / target / "release" / "examples" / notices_name
+        dependency_notices(target, root, notices_helper)
         with tempfile.TemporaryDirectory(prefix="tinybuilder smoke ") as project:
             project = Path(project)
             (project / "probe.txt").write_text("candidate-smoke-fact", encoding="utf-8")
@@ -262,8 +229,10 @@ def build(target, source_commit, output):
         server = "llama-server.exe" if platform == "windows" else "llama-server"
         subprocess.run([str(root / "runtime" / server), "--version"],
                        cwd=root / "runtime", env=runtime_env, check=True, timeout=30)
-        files = [{"path": p.relative_to(root).as_posix(), "bytes": p.stat().st_size,
-                  "sha256": digest(p)} for p in sorted(root.rglob("*")) if p.is_file()]
+        inventory_name = "package_inventory.exe" if platform == "windows" else "package_inventory"
+        inventory = ROOT / "rust" / "target" / target / "release" / "examples" / inventory_name
+        files = json.loads(subprocess.check_output(
+            [str(inventory), "record", str(root)], cwd=ROOT, timeout=120))
         write_json(root / "build.json", {
             "product_version": version, "source_commit": source_commit, "target": target,
             "runtime_revision": REVISION, "runtime_source_commit": UPSTREAM_COMMIT,
@@ -292,20 +261,16 @@ def build(target, source_commit, output):
                 with tarfile.open(package, "r:gz") as tar:
                     tar.extractall(destination, filter="data")
             installed = destination / name
-            for record in files:
-                p = installed / record["path"]
-                if p.stat().st_size != record["bytes"] or digest(p) != record["sha256"]:
-                    raise ValueError("Unpacked file hash mismatch")
+            subprocess.run([str(inventory), "verify", str(installed)],
+                           input=json.dumps(files).encode(), cwd=ROOT, check=True, timeout=120)
             project = destination / "separate project"
             project.mkdir()
             probe = project / "probe.txt"
             probe.write_text("unpacked-smoke-marker", encoding="utf-8")
-            result = subprocess.check_output(
-                [str(installed / binary), "app", "--project", str(project)],
-                input="\n/cat probe.txt\n/quit\n", text=True, encoding="utf-8",
-                cwd=project, timeout=30)
-            if "Model-free mode" not in result or "unpacked-smoke-marker" not in result:
-                raise ValueError("Unpacked first launch failed")
+            smoke_name = "native_package_smoke.exe" if platform == "windows" else "native_package_smoke"
+            smoke_checker = ROOT / "rust" / "target" / target / "release" / "examples" / smoke_name
+            subprocess.run([str(smoke_checker), str(installed / binary)],
+                           cwd=project, check=True, timeout=240)
             subprocess.run([str(installed / binary), "doctor", "--project", str(project),
                             "--runtime", str(installed / "runtime")],
                            cwd=project, check=True, timeout=30)

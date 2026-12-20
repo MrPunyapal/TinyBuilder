@@ -1,5 +1,14 @@
 # TinyBuilder project status
 
+## December 20, 2026 | Draft native tooling migration
+
+[PR #53](https://github.com/MrPunyapal/TinyBuilder/pull/53) moves the active
+build, package checks, scripted evidence and workflows to Rust. See the
+[migration record](research/2026-12-20-native-tooling.md) for the preserved
+base, limits and review gates. Use [native tooling](../tooling/README.md)
+on this branch. Older Python commands below are historical. No live attempt,
+new runtime authorization or qualification is implied by this work.
+
 ## December 18, 2026 | Milestone A.1, first live failure
 
 The one private Windows development attempt at [1b4a79c](https://github.com/MrPunyapal/TinyBuilder/commit/1b4a79c95c4ec49de7351261555f28e8091cb20a)

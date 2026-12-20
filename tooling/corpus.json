@@ -1,0 +1,218 @@
+[
+  {
+    "classes": {
+      "Group": "<?php\nnamespace App\\CodingV1;\nfinal class Group extends \\Illuminate\\Database\\Eloquent\\Model\n{\n    protected $table = 'groups';\n    public $timestamps = false;\n    public function items() { return $this->hasMany(Item::class, 'other_group_id'); }\n}\n",
+      "Item": "<?php\nnamespace App\\CodingV1;\nfinal class Item extends \\Illuminate\\Database\\Eloquent\\Model\n{\n    protected $table = 'items';\n    public $timestamps = false;\n}\n",
+      "Listing": "<?php\nnamespace App\\CodingV1;\nfinal class Listing\n{\n    public static function available(): array\n    {\n        return Item::query()->where('active', true)->orderBy('id')->pluck('id')->all();\n    }\n}\n",
+      "ListingController": "<?php\nnamespace App\\CodingV1;\nfinal class ListingController\n{\n    public static function show(bool $listed)\n    {\n        return response()->json(['listed'=>$listed], 200);\n    }\n}\n",
+      "Tax": "<?php\nnamespace App\\CodingV1;\nfinal class Tax\n{\n    public static function cents(int $net, bool $exempt): int\n    {\n        return 0;\n    }\n}\n"
+    },
+    "repo": "catalog",
+    "tasks": [
+      {
+        "changes": [
+          [
+            "Listing",
+            "where('active', true)->orderBy",
+            "where('active', true)->where('stock', '>', 0)->orderBy"
+          ]
+        ],
+        "name": "available_stock",
+        "prompt": "Show active items only when they have positive stock.",
+        "wrong": [
+          "where('active', true)->where('stock', '>=', 0)->orderBy"
+        ]
+      },
+      {
+        "changes": [
+          [
+            "Group",
+            "Item::class, 'other_group_id'",
+            "Item::class, 'group_id'"
+          ]
+        ],
+        "name": "group_inventory",
+        "prompt": "A group should list its own items through the primary group relationship.",
+        "wrong": [
+          "Item::class, 'group_id')->where('active', false"
+        ]
+      },
+      {
+        "changes": [
+          [
+            "Tax",
+            "return 0;",
+            "return $exempt ? 0 : intdiv($net, 10);"
+          ]
+        ],
+        "name": "exempt_tax",
+        "prompt": "Implement 10 percent tax rounded down in cents while keeping exempt items tax-free.",
+        "wrong": [
+          "return $exempt ? 0 : intdiv($net, 20);"
+        ]
+      },
+      {
+        "changes": [
+          [
+            "ListingController",
+            "['listed'=>$listed], 200",
+            "['listed'=>$listed], $listed ? 200 : 404"
+          ]
+        ],
+        "name": "listing_response",
+        "prompt": "Return a missing-resource status for unavailable listings while preserving the response shape.",
+        "wrong": [
+          "['listed'=>$listed], $listed ? 200 : 400"
+        ]
+      }
+    ]
+  },
+  {
+    "classes": {
+      "Booking": "<?php\nnamespace App\\CodingV1;\nfinal class Booking\n{\n    public static function remaining(int $occupied): int\n    {\n        return $occupied === 0 ? 8 : BookingRules::CAPACITY + $occupied;\n    }\n}\n",
+      "BookingRules": "<?php\nnamespace App\\CodingV1;\nfinal class BookingRules\n{\n    public const CAPACITY = 12;\n}\n",
+      "Contact": "<?php\nnamespace App\\CodingV1;\nfinal class Contact\n{\n    public static function rules(): array\n    {\n        return ['email'=>'required'];\n    }\n}\n",
+      "Reminder": "<?php\nnamespace App\\CodingV1;\nfinal class Reminder\n{\n    public static function hours(bool $urgent): int\n    {\n        return 24;\n    }\n}\n",
+      "Visibility": "<?php\nnamespace App\\CodingV1;\nfinal class Visibility\n{\n    public static function mayRead(int $viewer, int $owner, bool $staff): bool\n    {\n        return $staff;\n    }\n}\n"
+    },
+    "repo": "clinic",
+    "tasks": [
+      {
+        "changes": [
+          [
+            "Contact",
+            "'email'=>'required'",
+            "'email'=>'required|email'"
+          ]
+        ],
+        "name": "contact_channel",
+        "prompt": "Require a valid email for clinic reminders.",
+        "wrong": [
+          "'email'=>'required|string'"
+        ]
+      },
+      {
+        "changes": [
+          [
+            "Visibility",
+            "return $staff;",
+            "return $staff || $viewer === $owner;"
+          ]
+        ],
+        "name": "patient_visibility",
+        "prompt": "Allow staff and a patient to view that patient's record.",
+        "wrong": [
+          "return $staff || $viewer === $owner + 1;"
+        ]
+      },
+      {
+        "changes": [
+          [
+            "Reminder",
+            "return 24;",
+            "return $urgent ? 2 : 24;"
+          ]
+        ],
+        "name": "urgent_reminders",
+        "prompt": "Urgent reminders should go out two hours ahead. Keep ordinary reminders unchanged.",
+        "wrong": [
+          "return $urgent ? 3 : 24;"
+        ]
+      },
+      {
+        "changes": [
+          [
+            "BookingRules",
+            "CAPACITY = 12",
+            "CAPACITY = 8"
+          ],
+          [
+            "Booking",
+            "return $occupied === 0 ? 8 : BookingRules::CAPACITY + $occupied;",
+            "return max(0, BookingRules::CAPACITY - $occupied);"
+          ]
+        ],
+        "name": "booking_availability",
+        "prompt": "The clinic has eight seats. Availability must decrease as seats are booked and never be negative.",
+        "wrong": [
+          "CAPACITY = 9",
+          "return max(0, BookingRules::CAPACITY - $occupied);"
+        ]
+      }
+    ]
+  },
+  {
+    "classes": {
+      "Header": "<?php\nnamespace App\\CodingV1;\nfinal class Header\n{\n    public static function priority(string $header): string\n    {\n        return strtolower($header);\n    }\n}\n",
+      "ParcelIntake": "<?php\nnamespace App\\CodingV1;\nfinal class ParcelIntake\n{\n    public static function accepts(int $weight): bool\n    {\n        return $weight <= ParcelLimit::MAX_WEIGHT;\n    }\n}\n",
+      "ParcelLimit": "<?php\nnamespace App\\CodingV1;\nfinal class ParcelLimit\n{\n    public const MAX_WEIGHT = 25;\n}\n",
+      "PickupQuote": "<?php\nnamespace App\\CodingV1;\nfinal class PickupQuote\n{\n    public static function cents(int $kilometers, bool $rural): int\n    {\n        return 450 + 25 * $kilometers;\n    }\n}\n",
+      "Timing": "<?php\nnamespace App\\CodingV1;\nfinal class Timing\n{\n    public static function late(int $elapsed, int $deadline): bool\n    {\n        return $elapsed >= $deadline;\n    }\n}\n"
+    },
+    "repo": "dispatch",
+    "tasks": [
+      {
+        "changes": [
+          [
+            "Header",
+            "strtolower($header)",
+            "strtolower(trim($header))"
+          ]
+        ],
+        "name": "priority_normalization",
+        "prompt": "Inbound priority values should be case-insensitive and tolerate surrounding whitespace.",
+        "wrong": [
+          "strtolower(ltrim($header))"
+        ]
+      },
+      {
+        "changes": [
+          [
+            "Timing",
+            "$elapsed >= $deadline",
+            "$elapsed > $deadline"
+          ]
+        ],
+        "name": "deadline_boundary",
+        "prompt": "A delivery arriving exactly on the deadline should still be on time.",
+        "wrong": [
+          "$elapsed >= $deadline - 1"
+        ]
+      },
+      {
+        "changes": [
+          [
+            "PickupQuote",
+            "450 + 25 * $kilometers",
+            "450 + 25 * $kilometers + ($rural ? 100 : 0)"
+          ]
+        ],
+        "name": "rural_quote",
+        "prompt": "Add a 100-cent surcharge to rural pickups. Keep urban pricing intact.",
+        "wrong": [
+          "450 + 25 * $kilometers + ($rural ? 50 : 0)"
+        ]
+      },
+      {
+        "changes": [
+          [
+            "ParcelLimit",
+            "MAX_WEIGHT = 25",
+            "MAX_WEIGHT = 20"
+          ],
+          [
+            "ParcelIntake",
+            "return $weight <= ParcelLimit::MAX_WEIGHT;",
+            "return $weight > 0 && $weight <= ParcelLimit::MAX_WEIGHT;"
+          ]
+        ],
+        "name": "parcel_weight",
+        "prompt": "Set the shared parcel limit to 20 kilograms and accept only positive weights up to that limit.",
+        "wrong": [
+          "MAX_WEIGHT = 19",
+          "return $weight > 0 && $weight <= ParcelLimit::MAX_WEIGHT;"
+        ]
+      }
+    ]
+  }
+]

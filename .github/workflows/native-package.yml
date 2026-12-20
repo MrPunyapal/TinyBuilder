@@ -25,9 +25,6 @@ jobs:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
           persist-credentials: false
-      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065
-        with:
-          python-version: '3.12'
       - name: Verify Linux packaging baseline
         if: matrix.target == 'x86_64-unknown-linux-gnu'
         run: |
@@ -36,11 +33,22 @@ jobs:
           test "$glibc" = "glibc 2.35"
       - run: rustup toolchain install 1.88.0 --profile minimal
       - run: rustup override set 1.88.0
-      - run: python -m unittest discover -s acceptance -p test_runtime_evidence.py -v
-      - run: python -m unittest discover -s acceptance -p test_runtime_upgrade_evidence.py -v
-      - run: python -m unittest discover -s acceptance -p test_package_native.py -v
-      - run: python -m unittest discover -s acceptance -p test_qualify_packaged_read.py -v
-      - run: python acceptance/package_native.py --target ${{ matrix.target }} --source-commit ${{ github.sha }} --output candidate-dist
+      - name: Test locked build tools and prepare the application dependencies
+        run: |
+          cargo fetch --manifest-path tooling/Cargo.toml --locked
+          cargo fetch --manifest-path rust/Cargo.toml --locked --target ${{ matrix.target }}
+          cargo test --manifest-path tooling/Cargo.toml --locked --offline
+      - name: Prepare the pinned input and run manual package checks
+        shell: bash
+        env:
+          TARGET: ${{ matrix.target }}
+        run: |
+          set -euo pipefail
+          tool=(cargo run --manifest-path tooling/Cargo.toml --locked --offline --)
+          source_url="$("${tool[@]}" source "$TARGET")"
+          archive="$RUNNER_TEMP/llama-input"
+          curl --proto '=https' --proto-redir '=https' -fLsS --max-filesize 134217728 --max-time 120 "$source_url" -o "$archive"
+          "${tool[@]}" package "$TARGET" "$GITHUB_SHA" "$archive" candidate-dist
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
           name: unqualified-native-${{ matrix.target }}-${{ github.sha }}

@@ -16,5 +16,10 @@ jobs:
         with:
           persist-credentials: false
           ref: ${{ github.event.pull_request.head.sha || github.sha }}
-      - run: python3 .agents/test_check_guidance.py
-      - run: python3 .agents/check_guidance.py
+      - run: rustup toolchain install 1.88.0 --profile minimal
+      - name: Test and run guidance checker without Python
+        run: |
+          rustc +1.88.0 --edition=2021 --test .agents/check_guidance.rs -D warnings -o "$RUNNER_TEMP/guidance-tests"
+          "$RUNNER_TEMP/guidance-tests"
+          rustc +1.88.0 --edition=2021 .agents/check_guidance.rs -D warnings -o "$RUNNER_TEMP/check-guidance"
+          "$RUNNER_TEMP/check-guidance" .
