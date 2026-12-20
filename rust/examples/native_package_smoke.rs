@@ -17,10 +17,20 @@ fn run(
     home: &Path,
     label: &str,
     args: &[&str],
-    marker: &str,
+    markers: &[&str],
 ) -> Result<()> {
     let out = home.join(format!("{label}.stdout"));
     let err = home.join(format!("{label}.stderr"));
+    let stdin = if label == "first_launch" {
+        let input = home.join("first-launch.stdin");
+        fs::write(
+            &input,
+            format!("\n/cat probe.txt\n/search {}\n/quit\n", PROBE.trim()),
+        )?;
+        Stdio::from(File::open(input)?)
+    } else {
+        Stdio::null()
+    };
     let mut cmd = Command::new(binary);
     cmd.current_dir(project)
         .args(args)
@@ -35,7 +45,7 @@ fn run(
         .env("TEMP", home)
         .env("TMP", home)
         .env("TMPDIR", home)
-        .stdin(Stdio::null())
+        .stdin(stdin)
         .stdout(File::create(&out)?)
         .stderr(File::create(&err)?);
     // Windows may need its system directory for DLL loading. No inherited PATH,
@@ -76,8 +86,9 @@ fn run(
             .all(|path| fs::metadata(path).is_ok_and(|meta| meta.len() <= OUTPUT_LIMIT)),
         "{label}: output limit exceeded"
     );
+    let stdout = fs::read_to_string(out)?;
     ensure!(
-        fs::read_to_string(out)?.contains(marker),
+        markers.iter().all(|marker| stdout.contains(marker)),
         "{label}: expected evidence missing"
     );
     println!("{label}: pass");
@@ -101,14 +112,14 @@ fn smoke(binary: &Path) -> Result<()> {
     fs::create_dir(&project)?;
     let probe = project.join("probe.txt");
     fs::write(&probe, PROBE)?;
-    run(&binary, &project, &home, "help", &["--help"], "Usage:")?;
+    run(&binary, &project, &home, "help", &["--help"], &["Usage:"])?;
     run(
         &binary,
         &project,
         &home,
         "version",
         &["--version"],
-        "tinybuilder ",
+        &["tinybuilder "],
     )?;
     run(
         &binary,
@@ -116,7 +127,7 @@ fn smoke(binary: &Path) -> Result<()> {
         &home,
         "doctor",
         &["doctor", "--project", "."],
-        "Native Rust executable",
+        &["Native Rust executable"],
     )?;
     run(
         &binary,
@@ -124,7 +135,7 @@ fn smoke(binary: &Path) -> Result<()> {
         &home,
         "read",
         &["read", "probe.txt", "--project", "."],
-        PROBE.trim(),
+        &[PROBE.trim()],
     )?;
     run(
         &binary,
@@ -132,7 +143,7 @@ fn smoke(binary: &Path) -> Result<()> {
         &home,
         "search",
         &["search", PROBE.trim(), "--project", "."],
-        "probe.txt",
+        &["probe.txt"],
     )?;
     run(
         &binary,
@@ -140,7 +151,19 @@ fn smoke(binary: &Path) -> Result<()> {
         &home,
         "inspect",
         &["inspect", "What is in probe.txt?", "--project", "."],
-        PROBE.trim(),
+        &[PROBE.trim()],
+    )?;
+    run(
+        &binary,
+        &project,
+        &home,
+        "first_launch",
+        &["app", "--project", "."],
+        &[
+            "Model-free mode",
+            "File read verified: probe.txt",
+            "probe.txt:1: tinybuilder-package-smoke-fact",
+        ],
     )?;
     let paths = fs::read_dir(&project)?
         .map(|entry| entry.map(|e| e.path()))

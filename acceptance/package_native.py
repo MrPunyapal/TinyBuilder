@@ -223,7 +223,8 @@ def build(target, source_commit, output):
                  archive, expected)
         manifest_hash = stage(archive, target, root / "runtime")
         env = dict(os.environ, TINYBUILDER_RUNTIME_MANIFEST_SHA256=manifest_hash)
-        subprocess.run(["cargo", "build", "--release", "--locked", "--target", target],
+        subprocess.run(["cargo", "build", "--release", "--locked", "--target", target,
+                        "--bin", "tinybuilder", "--example", "native_package_smoke"],
                        cwd=ROOT / "rust", env=env, check=True)
         binary = "tinybuilder.exe" if platform == "windows" else "tinybuilder"
         shutil.copy2(ROOT / "rust" / "target" / target / "release" / binary, root / binary)
@@ -300,12 +301,10 @@ def build(target, source_commit, output):
             project.mkdir()
             probe = project / "probe.txt"
             probe.write_text("unpacked-smoke-marker", encoding="utf-8")
-            result = subprocess.check_output(
-                [str(installed / binary), "app", "--project", str(project)],
-                input="\n/cat probe.txt\n/quit\n", text=True, encoding="utf-8",
-                cwd=project, timeout=30)
-            if "Model-free mode" not in result or "unpacked-smoke-marker" not in result:
-                raise ValueError("Unpacked first launch failed")
+            smoke_name = "native_package_smoke.exe" if platform == "windows" else "native_package_smoke"
+            smoke_checker = ROOT / "rust" / "target" / target / "release" / "examples" / smoke_name
+            subprocess.run([str(smoke_checker), str(installed / binary)],
+                           cwd=project, check=True, timeout=240)
             subprocess.run([str(installed / binary), "doctor", "--project", str(project),
                             "--runtime", str(installed / "runtime")],
                            cwd=project, check=True, timeout=30)
