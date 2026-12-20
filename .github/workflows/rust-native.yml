@@ -44,12 +44,7 @@ jobs:
         run: |
           binary="target/${{ matrix.target }}/release/tinybuilder"
           if [ "${{ runner.os }}" = Windows ]; then binary="$binary.exe"; fi
-          "$binary" --help
-          "$binary" doctor --project .
-          "$binary" read Cargo.toml --project .
-          "$binary" search 'tinybuilder' --project .
-          "$binary" inspect "Explain Cargo.toml" --project .
-          "$binary" --version
+          cargo run --release --locked --example native_package_smoke --target ${{ matrix.target }} -- "$binary"
       - name: Model-free file operation benchmark
         if: runner.os == 'Linux'
         run: |
