@@ -188,7 +188,7 @@ def build(target, source_commit, output):
         env = dict(os.environ, TINYBUILDER_RUNTIME_MANIFEST_SHA256=manifest_hash)
         subprocess.run(["cargo", "build", "--release", "--locked", "--target", target,
                         "--bin", "tinybuilder", "--example", "native_package_smoke",
-                        "--example", "crate_notices"],
+                        "--example", "crate_notices", "--example", "package_inventory"],
                        cwd=ROOT / "rust", env=env, check=True)
         binary = "tinybuilder.exe" if platform == "windows" else "tinybuilder"
         shutil.copy2(ROOT / "rust" / "target" / target / "release" / binary, root / binary)
@@ -229,8 +229,10 @@ def build(target, source_commit, output):
         server = "llama-server.exe" if platform == "windows" else "llama-server"
         subprocess.run([str(root / "runtime" / server), "--version"],
                        cwd=root / "runtime", env=runtime_env, check=True, timeout=30)
-        files = [{"path": p.relative_to(root).as_posix(), "bytes": p.stat().st_size,
-                  "sha256": digest(p)} for p in sorted(root.rglob("*")) if p.is_file()]
+        inventory_name = "package_inventory.exe" if platform == "windows" else "package_inventory"
+        inventory = ROOT / "rust" / "target" / target / "release" / "examples" / inventory_name
+        files = json.loads(subprocess.check_output(
+            [str(inventory), "record", str(root)], cwd=ROOT, timeout=120))
         write_json(root / "build.json", {
             "product_version": version, "source_commit": source_commit, "target": target,
             "runtime_revision": REVISION, "runtime_source_commit": UPSTREAM_COMMIT,
@@ -259,10 +261,8 @@ def build(target, source_commit, output):
                 with tarfile.open(package, "r:gz") as tar:
                     tar.extractall(destination, filter="data")
             installed = destination / name
-            for record in files:
-                p = installed / record["path"]
-                if p.stat().st_size != record["bytes"] or digest(p) != record["sha256"]:
-                    raise ValueError("Unpacked file hash mismatch")
+            subprocess.run([str(inventory), "verify", str(installed)],
+                           input=json.dumps(files).encode(), cwd=ROOT, check=True, timeout=120)
             project = destination / "separate project"
             project.mkdir()
             probe = project / "probe.txt"
