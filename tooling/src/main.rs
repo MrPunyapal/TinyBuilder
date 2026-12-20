@@ -1,0 +1,34 @@
+mod archive;
+mod runtime;
+use std::path::Path;
+
+fn repo() -> &'static Path {
+    Path::new(env!("CARGO_MANIFEST_DIR")).parent().unwrap()
+}
+
+fn main() -> anyhow::Result<()> {
+    let args = std::env::args().skip(1).collect::<Vec<_>>();
+    match args.as_slice() {
+        [cmd, target] if cmd == "source" => {
+            let pin = runtime::PINS
+                .iter()
+                .find(|p| p.target == target)
+                .ok_or_else(|| anyhow::anyhow!("Unknown target"))?;
+            println!(
+                "https://github.com/ggml-org/llama.cpp/releases/download/{}/{}",
+                runtime::REV,
+                pin.file
+            );
+        }
+        [cmd, target, archive, dest] if cmd == "stage" => {
+            let pin = runtime::PINS
+                .iter()
+                .find(|p| p.target == target)
+                .ok_or_else(|| anyhow::anyhow!("Unknown target"))?;
+            let digest = runtime::stage(pin, Path::new(archive), Path::new(dest))?;
+            println!("Unqualified input {} manifest {digest}", runtime::UPSTREAM);
+        }
+        _ => anyhow::bail!("Expected source TARGET or stage TARGET ARCHIVE NEW_DIRECTORY"),
+    }
+    Ok(())
+}
