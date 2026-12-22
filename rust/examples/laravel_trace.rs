@@ -23,7 +23,6 @@ mod fixture;
 #[allow(dead_code)]
 #[path = "smoke/identity.rs"]
 mod identity;
-#[cfg(windows)]
 #[allow(dead_code)]
 #[path = "smoke/policy.rs"]
 mod policy;
@@ -34,7 +33,6 @@ mod smoke;
 #[allow(dead_code)]
 #[path = "smoke/windows.rs"]
 mod windows;
-#[cfg(windows)]
 #[allow(dead_code)]
 #[path = "smoke/wire.rs"]
 mod wire;
@@ -285,6 +283,10 @@ fn artifact(server: &str, model: &str) -> Result<()> {
 #[path = "laravel/live.rs"]
 mod live;
 
+#[path = "laravel/labels.rs"]
+#[allow(dead_code)] // Response scoring is offline only until a separately reviewed binding.
+mod labels;
+
 fn run() -> Result<()> {
     let args: Vec<_> = std::env::args().skip(1).collect();
     let Some(root) = args.first() else {
@@ -295,6 +297,9 @@ fn run() -> Result<()> {
     identity::plain(Path::new(root))?;
     let input = collect(&Project::new(Path::new(root))?)?;
     verify(&input)?;
+    if args.len() == 2 && args[1] == "--preview-labels" {
+        return labels::preview(&input);
+    }
     INPUT.set(input).unwrap();
     if args.len() == 1 {
         println!(
