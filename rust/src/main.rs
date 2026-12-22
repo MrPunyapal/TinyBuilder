@@ -51,6 +51,7 @@ enum Command {
         query: String,
         #[arg(long, default_value=".")] project: PathBuf,
     },
+    /// Check the project and the packaged runtime inventory without loading a model.
     Doctor {
         #[arg(long, default_value=".")] project: PathBuf,
         #[arg(long)] runtime: Option<PathBuf>,
@@ -122,10 +123,16 @@ fn grounded(project:&Project,server:&Runtime,text:&str)->Result<()> {
     show(&answer);
     Ok(())
 }
+// Normalize only Windows line endings in displayed source. Keep isolated
+// control bytes escaped and leave model responses and source bytes untouched.
+fn show_source(text: &str) {
+    show(&text.replace("\r\n", "\n"));
+}
+
 fn inspect(project: &Project, question: &str) -> Result<()> {
     let c = tinybuilder::context::retrieve(project, question)?;
     display_context(&c);
-    for f in c.files { println!("Source: {}", terminal(&f.path)); show(&f.text); }
+    for f in c.files { println!("Source: {}", terminal(&f.path)); show_source(&f.text); }
     Ok(())
 }
 fn help() {
@@ -144,7 +151,7 @@ fn app(project: Option<PathBuf>, runtime_dir: Option<PathBuf>, model: Option<Pat
     let mut server = match model {
         Some(path) => Some(start_model(&runtime_dir, &path)?),
         None => {
-            println!("Use an existing GGUF for AI, or continue without a model.");
+            println!("Press Enter for model-free inspection. Use AI only with a separately qualified runtime and model.");
             match entered_path("Existing GGUF path (blank = model-free): ")? {
                 Some(path) => match start_model(&runtime_dir, &path) {
                     Ok(runtime) => Some(runtime),
@@ -157,7 +164,7 @@ fn app(project: Option<PathBuf>, runtime_dir: Option<PathBuf>, model: Option<Pat
     if server.is_some() {
         println!("Ready. Ask a natural-language project question.");
     } else {
-        println!("Model-free mode. Use /cat, /search or /inspect. Use /model to load a GGUF.");
+        println!("Model-free mode. Use /cat, /search or /inspect. Use /help for commands.");
     }
     help();
     let mut protocol = Protocol::Native;
@@ -217,7 +224,7 @@ fn app(project: Option<PathBuf>, runtime_dir: Option<PathBuf>, model: Option<Pat
             }
             _ if line.starts_with("/cat ") => {
                 match project.read(line[5..].trim()) {
-                    Ok(read) => { println!("File read verified: {}", terminal(&read.path)); show(&read.text); if read.truncated { println!("[Truncated]"); } }
+                    Ok(read) => { println!("File read verified: {}", terminal(&read.path)); show_source(&read.text); if read.truncated { println!("[Truncated]"); } }
                     Err(_) => println!("Read rejected or unavailable."),
                 }
             }
@@ -283,7 +290,7 @@ fn run() -> Result<()> {
         }
         Command::Read {path,project} => {
             let result = Project::new(&project)?.read(&path)?;
-            println!("File read verified: {}", terminal(&result.path)); show(&result.text);
+            println!("File read verified: {}", terminal(&result.path)); show_source(&result.text);
             if result.truncated { println!("[Truncated]"); }
             Ok(())
         }
@@ -291,7 +298,24 @@ fn run() -> Result<()> {
         Command::Doctor {project,runtime} => {
             ensure!(Project::new(&project)?.root().is_dir(),"Project unavailable");
             println!("Project directory valid. Native Rust executable.");
-            if let Some(root) = runtime { runtime::verify_runtime(&root)?; println!("Runtime inventory verified (not authenticated distribution evidence)."); }
+            // Never scan adjacent directories from an unbound development build.
+            let bundled = option_env!("TINYBUILDER_RUNTIME_MANIFEST_SHA256").is_some();
+            let root = match runtime {
+                Some(path) => Some(path),
+                None if bundled => Some(std::env::current_exe()?.parent()
+                    .context("Executable directory unavailable")?.join("runtime")),
+                None => None,
+            };
+            if let Some(root) = root {
+                ensure!(root.is_absolute(), "Use --runtime with an absolute trusted directory");
+                let revision = runtime::verified_revision(&root)
+                    .map_err(|err| anyhow::anyhow!("Runtime inventory check failed. Check the complete runtime directory. {err}"))?;
+                println!("Runtime inventory verified for {}. This does not qualify inference or authenticate distribution.", terminal(&revision));
+            } else {
+                println!("Runtime not checked. Use --runtime with an absolute trusted directory.");
+            }
+            println!("Model-free checks only. No model or server started.");
+            println!("For interactive inspection, run tinybuilder tui --project PATH.");
             Ok(())
         }
     }

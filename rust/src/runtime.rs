@@ -76,6 +76,10 @@ fn valid_name(name: &str) -> bool {
 pub fn verify_runtime(root: &Path) -> Result<PathBuf> {
     verify_inventory(root).map(|(exe, _)| exe)
 }
+/// Return the revision from the same inventory check used at startup.
+pub fn verified_revision(root: &Path) -> Result<String> {
+    verify_inventory(root).map(|(_, revision)| revision)
+}
 fn verify_inventory(root: &Path) -> Result<(PathBuf, String)> {
     ensure!(root.is_absolute(), "Use an absolute trusted runtime directory");
     let root_meta = root.symlink_metadata()?;
@@ -348,12 +352,14 @@ mod tests {
             let path = root.join("runtime-manifest.json");
             fs::write(&path, serde_json::to_vec(&manifest).unwrap()).unwrap();
             assert_eq!(verify_runtime(root).unwrap(), root.canonicalize().unwrap().join(exe));
+            assert_eq!(verified_revision(root).unwrap(), revision);
             let mut wrong = manifest.clone();
             wrong["revision"] = serde_json::json!("unknown");
             fs::write(&path, serde_json::to_vec(&wrong).unwrap()).unwrap();
             assert!(verify_runtime(root).is_err());
             fs::write(&path, serde_json::to_vec(&manifest).unwrap()).unwrap();
             fs::write(root.join(exe), b"changed").unwrap();
+            assert!(verified_revision(root).is_err());
             assert!(verify_runtime(root).is_err());
         }
     }

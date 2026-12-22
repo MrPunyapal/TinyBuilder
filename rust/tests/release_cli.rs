@@ -60,3 +60,39 @@ fn interactive_first_launch_works_without_runtime_or_model() {
     assert_eq!(fs::read_to_string(path).unwrap(), "model-free-marker\n");
     assert_eq!(fs::read_dir(dir.path()).unwrap().count(), 1);
 }
+
+#[test]
+fn source_display_normalizes_crlf_but_escapes_other_controls() {
+    let dir = tempfile::tempdir().unwrap();
+    let path = dir.path().join("probe.txt");
+    let original = b"first\r\nsecond\rhidden\x1b[2J\r\n";
+    fs::write(&path, original).unwrap();
+    for verb in ["read", "inspect"] {
+        let output = cli().args([verb, "probe.txt", "--project"]).arg(dir.path()).output().unwrap();
+        assert!(output.status.success());
+        let out = String::from_utf8(output.stdout).unwrap();
+        assert!(out.contains("| first\n| second\\u{d}hidden\\u{1b}[2J\n"), "{out:?}");
+        assert!(!out.contains('\x1b'));
+    }
+    assert_eq!(fs::read(path).unwrap(), original);
+}
+
+#[test]
+fn doctor_distinguishes_project_only_from_runtime_checks() {
+    let dir = tempfile::tempdir().unwrap();
+    let doctor = || {
+        let mut cmd = cli();
+        cmd.args(["doctor", "--project"]).arg(dir.path());
+        cmd
+    };
+    let project = doctor().output().unwrap();
+    assert!(project.status.success());
+    let text = String::from_utf8(project.stdout).unwrap();
+    assert!(text.contains("Runtime not checked") && text.contains("No model or server started"));
+    let missing = doctor().arg("--runtime").arg(dir.path()).output().unwrap();
+    assert!(!missing.status.success());
+    assert!(String::from_utf8_lossy(&missing.stderr).contains("Runtime inventory check failed"));
+    let relative = doctor().args(["--runtime", "runtime"]).output().unwrap();
+    assert!(!relative.status.success());
+    assert!(String::from_utf8_lossy(&relative.stderr).contains("absolute trusted directory"));
+}
