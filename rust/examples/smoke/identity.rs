@@ -24,7 +24,7 @@ pub struct Pins {
     pub tokens: Vec<u32>,
     pub record: String,
     pub driver: String,
-    _locks: Vec<File>,
+    pub(super) _locks: Vec<File>,
 }
 
 pub(super) fn plain(p: &Path) -> Result<()> {
@@ -62,7 +62,7 @@ pub(super) fn plain(p: &Path) -> Result<()> {
     Ok(())
 }
 
-fn lock(p: &Path, max: u64) -> Result<File> {
+pub(super) fn lock(p: &Path, max: u64) -> Result<File> {
     plain(p)?;
     // FILE_SHARE_READ only. Keep the handle until cleanup.
     let f = OpenOptions::new()
@@ -78,7 +78,7 @@ fn lock(p: &Path, max: u64) -> Result<File> {
     Ok(f)
 }
 
-fn digest(mut f: &File) -> Result<String> {
+pub(super) fn digest(mut f: &File) -> Result<String> {
     let mut h = Sha256::new();
     std::io::copy(&mut f, &mut h)?;
     Ok(format!("{:x}", h.finalize()))
@@ -132,7 +132,7 @@ fn bindings<'a>(
     Ok((record, source))
 }
 
-fn elevation() -> Option<u32> {
+pub(super) fn elevation() -> Option<u32> {
     use std::ffi::c_void;
     type Handle = *mut c_void;
     #[link(name = "kernel32")]
@@ -162,7 +162,7 @@ fn elevation() -> Option<u32> {
     (ok != 0 && closed != 0 && written == 4).then_some(elevated)
 }
 
-fn check_elevation(value: Option<u32>) -> Result<()> {
+pub(super) fn check_elevation(value: Option<u32>) -> Result<()> {
     ensure!(value == Some(0), "elevated or unknown token");
     Ok(())
 }

@@ -112,6 +112,16 @@ fn rate(v: &Value, key: &str, expected: f64) -> Result<()> {
 }
 
 pub fn completion(v: &Value, alias: &str, build: &str, prompt: u64) -> Result<Value> {
+    exact_completion(v, alias, build, prompt, "OK")
+}
+
+pub(super) fn exact_completion(
+    v: &Value,
+    alias: &str,
+    build: &str,
+    prompt: u64,
+    expected: &str,
+) -> Result<Value> {
     reserve(prompt)?;
     fields(
         v,
@@ -145,7 +155,7 @@ pub fn completion(v: &Value, alias: &str, build: &str, prompt: u64) -> Result<Va
     ensure!(
         v["choices"]
             == json!([{"index":0,"finish_reason":"stop",
-        "message":{"role":"assistant","content":"OK"}}]),
+        "message":{"role":"assistant","content":expected}}]),
         "unexpected choice"
     );
     let u = &v["usage"];
