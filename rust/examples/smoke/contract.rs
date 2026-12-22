@@ -7,6 +7,7 @@ use serde::{
 use serde_json::{json, Map, Value};
 use std::fmt;
 
+pub const CHAT_LIMIT: usize = 256;
 pub const CONTEXT: u64 = 4096;
 pub const RESERVE: u64 = 16;
 pub const LIMIT: usize = 2 * 1024 * 1024;
@@ -224,6 +225,11 @@ pub fn synthetic(alias: &str) -> Value {
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn historical_chat_cap() {
+        assert_eq!(CHAT_LIMIT, 256);
+    }
+
     #[test]
     fn reject_ambiguous_json() {
         for s in [

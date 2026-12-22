@@ -131,8 +131,12 @@ fn excerpts(project: &Project) -> Result<(String, String)> {
     input.push_str(&format!("\n{FORMAT}"));
     Ok((input, hash(files.join("\0"))))
 }
+fn render(input: &str) -> String {
+    format!("<|im_start|>system\nYou are Qwen, created by Alibaba Cloud. You are a helpful assistant.<|im_end|>\n<|im_start|>user\n{input}<|im_end|>\n<|im_start|>assistant\n")
+}
+
 fn verify(input: &str) -> Result<()> {
-    let rendered=format!("<|im_start|>system\nYou are Qwen, created by Alibaba Cloud. You are a helpful assistant.<|im_end|>\n<|im_start|>user\n{input}<|im_end|>\n<|im_start|>assistant\n");
+    let rendered = render(input);
     ensure!(
         rendered.len() == 2453 && hash(rendered) == PROMPT,
         "source or prompt drift"
@@ -170,6 +174,8 @@ fn answer(input: &str, selections: &str) -> Result<String> {
 #[allow(dead_code, unused_imports)]
 mod contract {
     use super::*;
+    // Exact compact body for the frozen input and 36-byte live alias.
+    pub const CHAT_LIMIT: usize = 2515;
     pub use smoke::{decode, interruptible, reserve, synthetic, CONTEXT, LIMIT};
     pub fn request(alias: &str) -> Value {
         let mut body = smoke::request(alias);
@@ -289,6 +295,7 @@ mod tests {
     }
     #[test]
     fn pins_and_budget() {
+        assert_eq!(contract::CHAT_LIMIT, 2515);
         assert!(artifact(SERVER, MODEL).is_ok());
         assert!(artifact(
             "7405c3c0bf333fcaa35a51abfecb232d8bfa32da42bcfb97ef0d0cdb0d72228c",
@@ -307,7 +314,34 @@ mod tests {
         )?))?)?;
         verify(&input)?;
         INPUT.set(input.clone()).unwrap();
-        let body = contract::request("test");
+        let body = contract::request(&format!("tinybuilder-{}", "A".repeat(24)));
+        assert_eq!(body["max_tokens"], 16);
+        assert_eq!(IDS.len(), 712);
+        #[cfg(windows)]
+        {
+            let tokenize =
+                json!({"content":render(&input),"add_special":true,"parse_special":true});
+            for (path, payload) in [
+                ("/apply-template", &body),
+                ("/tokenize", &tokenize),
+                (wire::COUNT, &body),
+                (wire::CHAT, &body),
+            ] {
+                let expected = if path == "/tokenize" { 2574 } else { 2515 };
+                assert_eq!(
+                    wire::request_body(path, Some(payload))?.len(),
+                    expected,
+                    "{path}"
+                );
+            }
+            let mut over = body.clone();
+            over["messages"][0]["content"] = json!(format!("{input}x"));
+            assert_eq!(over.to_string().len(), 2516);
+            assert!(wire::request_body(wire::CHAT, Some(&over)).is_err());
+            for path in ["/health", "/props", "/v1/models"] {
+                assert!(wire::request_body(path, None)?.is_empty());
+            }
+        }
         assert_eq!(body["messages"][0]["content"], input);
         assert!(!input.contains(ANSWER) && body.get("tools").is_none());
         assert!(verify(&input.replace("max:100", "max:120")).is_err());

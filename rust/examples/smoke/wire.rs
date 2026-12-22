@@ -188,6 +188,20 @@ fn exchange(
     Ok((code, value))
 }
 
+pub(super) fn request_body(path: &str, payload: Option<&Value>) -> Result<String> {
+    let body = payload.map(Value::to_string).unwrap_or_default();
+    ensure!(
+        body.len()
+            <= if path == CHAT {
+                contract::CHAT_LIMIT
+            } else {
+                4096
+            },
+        "request limit"
+    );
+    Ok(body)
+}
+
 impl Session {
     #[cfg(windows)]
     fn owned(&self) -> Result<bool> {
@@ -232,11 +246,7 @@ impl Session {
         }
         at.phase = Some("request");
         let method = if payload.is_some() { "POST" } else { "GET" };
-        let body = payload.map(Value::to_string).unwrap_or_default();
-        ensure!(
-            body.len() <= if path == CHAT { 256 } else { 4096 },
-            "request limit"
-        );
+        let body = request_body(path, payload)?;
         let auth = key
             .map(|k| format!("Authorization: Bearer {k}\r\n"))
             .unwrap_or_default();
@@ -367,6 +377,22 @@ mod tests {
         assert_eq!(report["http_status"], 500);
         assert_eq!(report["reason"], "unexpected HTTP status");
         assert!(!report.to_string().contains("SECRET"));
+    }
+
+    #[test]
+    fn serialized_request_boundaries() {
+        for (path, cap) in [
+            (CHAT, contract::CHAT_LIMIT),
+            (COUNT, 4096),
+            ("/apply-template", 4096),
+            ("/tokenize", 4096),
+        ] {
+            // Include the JSON quotes in the byte limit.
+            let exact = Value::String("x".repeat(cap - 2));
+            let over = Value::String("x".repeat(cap - 1));
+            assert_eq!(request_body(path, Some(&exact)).unwrap().len(), cap);
+            assert!(request_body(path, Some(&over)).is_err());
+        }
     }
 
     #[test]
