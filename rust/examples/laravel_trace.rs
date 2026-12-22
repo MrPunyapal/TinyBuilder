@@ -8,7 +8,6 @@ use tinybuilder::project::Project;
 #[cfg(windows)]
 #[path = "smoke/development.rs"]
 mod admission;
-#[cfg(windows)]
 #[allow(dead_code)]
 #[path = "smoke/diagnostic.rs"]
 mod diagnostic;
@@ -171,6 +170,80 @@ fn answer(input: &str, selections: &str) -> Result<String> {
     Ok(out)
 }
 
+// Only called after strict validation rejects a choice. Never retain JSON or
+// attempt to interpret actions. For multiple choices, inspect no individual item.
+fn rejected_choice(choices: &Value) -> diagnostic::RejectedChoice {
+    let mut result = diagnostic::RejectedChoice {
+        count: None,
+        shape: "not_array",
+        finish: "unavailable",
+        content: "unavailable",
+    };
+    let Some(items) = choices.as_array() else {
+        return result;
+    };
+    result.count = Some(items.len().min(4096) as u16);
+    let [choice] = items.as_slice() else {
+        result.shape = if items.is_empty() {
+            "empty"
+        } else {
+            "multiple"
+        };
+        return result;
+    };
+    let message = &choice["message"];
+    result.finish = match choice.get("finish_reason") {
+        None => "missing",
+        Some(value) => match value.as_str() {
+            Some("stop") => "stop",
+            Some("length") => "length",
+            Some("tool_calls") => "tool_calls",
+            Some("function_call") => "function_call",
+            Some("content_filter") => "content_filter",
+            Some(_) => "other",
+            None => "invalid",
+        },
+    };
+    result.shape = if message.get("tool_calls").is_some() || message.get("function_call").is_some()
+    {
+        "tool_fields"
+    } else if choice["index"] != 0
+        || message["role"] != "assistant"
+        || choice.get("finish_reason").is_none()
+        || message.get("content").is_none()
+    {
+        "malformed"
+    } else if choice.as_object().map(|m| m.len()) != Some(3)
+        || message.as_object().map(|m| m.len()) != Some(2)
+    {
+        "extra_fields"
+    } else {
+        "standard_fields"
+    };
+    result.content = match message.get("content") {
+        None => "missing",
+        Some(value) => match value.as_str() {
+            Some(ANSWER) => "exact",
+            Some(text) if selector_shape(text) => "five_selectors",
+            Some(_) => "other_text",
+            None => "non_text",
+        },
+    };
+    result
+}
+
+fn selector_shape(text: &str) -> bool {
+    // Five canonical positive decimal fields up to three digits each.
+    // Shape only, never a line lookup or an alternative acceptance rule.
+    (9..=19).contains(&text.len())
+        && text.split(',').count() == 5
+        && text.split(',').all(|s| {
+            (1..=3).contains(&s.len())
+                && !s.starts_with('0')
+                && s.bytes().all(|b| b.is_ascii_digit())
+        })
+}
+
 #[allow(dead_code, unused_imports)]
 mod contract {
     use super::*;
@@ -184,7 +257,14 @@ mod contract {
     }
     pub fn completion(v: &Value, alias: &str, build: &str, prompt: u64) -> Result<Value> {
         ensure!(prompt == IDS.len() as u64, "prompt count");
-        let mut accepted = smoke::exact_completion(v, alias, build, prompt, ANSWER)?;
+        let mut accepted =
+            smoke::exact_completion(v, alias, build, prompt, ANSWER).map_err(|err| {
+                if diagnostic::reason(&err) == "unexpected choice" {
+                    err.context(rejected_choice(&v["choices"]))
+                } else {
+                    err
+                }
+            })?;
         ensure!(
             matches!(
                 accepted["usage"]["completion_tokens"].as_u64(),
@@ -293,6 +373,85 @@ mod tests {
         reply["choices"][0]["message"]["tool_calls"] = json!([]);
         assert!(check(&reply).is_err());
     }
+    fn rejection(choices: Value) -> Value {
+        let mut reply = smoke::synthetic("case");
+        reply["choices"] = choices;
+        let err = contract::completion(&reply, "case", "fixture-b12658", 712).unwrap_err();
+        let mut stage = diagnostic::Stage::new("completion_validation");
+        stage.phase = Some("validate");
+        stage.status = Some(200);
+        let detail = diagnostic::failure(&err.context(stage));
+        assert_eq!(detail["reason"], "unexpected choice");
+        assert_eq!(detail["stage"], "completion_validation");
+        assert_eq!(detail["http_status"], 200);
+        let encoded = detail.to_string();
+        assert!(encoded.len() < 384 && !encoded.contains("SECRET") && !encoded.contains(ANSWER));
+        detail["choice"].clone()
+    }
+
+    #[test]
+    fn redacts_malformed_and_ambiguous_choices() {
+        let secret = "Bearer SECRET\u{1b}[2J".repeat(4096);
+        assert_eq!(rejection(json!({"SECRET":secret}))["shape"], "not_array");
+        assert_eq!(rejection(json!([]))["shape"], "empty");
+        assert_eq!(rejection(json!([null]))["shape"], "malformed");
+        let many = rejection(json!([secret,{"message":{"content":ANSWER}}]));
+        assert_eq!(
+            many,
+            json!({"shape":"multiple","count":2,"finish":"unavailable","content":"unavailable"})
+        );
+        let mut choice = json!({"index":0,"finish_reason":secret,"message":{"role":"assistant","content":secret}});
+        let unknown = rejection(json!([choice]));
+        assert_eq!(unknown["finish"], "other");
+        assert_eq!(unknown["content"], "other_text");
+        choice["finish_reason"] = json!("stop");
+        choice["message"]["content"] = json!(ANSWER);
+        choice["SECRET"] = json!(secret);
+        assert_eq!(rejection(json!([choice]))["shape"], "extra_fields");
+        choice.as_object_mut().unwrap().remove("SECRET");
+        choice["message"]["SECRET"] = json!(secret);
+        assert_eq!(rejection(json!([choice]))["shape"], "extra_fields");
+    }
+
+    #[test]
+    fn separates_tool_finish_length_and_wrong_selectors() {
+        let mut choice = json!({"index":0,"finish_reason":"length","message":{"role":"assistant","content":ANSWER}});
+        assert_eq!(
+            rejection(json!([choice])),
+            json!({"shape":"standard_fields","count":1,"finish":"length","content":"exact"})
+        );
+        choice["finish_reason"] = json!("stop");
+        for wrong in ["27,55,33,18,133", "999,999,999,999,999"] {
+            choice["message"]["content"] = json!(wrong);
+            let summary = rejection(json!([choice]));
+            assert_eq!(summary["finish"], "stop");
+            assert_eq!(summary["content"], "five_selectors");
+            assert!(!summary.to_string().contains(wrong));
+        }
+        for bad in [
+            "1,2,3,4",
+            "0,2,3,4,5",
+            "1,2,3,4,0005",
+            "1,2,3,4,5\n",
+            "1,2,3,4,５",
+            "1,2,3,4,5,6",
+        ] {
+            assert!(!selector_shape(bad));
+        }
+        choice["finish_reason"] = json!("tool_calls");
+        choice["message"]["content"] = Value::Null;
+        choice["message"]["tool_calls"] =
+            json!([{"function":{"name":"SECRET","arguments":"SECRET"}}]);
+        assert_eq!(
+            rejection(json!([choice])),
+            json!({"shape":"tool_fields","count":1,"finish":"tool_calls","content":"non_text"})
+        );
+        let mut other = smoke::synthetic("case");
+        other["choices"] = json!([choice]);
+        let err = contract::completion(&other, "case", "wrong build", 712).unwrap_err();
+        assert!(diagnostic::failure(&err).get("choice").is_none());
+    }
+
     #[test]
     fn pins_and_budget() {
         assert_eq!(contract::CHAT_LIMIT, 2515);
