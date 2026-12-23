@@ -4,6 +4,7 @@ on:
     paths:
       - '.github/workflows/anchored-laravel-controls.yml'
       - 'docs/research/evidence/anchored-edit-evaluator/**'
+      - 'docs/research/2026-12-23-anchored-trusted-controls.py'
       - 'docs/research/evidence/2026-12-23-AnchoredEditAcceptanceTest.php'
       - 'docs/research/2026-12-23-anchored-edit-tasks.json'
 permissions:
@@ -52,5 +53,5 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          python3 docs/research/evidence/anchored-edit-evaluator/trusted_controls.py public-pingcrm-fixture docs/research/evidence
+          python3 docs/research/2026-12-23-anchored-trusted-controls.py public-pingcrm-fixture docs/research/evidence
           echo 'Trusted fixtures only. Not candidate containment qualification or evidence of coding intelligence.' >> "$GITHUB_STEP_SUMMARY"
