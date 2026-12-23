@@ -1,0 +1,59 @@
+{
+  "schema": 1,
+  "generator": "04ab712c7e6e1edc29826fffe7681a61f1ba82e4",
+  "frozen_specs": "c2b93cd3c97358de4300d4a7d65f5fe466f93113",
+  "fixtures": [
+    {
+      "fixture": "inventory",
+      "plan_sha256": "83e870622828dcd07114e84782ca3701b71bae4bb95b6bcb134825f82300cbbc",
+      "files": [
+        {
+          "path": "app/Models/TinyBuilder/InventoryItem.php",
+          "bytes": 505,
+          "sha256": "08eca7380725d5b4f2db4bba482ae1a07ff5c4e12ac9fe2fee706bbeda69e92b"
+        },
+        {
+          "path": "app/Http/Controllers/TinyBuilder/InventoryItemController.php",
+          "bytes": 2465,
+          "sha256": "e9b492387ed6a7e7c64a16901185be16bc81e574933223f5bbc293f9b8882512"
+        },
+        {
+          "path": "database/migrations/2026_12_23_180001_create_tb_inventory_items_table.php",
+          "bytes": 796,
+          "sha256": "fe037da3ef81b9af6c81d3cbeb03fbc10bb660ba53b0ddb46cf0c1349dc54f05"
+        },
+        {
+          "path": "routes/tinybuilder/inventory-items.php",
+          "bytes": 631,
+          "sha256": "6a584ad6e8e09e80f9cc6ceecf3e9a2be3ef1616a27712136eabd6ab891b5607"
+        }
+      ]
+    },
+    {
+      "fixture": "reading",
+      "plan_sha256": "946164fecedfaf0a2288f526d253e6a787a84f750bc9b10f46e96aac8302d16e",
+      "files": [
+        {
+          "path": "app/Models/TinyBuilder/ReadingEntry.php",
+          "bytes": 550,
+          "sha256": "768ba24f7b757f6b953bd76ecf364a9e01ea4043e15f46d6a2e79995e05bbd8f"
+        },
+        {
+          "path": "app/Http/Controllers/TinyBuilder/ReadingEntryController.php",
+          "bytes": 2602,
+          "sha256": "dad6a12d611a6bd41ea6f3266ae450ca778c92ed8b270a38e24543a60161a2cd"
+        },
+        {
+          "path": "database/migrations/2026_12_23_180002_create_tb_reading_entries_table.php",
+          "bytes": 861,
+          "sha256": "b0c9c6647a17d5ed1bcd7b801cdbf451ed7a772dd45ef585f2cf9dabd03b60a2"
+        },
+        {
+          "path": "routes/tinybuilder/reading-entries.php",
+          "bytes": 625,
+          "sha256": "2f10d79063bbad23fafb75b8a790effa2800a8a4835656fe5102eba35b35541a"
+        }
+      ]
+    }
+  ]
+}
