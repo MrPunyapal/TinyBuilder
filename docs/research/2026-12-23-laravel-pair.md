@@ -1,10 +1,13 @@
-# Paired Laravel feasibility check · 2026-12-23
+# Does TinyBuilder retrieval help on Laravel tasks? · 2026-12-23
 
 **Model-free proposal for independent review. No launch authority.** The
 [spent label case](2026-12-23-laravel-labels.md) used different weights,
 a different question and a constrained selector. Exclude it from both arms.
-No new model result exists. The decision is whether the local 3B variant
-answers these two questions better enough to justify its extra memory.
+The primary question is whether changing only retrieval improves grounded
+answers for the **same model**. Size is secondary. This supersedes the
+four-cell size proposal at `ee658a4883c1a29ae388a06a68fc84505bd0b566`.
+Keep its two questions, answer keys, response policy and model references.
+No new inference results exist.
 
 ## Freeze before any output
 
@@ -15,10 +18,29 @@ cargo run --offline --locked --manifest-path rust/Cargo.toml --example laravel_p
 cargo test --offline --locked --manifest-path rust/Cargo.toml --example laravel_pair
 ```
 
-The [example](../../rust/examples/laravel_pair.rs) writes six newly authored
-synthetic PHP files to a disposable directory. No PHP runs. It passes each
-question alone to the production `context::retrieve`, preserves its order and
-checks complete returned files and final input hashes. Send only the decoded
+The [example](../../rust/examples/laravel_pair.rs) writes nine synthetic PHP files to
+a disposable directory. No PHP runs. The six original files are unchanged.
+Added an ordinary web route, default queue configuration and invoice JSON
+resource as plausible competing matches. Corpus SHA-256 (declaration order,
+alternating path and LF contents joined by NUL, no final separator)
+`d9bcbf35b464edc7ffe27cb4dcb98463bc43b7934fd7d9f382eaf0b9eee6bce2`.
+
+* Lexical control uses the same frozen file bytes directly. Split query
+  and path plus content on characters outside ASCII letters, digits and
+  underscore, lowercase and keep distinct words of length at least three.
+  Rank by count of shared words, omit zeroes, break ties by ascending path.
+  No TinyBuilder API, stop list, structural rules or assessor hints.
+* TinyBuilder uses the question alone with production `context::retrieve`
+  on the disposable copy. Verify returned bytes and preserve rank.
+* Both use the same packer. Take up to three whole files in order within
+  1024 ASCII bytes including paths and separators. Skip files that do not
+  fit, without truncation, padding, substitution or extra searches.
+  Each block is path, LF, contents without final LF. Join with two LFs.
+  Identical inputs would count as zero retrieval difference. Do not retune
+  the cap, decoys, or ranking after inspecting results.
+
+Four JSON lines bind task, arm, source bytes and SHA-256, user text and
+user SHA-256. The example rejects corpus or user hash drift. Send only the decoded
 `user` field to each model. No oracle, filenames selected by the assessor,
 test output, history, hashes or model names added. Public development fixtures
 are not a secret holdout or evidence of performance on real applications.
@@ -37,11 +59,22 @@ Freeze the following manual answer key separately from retrieval and prompts.
   status is not settled. Require both outcomes and causal links. Assume direct
   policy methods and the supplied values, no external overrides.
 
-**Retrieval-only baseline:** A returned ExportController, BuildExport and
-config/exports.php, in that order. B returned InvoicePolicy then Invoice.
-Both retrieved both necessary files. No answer, model latency or model memory
-is attributed to retrieval. This isolates interpretation of retrieved code.
-A matching quote by itself does not establish reasoning.
+## Deterministic results without a model
+
+| Task / arm | Packed files in order | Source bytes | Required evidence |
+| --- | --- | ---: | --- |
+| A lexical | ExportController, BuildExport, routes/web.php | 1018 | Threshold only |
+| A TinyBuilder | ExportController, BuildExport, config/exports.php | 966 | Threshold and destinations |
+| B lexical | InvoicePolicy, Invoice, ReceiptPolicy | 937 | Team check and lock rule |
+| B TinyBuilder | InvoicePolicy, InvoiceResource | 736 | Team check and lock call, missing definition |
+
+Each arm covers **one of two** tasks fully and three of four required files.
+No model-free correctness credit. The route displaces the queue mapping
+in lexical A. The resource consumes enough space to exclude Invoice in
+TinyBuilder B. Preserve both misses. B differs by 201 bytes and 49 source
+tokens despite equal caps. This measures the practical retrieval and
+packing outcome, including order and length, not a length-controlled
+ranking effect. No evidence that either mechanism wins overall.
 
 ## Matched inputs
 
@@ -54,16 +87,29 @@ Use one user message, no tools, no BOS, assistant generation prefix.
 The Rust tests freeze rendered text. The token and request hashes below
 are offline references to check again in a future separately reviewed driver.
 
-| Reference | A | B |
+| A reference | Lexical | TinyBuilder |
 | --- | --- | --- |
-| User bytes | 1503 | 1271 |
-| Rendered bytes / IDs | 1651 / 387 | 1419 / 321 |
-| Render SHA-256 | `feefec874d7721928c6b64b0685ef10e5728589b12709a75d0a41a6377856fe8` | `b58c11347f93058dba1016d70647e6eb355a5400b8032de66ae8f8d01318bec6` |
-| Ordered IDs SHA-256 | `817551d52082bca3b95357b513d4b7730c4d614e76fbb636ce7fe1d5ff415646` | `5b106600f4b5c415a263f83f8064803ee3325cd8335d79b3903745b8c72204b0` |
-| Template/count/chat bytes | 1708 | 1465 |
-| Normalized body SHA-256 | `fd3b98d78ea9d48827faeb813c95d064ea683292502fca4d1932ab75ef43b3ec` | `63fc0513ec4f85fbd8abfe3e243b09639fa24930b84ab55c3fdc66b6abc68066` |
-| Tokenize bytes | 1766 | 1523 |
-| Tokenize SHA-256 | `0c1a830d92c603fd1cddc5b41d3f27a057e1c4f6f34ed2c5d9d667295204f5c2` | `9f91a6e8fddd25a985c2eb6ffe99503c8001bb1fae5895897e9cd7494f495558` |
+| Source IDs (standalone) | 235 | 237 |
+| Rendered bytes | 1703 | 1651 |
+| Render SHA-256 | `adf53d18a34a0ab1522382ea9b988d194d50fefb9cbc532e21cf0a81f216c0df` | `feefec874d7721928c6b64b0685ef10e5728589b12709a75d0a41a6377856fe8` |
+| Ordered ID count | 385 | 387 |
+| Ordered IDs SHA-256 | `ba27d4dc3d311076971ceb0b251563c83f127c8b56b523b8595c073346c07f39` | `817551d52082bca3b95357b513d4b7730c4d614e76fbb636ce7fe1d5ff415646` |
+| Template/count/chat bytes | 1767 | 1708 |
+| Normalized body SHA-256 | `89e396d229f04ae2a52423232b14c2b6a351b7f2444b92d9b27ee2c179670697` | `fd3b98d78ea9d48827faeb813c95d064ea683292502fca4d1932ab75ef43b3ec` |
+| Tokenize bytes | 1825 | 1766 |
+| Tokenize SHA-256 | `d55807deed3859a1eb39066a6e2a1e28d2347a0b0852484dedd80ca294f65f19` | `0c1a830d92c603fd1cddc5b41d3f27a057e1c4f6f34ed2c5d9d667295204f5c2` |
+
+| B reference | Lexical | TinyBuilder |
+| --- | --- | --- |
+| Source IDs (standalone) | 226 | 177 |
+| Rendered bytes | 1641 | 1440 |
+| Render SHA-256 | `06f97436894794d533e343ed77d7a80c147d537cb95281b6c61873ec3a6755c4` | `f666f2af88789ca9e01cbc16f11d0b34f39248f282e9e3408ee29e7752716cd0` |
+| Ordered ID count | 375 | 326 |
+| Ordered IDs SHA-256 | `3d76f3a31aed17de5f648d6e24158746a8060254095e07622dbc081a60c0d7fe` | `2a3b65d426bcb42c1ee59f79b73bf2e97ea5f0f6a70823c1cfaa7bce8d4b3ef6` |
+| Template/count/chat bytes | 1701 | 1485 |
+| Normalized body SHA-256 | `95fb2dbcbbd15a072076b5f86c41384f841b4e1aff3ca2407d5233112b7f72c0` | `a9f836f0ee30a05179bd2e6795a7f8e894b967f27977a0022209cab356eec4ca` |
+| Tokenize bytes | 1759 | 1543 |
+| Tokenize SHA-256 | `e5e65dc46b5da84ebed4c7ac203563b4813cb63bb6438e3fa963113bb736c33a` | `6491b4b74f4f1d972f3687383161d1f7c711439c7bdeeb91cc54688d0eedbf22` |
 
 Use compact sorted JSON as in the existing smoke request with temperature
 `0.0`, seed 1, stream false and max_tokens 192. Normalize only the validated
@@ -113,7 +159,7 @@ is `55b2f4a26ac9ee719330a61a0c39d9e538b0e9322212f048326318cff4f8674a`.
 The [Qwen2 loader](https://github.com/ggml-org/llama.cpp/blob/03813c56e47f6cd7a9b9bc2ad8edcebed88ce342/src/models/qwen2.cpp#L24-L31)
 supports missing output weights. Static compatibility only.
 
-## Proposed four single attempts, pending independent approval
+## Proposed maximum of eight single attempts, pending independent approval
 
 1. Use only the retained RPC-free static CPU server
    `3bfdc76d25ce2a4a26327a14879616a8b07355fb45fcb9a892303535550a0a10`.
@@ -123,7 +169,10 @@ supports missing output weights. Static compatibility only.
    binding. Leave the shared store untouched. New reviewed case-specific
    bindings, unique durable reservations, explicit consent per attempt.
    Do not change existing gates. No approvals inferred here.
-2. A 1.5B, A 3B, B 3B, B 1.5B. Fresh process and context per cell, one
+2. Run same-model pairs back to back. First A 1.5B lexical then TinyBuilder,
+   then B 1.5B TinyBuilder then lexical. Only if independently approved,
+   B 3B lexical then TinyBuilder, then A 3B TinyBuilder then lexical.
+   Counterbalance arm order. Fresh process and context per cell, one
    completion each, sequential, no warmup, tuning, retries or feedback.
    Same host, CPU settings, one slot, context 4096, greedy, 192 output
    tokens, no grammar, actions or PHP execution. Authenticate loopback and
@@ -146,16 +195,26 @@ supports missing output weights. Static compatibility only.
    Reject sensitive or unsafe text without echo. No raw envelopes or logs.
 5. Score independently per task: transport/termination, format, abstention,
    literal citation match, citation relevance, and semantic correctness.
-   Blind the reviewer to model and order. Evaluate intelligible safe text
+   Blind the reviewer to arm, model and order. Evaluate intelligible safe text
    even on format failure without accepting it as protocol-valid. Unreadable
    or unavailable answers are unknown. Record each required fact and any
    unsupported claim. Full semantic credit requires all facts and no
    contradiction or invented behavior. Useful success also requires valid
    format, stopped response and relevant verified support for both steps.
    Never count an abstention as a correct answer.
-6. Report raw paired outcomes and costs. Say 3B helped on this pair only
-   if it gains a full semantic success without losing one, gains a useful
-   success without losing one, and both comparisons are scorable. Apply
-   the reverse rule symmetrically. Otherwise report tie, tradeoff or
-   inconclusive with reasons. Four outputs cannot establish a general winner,
-   statistical significance, autonomous navigation or production readiness.
+6. For each model and task report TinyBuilder minus lexical separately
+   for full semantics and useful success (binary paired differences),
+   evidence coverage, format, abstention and resource costs. Insufficient
+   evidence calls for abstention. Count a justified abstention separately
+   from a wrong answer and never as useful success. A lucky guess without
+   retrieved support cannot count as grounded. Keep all planned cells
+   visible, with missing, transport and safety failures distinct.
+7. Claim benefit for a model on this pair only if both tasks are scorable,
+   at least one useful win, no useful loss and no semantic regression.
+   Reverse symmetrically for lexical. Split wins mean tradeoff, equal
+   results mean no observed difference, missing scores mean inconclusive.
+   Separately compare 3B minus 1.5B **within each fixed task and arm**
+   using the same measures. Never compare different models and retrieval
+   arms as a mechanism test or pool across models to break a tie.
+   These two synthetic tasks cannot establish a general winner, statistical
+   significance, autonomous navigation or production readiness.

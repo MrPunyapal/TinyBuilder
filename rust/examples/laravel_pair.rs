@@ -92,6 +92,41 @@ class ReceiptPolicy {
 }
 "#,
     ),
+    (
+        "config/queue.php",
+        r#"<?php
+return [
+    'default' => 'redis',
+    'connections' => [
+        'redis' => ['driver' => 'redis', 'queue' => 'default', 'retry_after' => 90],
+    ],
+];
+"#,
+    ),
+    (
+        "app/Http/Resources/InvoiceResource.php",
+        r#"<?php
+namespace App\Http\Resources;
+use Illuminate\Http\Resources\Json\JsonResource;
+
+class InvoiceResource extends JsonResource {
+    public function toArray($request): array {
+        return ['id' => $this->id, 'status' => $this->status,
+            'disputed_at' => $this->disputed_at?->toDateString()];
+    }
+}
+"#,
+    ),
+    (
+        "routes/web.php",
+        r#"<?php
+use App\Http\Controllers\ExportController;
+use Illuminate\Support\Facades\Route;
+
+Route::post('/exports', [ExportController::class, 'store'])
+    ->middleware('auth')->name('exports.store');
+"#,
+    ),
 ];
 const QUESTIONS: [&str; 2] = [
     "In ExportController::store, which queue handles BuildExport for 500 rows and for 501 rows? Explain using the exports configuration.",
@@ -103,7 +138,77 @@ fn digest(s: &str) -> String {
     format!("{:x}", Sha256::digest(s))
 }
 
-fn baseline() -> Result<Vec<String>> {
+const SOURCE_CAP: usize = 1024;
+type File = (&'static str, &'static str);
+
+// Flat, case-insensitive bag of words. No Project API, PHP parsing or answer key.
+fn lexical(files: &[File], question: &str) -> Vec<File> {
+    use std::collections::BTreeSet;
+    let words = |s: &str| {
+        s.split(|c: char| !c.is_ascii_alphanumeric() && c != '_')
+            .filter(|s| s.len() >= 3)
+            .map(str::to_ascii_lowercase)
+            .collect::<BTreeSet<_>>()
+    };
+    let query = words(question);
+    let mut ranked = Vec::new();
+    for &(path, text) in files {
+        let score = words(&format!("{path}\n{text}"))
+            .intersection(&query)
+            .count();
+        if score > 0 {
+            ranked.push((std::cmp::Reverse(score), path, text));
+        }
+    }
+    ranked.sort_unstable();
+    ranked.into_iter().map(|(_, p, t)| (p, t)).collect()
+}
+
+fn pack(ranked: &[File]) -> String {
+    let mut source = String::new();
+    let mut count = 0;
+    for (path, text) in ranked {
+        let part = format!("{path}\n{}", text.trim_end_matches('\n'));
+        let sep = if source.is_empty() { "" } else { "\n\n" };
+        if source.len() + sep.len() + part.len() > SOURCE_CAP {
+            continue;
+        }
+        source.push_str(sep);
+        source.push_str(&part);
+        count += 1;
+        if count == 3 {
+            break;
+        }
+    }
+    source
+}
+
+#[derive(serde::Serialize)]
+struct Row {
+    task: &'static str,
+    arm: &'static str,
+    source_bytes: usize,
+    source_sha256: String,
+    sha256: String,
+    user: String,
+}
+
+fn baseline() -> Result<Vec<Row>> {
+    let corpus = FILES
+        .iter()
+        .flat_map(|&(path, text)| [path, text])
+        .collect::<Vec<_>>()
+        .join("\0");
+    ensure!(
+        digest(&corpus) == "d9bcbf35b464edc7ffe27cb4dcb98463bc43b7934fd7d9f382eaf0b9eee6bce2",
+        "corpus drift"
+    );
+    let hashes = [
+        "139cd21617ff828aa32b15f1d8d6506fc01858680b0e5022887ae1065f542b4c",
+        "1f34904ce8b9acf19fa0708ce136d954aff0da33e96a4a990780aaf443418127",
+        "c957950ac97d5d6f07e6b7b61b7bb2b6f717269075b1442017d267fae444bf93",
+        "9d07436ae9447c199ba7bd7597e8abc3b8bc32bf7ccfd61fffb83ed8345be350",
+    ];
     let dir = tempfile::tempdir()?;
     for (path, text) in FILES {
         let dest = dir.path().join(path);
@@ -112,35 +217,41 @@ fn baseline() -> Result<Vec<String>> {
     }
     let repo = Project::new(dir.path())?;
     let mut prompts = Vec::new();
-    let hashes = [
-        "1f34904ce8b9acf19fa0708ce136d954aff0da33e96a4a990780aaf443418127",
-        "d936340d4bd0d4ec8a57c7897591091391a940527404a7320be271ae367f30b5",
-    ];
-    for (question, expected) in QUESTIONS.into_iter().zip(hashes) {
-        let ctx = retrieve(&repo, question)?;
-        let mut user = format!("{POLICY}\n\n{question}\n");
-        for file in ctx.files {
-            ensure!(
-                !file.truncated && FILES.contains(&(file.path.as_str(), file.text.as_str())),
-                "source drift"
-            );
-            user.push_str(&format!("\n{}\n{}", file.path, file.text));
+    for (task, question) in ["A", "B"].into_iter().zip(QUESTIONS) {
+        let plain = lexical(FILES, question);
+        let mut assisted = Vec::new();
+        for file in retrieve(&repo, question)?.files {
+            let item = FILES
+                .iter()
+                .find(|(p, t)| !file.truncated && *p == file.path && *t == file.text);
+            assisted.push(*item.ok_or_else(|| anyhow::anyhow!("source drift"))?);
         }
-        ensure!(user.pop() == Some('\n'), "missing source");
-        ensure!(user.is_ascii() && user.len() <= 2800, "context budget");
-        ensure!(digest(&user) == expected, "retrieval or prompt drift");
-        prompts.push(user);
+        for (arm, ranked) in [("lexical", plain), ("tinybuilder", assisted)] {
+            let source = pack(&ranked);
+            let user = format!("{POLICY}\n\n{question}\n\n{source}");
+            ensure!(
+                !source.is_empty() && user.is_ascii() && user.len() <= 2800,
+                "context budget"
+            );
+            let sha256 = digest(&user);
+            ensure!(sha256 == hashes[prompts.len()], "retrieval or prompt drift");
+            prompts.push(Row {
+                task,
+                arm,
+                source_bytes: source.len(),
+                source_sha256: digest(&source),
+                user,
+                sha256,
+            });
+        }
     }
     Ok(prompts)
 }
 
 fn main() -> Result<()> {
     ensure!(std::env::args_os().len() == 1, "no arguments");
-    for user in baseline()? {
-        println!(
-            "{}",
-            serde_json::json!({"user":user,"sha256":digest(&user)})
-        );
+    for row in baseline()? {
+        println!("{}", serde_json::to_string(&row)?);
     }
     Ok(())
 }
@@ -195,26 +306,68 @@ mod tests {
 
     #[test]
     fn frozen_retrieval() -> Result<()> {
-        let users = baseline()?;
-        for (i, paths) in [vec![0, 2, 1], vec![3, 4]].iter().enumerate() {
-            let rendered = format!("<|im_start|>system\nYou are Qwen, created by Alibaba Cloud. You are a helpful assistant.<|im_end|>\n<|im_start|>user\n{}<|im_end|>\n<|im_start|>assistant\n",users[i]);
+        let rows = baseline()?;
+        assert_eq!(rows.len(), 4);
+        let rendered_hashes = [
+            "adf53d18a34a0ab1522382ea9b988d194d50fefb9cbc532e21cf0a81f216c0df",
+            "feefec874d7721928c6b64b0685ef10e5728589b12709a75d0a41a6377856fe8",
+            "06f97436894794d533e343ed77d7a80c147d537cb95281b6c61873ec3a6755c4",
+            "f666f2af88789ca9e01cbc16f11d0b34f39248f282e9e3408ee29e7752716cd0",
+        ];
+        let paths: &[&[usize]] = &[&[0, 2, 8], &[0, 2, 1], &[3, 4, 5], &[3, 7]];
+        for (i, row) in rows.iter().enumerate() {
+            assert_eq!(row.task, ["A", "B"][i / 2]);
+            assert_eq!(row.arm, ["lexical", "tinybuilder"][i % 2]);
+            let expected = paths[i].iter().map(|&j| FILES[j]).collect::<Vec<_>>();
+            let source = pack(&expected);
             assert_eq!(
-                digest(&rendered),
-                [
-                    "feefec874d7721928c6b64b0685ef10e5728589b12709a75d0a41a6377856fe8",
-                    "b58c11347f93058dba1016d70647e6eb355a5400b8032de66ae8f8d01318bec6"
-                ][i]
+                row.user,
+                format!("{POLICY}\n\n{}\n\n{source}", QUESTIONS[i / 2])
             );
-            for path in paths {
-                assert!(users[i].contains(FILES[*path].1.trim_end()));
-            }
+            assert_eq!(row.source_bytes, source.len());
+            assert_eq!(row.source_sha256, digest(&source));
+            assert!(row.source_bytes <= SOURCE_CAP);
+            let rendered=format!("<|im_start|>system\nYou are Qwen, created by Alibaba Cloud. You are a helpful assistant.<|im_end|>\n<|im_start|>user\n{}<|im_end|>\n<|im_start|>assistant\n",row.user);
+            assert_eq!(digest(&rendered), rendered_hashes[i]);
+        }
+        // Missing evidence must not be credited from the other arm.
+        for (i, quote) in [(0, "warehouse"), (3, "settled")] {
+            let raw = serde_json::json!({"answer":"x","evidence":[quote]}).to_string();
+            assert_eq!(classify(&raw, &rows[i].user)?, "unverified");
+            assert_eq!(classify(&raw, &rows[i ^ 1].user)?, "matched");
         }
         Ok(())
     }
 
     #[test]
+    fn neutral_search_and_whole_file_limits() {
+        let input = [
+            ("b", "Refund refund refund"),
+            ("a", "refund"),
+            ("c", "team_id REFUND"),
+            ("d", "refunds"),
+        ];
+        assert_eq!(
+            lexical(&input, "REFUND team_id"),
+            [input[2], input[1], input[0]]
+        );
+        assert_eq!(
+            pack(&input),
+            "b\nRefund refund refund\n\na\nrefund\n\nc\nteam_id REFUND"
+        );
+        assert_eq!(
+            pack(&[FILES[0], FILES[2], FILES[3], FILES[1]]),
+            pack(&[FILES[0], FILES[2], FILES[1]])
+        );
+        assert_eq!(
+            pack(&[FILES[0], FILES[2], FILES[3]]),
+            pack(&[FILES[0], FILES[2]])
+        );
+    }
+
+    #[test]
     fn format_is_separate_from_grounding() -> Result<()> {
-        let user = &baseline()?[0];
+        let user = &baseline()?[0].user;
         assert_eq!(
             classify(r#"{"answer":"unknown","evidence":[]}"#, user)?,
             "abstained"
