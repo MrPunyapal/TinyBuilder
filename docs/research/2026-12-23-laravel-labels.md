@@ -135,3 +135,28 @@ before generation. No actions, retries, old approval or historic marker reuse.
   ability or production readiness. A shorter answer offers headroom without
   guaranteeing accuracy. The input representation also changed and the
   original response is unavailable, so success cannot explain the first rejection.
+
+## Consumed result · 2026-12-23
+
+The sections above describe the pre-run freeze. At reviewed source
+`a6cf3056b7fb3365d1b8c7621fab736d790afb9b`, authorized attempt
+`7b546960c2a0452280f267467bab0039` was consumed exactly once.
+Authenticated template, rendered bytes, all 636 ordered IDs and input
+count passed. The completion returned HTTP 200. One standard choice
+finished with `stop`, but the bounded validator classified its content as
+`malformed`. Result `response_rejected`, exit 1. No raw answer was retained.
+Semantic correctness is unknown. This does not explain the numeric rejection
+or show that changing model size would help.
+
+Elapsed 4,803 ms, peak sampled tree working set 1,887,858,688 bytes
+(1.76 GiB), minimum available 5,202,280,448 bytes. The supervisor forced
+owned shutdown, joined, closed the empty Job and released the listener.
+Independent observation confirmed no residual owned listener or process
+and no external forced stop. Preserve both spent attempts and all original
+records, reservations, markers and evidence. No retry.
+
+| Private evidence | SHA-256 |
+| --- | --- |
+| stdout | `809834f3176350df5caf13c6d82425e06cae73e89c5fa58ac90a500897a72f0f` |
+| observation | `dd851cf06931c4df19c40d65b8a645f04c77afc9a0433cc7600b7e4e1dc800aa` |
+| stderr | `f1d7a97445b6ad3edaba0ae527e37768d1a3f2abe43ee76f930a11328afe0c4` |
