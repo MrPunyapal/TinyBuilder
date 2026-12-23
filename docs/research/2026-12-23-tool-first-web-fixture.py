@@ -37,4 +37,6 @@ assert plan["registration"]==require
 route.write_bytes(prior+(require+"\nRoute::get('/login', static fn () => response('Fixture login endpoint', 401))->name('login');\n").encode())
 with (root/"tests/Feature/ToolFirstBladeAcceptanceTest.php").open("xb") as stream:
     stream.write((evidence/"ToolFirstBladeAcceptanceTest.php").read_bytes())
+with (root/"tests/Feature/ToolFirstBladeDiagnosticsTest.php").open("xb") as stream:
+    stream.write((evidence/"ToolFirstBladeDiagnosticsTest.php").read_bytes())
 print("Web resource: five exact cross-host output hashes verified; fixture-only login route added.")

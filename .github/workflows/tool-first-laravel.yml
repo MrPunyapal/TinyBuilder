@@ -90,6 +90,7 @@ jobs:
           assert len(cases)==6 and not root.findall(".//failure") and not root.findall(".//error") and not root.findall(".//skipped")
           print("TRUSTED TOOL-FIRST CRUD PASS: six independent HTTP/database tests; no model.")
           PY
+          php vendor/bin/phpunit tests/Feature/ToolFirstBladeDiagnosticsTest.php --do-not-cache-result
           php vendor/bin/phpunit tests/Feature/ToolFirstBladeAcceptanceTest.php --do-not-cache-result --log-junit "$RUNNER_TEMP/tool-first-web.xml"
           python3 - "$RUNNER_TEMP/tool-first-web.xml" <<'PY'
           import sys, xml.etree.ElementTree as ET
