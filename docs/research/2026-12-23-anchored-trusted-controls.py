@@ -45,6 +45,24 @@ controls = {
           "$query->orderBy('first_name')->orderBy('last_name');",
           "$query->orderBy('first_name');"),
 }
+# Inertia 3 moved test page lookup from testing.page_paths to pages.paths.
+# Preserve component existence checks; map the actual case-sensitive upstream
+# path, including extensions, in this disposable evaluator only.
+config_file = root / "config/inertia.php"
+config_original = config_file.read_bytes()
+assert digest(config_original) == "56040770f2e6544a5b7e168a75399ccfd7d0529e59be7277b395a1c67cc54989"
+for path, expected in {
+    "resources/js/Pages/Contacts/Index.vue": "91f6f04efd79a76120c4b4f7be86b9198b229e01bcb8b9c0d700c30fa178b186",
+    "resources/js/Pages/Organizations/Index.vue": "b08ee74398d7589b50486e0a67e6146826b8ae1d7a53bb65427e86367f7f0919",
+}.items():
+    assert digest((root / path).read_bytes()) == expected
+assert config_original.count(b"return [\n") == 1
+config_modern = config_original.replace(
+    b"return [\n",
+    b"return [\n    'pages' => ['paths' => [resource_path('js/Pages')], 'extensions' => ['js','jsx','svelte','ts','tsx','vue']],\n",
+    1,
+)
+
 test = root / "tests/Feature/AnchoredEditAcceptanceTest.php"
 assert not test.exists()
 test.write_bytes((evidence / "2026-12-23-AnchoredEditAcceptanceTest.php").read_bytes())
@@ -83,6 +101,7 @@ def run(test_path, method=None, expect_pass=True, label="control"):
         raise RuntimeError(f"{label}: cases={len(cases)} errors={len(errors)} failures={len(failures)} exit={p.returncode}; {p.stdout[-1800:]} {p.stderr[-1000:]}")
     print(f"{label}: tests={len(cases)} assertion_failures={len(failures)} expected={'pass' if expect_pass else 'fail'}", flush=True)
 try:
+    config_file.write_bytes(config_modern)
     # Preserve and verify native upstream behavior on the modern dependency harness.
     run("tests/Feature/ContactsTest.php", label="upstream_contacts")
     run("tests/Feature/OrganizationsTest.php", label="upstream_organizations")
@@ -103,6 +122,8 @@ try:
             finally:
                 file.write_bytes(base)
 finally:
+    config_file.write_bytes(config_original)
+    assert config_file.read_bytes() == config_original
     test.unlink()
     for path, data in original.items():
         assert (root / path).read_bytes() == data, "fixture mutated"
