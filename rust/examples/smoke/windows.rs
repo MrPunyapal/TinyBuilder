@@ -179,20 +179,25 @@ impl Monitor {
                 .ok_or_else(|| anyhow::anyhow!("private overflow"))?;
         }
         ensure!(job.members()? == before, "job changed during sample");
-        let mut sys = SystemMemory {
-            size: size_of::<SystemMemory>() as u32,
-            ..Default::default()
-        };
-        ensure!(
-            unsafe { GlobalMemoryStatusEx(&mut sys) } != 0,
-            "available memory missing"
-        );
+        let available = available_memory()?;
         self.samples += 1;
         self.peak_tree_ws = self.peak_tree_ws.max(total);
         self.peak_tree_private = self.peak_tree_private.max(private);
-        self.min_available = Some(self.min_available.unwrap_or(u64::MAX).min(sys.available));
-        budget(Some(total), Some(sys.available))
+        self.min_available = Some(self.min_available.unwrap_or(u64::MAX).min(available));
+        budget(Some(total), Some(available))
     }
+}
+
+pub(super) fn available_memory() -> Result<u64> {
+    let mut sys = SystemMemory {
+        size: size_of::<SystemMemory>() as u32,
+        ..Default::default()
+    };
+    ensure!(
+        unsafe { GlobalMemoryStatusEx(&mut sys) } != 0,
+        "available memory missing"
+    );
+    Ok(sys.available)
 }
 
 // Query all IPv4 listeners. A port owned by anybody keeps the gate closed.

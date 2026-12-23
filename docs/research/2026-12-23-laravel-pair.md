@@ -218,3 +218,62 @@ supports missing output weights. Static compatibility only.
    arms as a mechanism test or pool across models to break a tie.
    These two synthetic tasks cannot establish a general winner, statistical
    significance, autonomous navigation or production readiness.
+
+## Source-only Windows driver for independent review
+
+The no-argument command above remains a model-free preview. It now also
+recomputes each reference digest and exercises production serialization.
+[Ordered IDs](../../rust/examples/pair/reference.rs) came from both retained
+vocabularies using the method above. [Wire checks](../../rust/examples/pair/contract.rs)
+require exact body hashes and lengths per row. The existing OK, numeric and
+label cases still require their exact answers and 16-token ceiling. Shared
+code factors out response identity, accounting and Windows memory measurement.
+No private record, executable binding, reservation or launch is part of this change.
+
+Only after independent source review and separate authority for preparation:
+
+* Use a fresh ACL-restricted local campaign root. Verify private single-link
+  copies at `models/1.5b.gguf`, `models/3b.gguf` and only the pinned server
+  in `runtime/`. Recheck the entire loader chain, signatures, standard token,
+  ACLs, advisory applicability, model licenses, independent observer and
+  available resources. Keep TEMP/TMP private for the disposable fixture.
+* The [closed record](../../rust/examples/pair/live.rs) at `root/record.json`
+  is the entire immutable manifest. Pin exact reviewed source and absolute
+  root. Require the pair-specific attestation and all four review flags.
+  Each of eight cells must match the compiled order, task, arm, model name,
+  model digest and rendered digest. IDs are `ca11` followed by 28 fresh
+  random lowercase hex digits. Never reuse any ID. A frozen offline build
+  must have only `TB_LARAVEL_PAIR_SOURCE` and `TB_LARAVEL_PAIR_RECORD_SHA256`
+  as authority pins. Reject missing, partial and mixed historical bindings.
+  Independently inspect the build, embedded pins, private artifacts and hashes
+  without running the bound driver.
+* Approval must name the connected host and operator, exact source, record,
+  driver, model and server digests, authorized IDs, expiration and one attempt
+  per approved ID. A receipt is a local sequencing check, not proof of consent.
+  Maintain an independent durable consent and observation ledger. Recheck
+  immediately before each cell. No batch launcher or automatic continuation.
+* For one approved cell only, externally create `<id>.reserved` exclusively
+  in the root with exactly the ASCII ID, record SHA-256, driver SHA-256
+  separated by single spaces, no newline. Flush durably and close. Reserve
+  once, consume even on interruption, never remove or retry. Future argv
+  after the executable is `--laravel-pair-v1`, absolute record path, driver
+  SHA-256, ID, with cwd equal to root. Use no shell or inherited credentials.
+* The driver locks the receipt and every preceding `.done` receipt, creates
+  exclusive metrics, verifies pinned inputs and minimum 6 GiB available,
+  then claims the model-side marker before starting the supervised server.
+  Each prior receipt must match its own ID and the same build and record.
+  Only a successful final gate and durable private output permit a new
+  `.done`. A missing or partial file, cancellation, failed observation or
+  unverified cleanup stops the operator even if a receipt exists. Preserve
+  evidence. Record failures before metrics creation in the external ledger.
+* `<id>.json` is private operational evidence. Supervisor acceptance means
+  transport and cleanup passed. It never awards semantic credit. Report
+  stop versus length (length requires 192 tokens), format, abstention,
+  literal evidence and screening separately. Only stop can earn useful
+  success. A separate `<id>.private` holds at most 1024 bytes of screened
+  synthetic-task content for blinded review. Never provide IDs, metrics
+  or arm order to the grader. Do not echo, publish or interpret text as actions.
+  The conservative word and punctuation allowlist can withhold harmless prose,
+  including multiline responses. A screening failure discards the text,
+  blocks continuation and leaves semantics unknown. A safe malformed answer
+  can still be graded independently. No raw HTTP envelope is retained.

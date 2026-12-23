@@ -1,4 +1,44 @@
-//! Model-free paired Laravel retrieval baseline. No runtime or user input.
+//! Frozen Laravel pair. Default output is always an offline preview.
+#![cfg_attr(not(windows), allow(dead_code))]
+#[cfg(windows)]
+#[path = "smoke/development.rs"]
+mod admission;
+#[allow(dead_code)]
+#[path = "smoke/diagnostic.rs"]
+mod diagnostic;
+#[cfg(windows)]
+#[allow(dead_code)]
+#[path = "smoke/driver.rs"]
+mod driver;
+#[cfg(windows)]
+#[allow(dead_code)]
+#[path = "smoke/fixture.rs"]
+mod fixture;
+#[cfg(windows)]
+#[allow(dead_code)]
+#[path = "smoke/identity.rs"]
+mod identity;
+#[allow(dead_code)]
+#[path = "smoke/policy.rs"]
+mod policy;
+#[allow(dead_code)]
+#[path = "smoke/contract.rs"]
+mod smoke;
+#[cfg(windows)]
+#[allow(dead_code)]
+#[path = "smoke/windows.rs"]
+mod windows;
+#[allow(dead_code)]
+#[path = "smoke/wire.rs"]
+mod wire;
+
+#[path = "pair/contract.rs"]
+mod contract;
+#[cfg(windows)]
+#[path = "pair/live.rs"]
+mod live;
+#[path = "pair/reference.rs"]
+mod reference;
 use anyhow::{ensure, Result};
 use sha2::{Digest, Sha256};
 use tinybuilder::{context::retrieve, project::Project};
@@ -248,62 +288,68 @@ fn baseline() -> Result<Vec<Row>> {
     Ok(prompts)
 }
 
-fn main() -> Result<()> {
-    ensure!(std::env::args_os().len() == 1, "no arguments");
-    for row in baseline()? {
-        println!("{}", serde_json::to_string(&row)?);
+#[derive(serde::Deserialize)]
+#[serde(deny_unknown_fields)]
+struct Reply {
+    answer: String,
+    evidence: Vec<String>,
+}
+
+// A quote match says nothing about answer truth.
+fn classify(raw: &str, user: &str) -> Result<&'static str> {
+    ensure!(
+        raw.len() <= 1024 && raw.trim_start().starts_with('{'),
+        "format"
+    );
+    let reply: Reply = serde_json::from_str(raw).map_err(|_| anyhow::anyhow!("format"))?;
+    let printable = |s: &str| !s.trim().is_empty() && s.bytes().all(|b| (32..=126).contains(&b));
+    ensure!(
+        printable(&reply.answer) && reply.answer.len() <= 300,
+        "answer"
+    );
+    if reply.answer == "unknown" {
+        ensure!(reply.evidence.is_empty(), "abstention");
+        return Ok("abstained");
     }
-    Ok(())
+    let quotes = &reply.evidence;
+    ensure!(
+        (1..=2).contains(&quotes.len()) && (quotes.len() == 1 || quotes[0] != quotes[1]),
+        "count"
+    );
+    ensure!(
+        quotes
+            .iter()
+            .all(|q| printable(q) && (5..=100).contains(&q.len())),
+        "fragment"
+    );
+    let source = user.splitn(3, "\n\n").nth(2).unwrap();
+    let matched = quotes.iter().all(|q| {
+        source
+            .lines()
+            .any(|line| !line.ends_with(".php") && line.contains(q))
+    });
+    Ok(if matched { "matched" } else { "unverified" })
+}
+
+fn main() -> Result<()> {
+    let args = std::env::args().skip(1).collect::<Vec<_>>();
+    if args.is_empty() {
+        for (i, row) in baseline()?.into_iter().enumerate() {
+            contract::prepare(i, &row)?;
+            println!("{}", serde_json::to_string(&row)?);
+        }
+        return Ok(());
+    }
+    #[cfg(windows)]
+    if live::run(&args).is_ok() {
+        return Ok(());
+    }
+    anyhow::bail!("pair unavailable or stopped")
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
-
-    #[derive(serde::Deserialize)]
-    #[serde(deny_unknown_fields)]
-    struct Reply {
-        answer: String,
-        evidence: Vec<String>,
-    }
-
-    // Offline rubric check only. A quote match says nothing about answer truth.
-    fn classify(raw: &str, user: &str) -> Result<&'static str> {
-        ensure!(
-            raw.len() <= 1024 && raw.trim_start().starts_with('{'),
-            "format"
-        );
-        let reply: Reply = serde_json::from_str(raw).map_err(|_| anyhow::anyhow!("format"))?;
-        let printable =
-            |s: &str| !s.trim().is_empty() && s.bytes().all(|b| (32..=126).contains(&b));
-        ensure!(
-            printable(&reply.answer) && reply.answer.len() <= 300,
-            "answer"
-        );
-        if reply.answer == "unknown" {
-            ensure!(reply.evidence.is_empty(), "abstention");
-            return Ok("abstained");
-        }
-        let quotes = &reply.evidence;
-        ensure!(
-            (1..=2).contains(&quotes.len()) && (quotes.len() == 1 || quotes[0] != quotes[1]),
-            "count"
-        );
-        ensure!(
-            quotes
-                .iter()
-                .all(|q| printable(q) && (5..=100).contains(&q.len())),
-            "fragment"
-        );
-        let source = user.splitn(3, "\n\n").nth(2).unwrap();
-        let matched = quotes.iter().all(|q| {
-            source
-                .lines()
-                .any(|line| !line.ends_with(".php") && line.contains(q))
-        });
-        Ok(if matched { "matched" } else { "unverified" })
-    }
-
     #[test]
     fn frozen_retrieval() -> Result<()> {
         let rows = baseline()?;

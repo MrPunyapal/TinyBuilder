@@ -129,6 +129,17 @@ pub(super) fn exact_completion(
     expected: &str,
 ) -> Result<Value> {
     reserve(prompt)?;
+    identity(v, alias, build)?;
+    ensure!(
+        v["choices"]
+            == json!([{"index":0,"finish_reason":"stop",
+        "message":{"role":"assistant","content":expected}}]),
+        "unexpected choice"
+    );
+    accounting(v, prompt, RESERVE)
+}
+
+pub(super) fn identity(v: &Value, alias: &str, build: &str) -> Result<()> {
     fields(
         v,
         &[
@@ -158,12 +169,10 @@ pub(super) fn exact_completion(
         "completion identity"
     );
     ensure!(v["system_fingerprint"] == build, "completion fingerprint");
-    ensure!(
-        v["choices"]
-            == json!([{"index":0,"finish_reason":"stop",
-        "message":{"role":"assistant","content":expected}}]),
-        "unexpected choice"
-    );
+    Ok(())
+}
+
+pub(super) fn accounting(v: &Value, prompt: u64, ceiling: u64) -> Result<Value> {
     let u = &v["usage"];
     fields(
         u,
@@ -177,7 +186,7 @@ pub(super) fn exact_completion(
     .context("usage fields")?;
     let c = u["completion_tokens"].as_u64().unwrap_or_default();
     ensure!(
-        (1..=RESERVE).contains(&c)
+        (1..=ceiling).contains(&c)
             && u["prompt_tokens"].as_u64() == Some(prompt)
             && u["total_tokens"].as_u64() == Some(prompt + c)
             && u["prompt_tokens_details"] == json!({"cached_tokens":0}),
