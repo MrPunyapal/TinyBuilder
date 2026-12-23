@@ -1,7 +1,7 @@
 //! Fresh second-app retrieval comparison. No oracle, model or application execution.
 #[allow(dead_code)]
 #[path = "basic_crud_retrieval.rs"]
-mod base;
+pub(crate) mod base;
 use anyhow::{ensure, Result};
 use serde::Deserialize;
 use serde_json::{json, Value};
@@ -67,7 +67,7 @@ fn experiment() -> Result<Experiment> {
         .all(|t| seen.insert(&t.id) && !t.question.trim().is_empty()));
     Ok(e)
 }
-fn measure(p: &Project, inventory: &[String], q: &str, arm: &str) -> Result<Value> {
+pub(crate) fn measure(p: &Project, inventory: &[String], q: &str, arm: &str) -> Result<Value> {
     if arm != "budgeted-normalized" {
         return Ok(
             json!({"packed":base::measure(p,inventory,q,arm)?,"considered":null,"skipped":null}),
