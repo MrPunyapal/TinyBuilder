@@ -1,0 +1,77 @@
+{
+  "schema": 1,
+  "repository": "inertiajs/pingcrm",
+  "commit": "59c77d038f47758417119c28d840025caa9aac6d",
+  "tree": "e74ac14ba457660c8bba82a6fe441fc1e8a0624f",
+  "source_archive_sha256": "ea5467b998b65e6f1212afc5544bb305b7b2ecd09b7b47088708430d08a45b74",
+  "budget": {
+    "max_files": 4,
+    "max_source_bytes": 8192,
+    "whole_files_only": true
+  },
+  "arms": [
+    "flat-lexical",
+    "production",
+    "normalized-lab",
+    "budgeted-normalized",
+    "laravel-references"
+  ],
+  "tasks": [
+    {
+      "id": "contact-search",
+      "question": "How does the contacts list limit records to the current account, search the organization name, and paginate while preserving query parameters?"
+    },
+    {
+      "id": "restore-contact",
+      "question": "Where does restoring a deleted contact work and how can route model binding find records that have been soft deleted?"
+    },
+    {
+      "id": "tenant-validation",
+      "question": "Where does creating a contact validate that the selected organization belongs to the same account, and what relationship creates the new contact?"
+    },
+    {
+      "id": "organization-contacts",
+      "question": "How does the organization edit screen obtain its contacts and order their names, and where is the underlying relationship defined?"
+    },
+    {
+      "id": "demo-user",
+      "question": "How are edits to the demo user prevented, and how is a changed password hashed without rehashing an already hashed password?"
+    },
+    {
+      "id": "user-role-filter",
+      "question": "Where does the users list implement owner versus regular user filtering and show only deleted records when requested?"
+    },
+    {
+      "id": "login-limit",
+      "question": "Trace how a submitted login is handled, including the session regeneration and the five-attempt rate limit key."
+    },
+    {
+      "id": "logout",
+      "question": "Where is the web logout route defined and how are the session and CSRF token reset after signing out?"
+    },
+    {
+      "id": "image-response",
+      "question": "Where is an uploaded user's photo URL routed and how does the application serve transformed images using a filesystem cache?"
+    },
+    {
+      "id": "inertia-shared",
+      "question": "Which middleware shares logged-in user/account and flash messages with frontend pages, and where is that middleware registered for web requests?"
+    },
+    {
+      "id": "contact-schema",
+      "question": "Where is the contact table created with nullable organization and deletion fields, and where is the organization relationship declared?"
+    },
+    {
+      "id": "contact-tests",
+      "question": "Which feature test asserts that contact search returns one matching name and how does it verify the Inertia response?"
+    },
+    {
+      "id": "no-stripe",
+      "question": "Locate the Stripe subscription webhook handler and signature-validation implementation."
+    },
+    {
+      "id": "no-totp",
+      "question": "Find the application's two-factor TOTP recovery-code enrollment implementation."
+    }
+  ]
+}
