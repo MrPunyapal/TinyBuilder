@@ -143,6 +143,11 @@ fn verify(input: &str) -> Result<()> {
 fn answer(input: &str, selections: &str) -> Result<String> {
     verify(input)?;
     ensure!(selections == ANSWER, "unsupported selection");
+    display_lines(input, selections)
+}
+
+// Shared source formatting only. Each caller has already verified its own oracle.
+fn display_lines(input: &str, selections: &str) -> Result<String> {
     let mut out = String::new();
     for ((label, index, before, after), choice) in [
         ("Route", 0, 0, 0),
@@ -170,7 +175,10 @@ fn answer(input: &str, selections: &str) -> Result<String> {
 
 // Only called after strict validation rejects a choice. Never retain JSON or
 // attempt to interpret actions. For multiple choices, inspect no individual item.
-fn rejected_choice(choices: &Value) -> diagnostic::RejectedChoice {
+fn rejected_choice(
+    choices: &Value,
+    category: fn(&Value) -> &'static str,
+) -> diagnostic::RejectedChoice {
     let mut result = diagnostic::RejectedChoice {
         count: None,
         shape: "not_array",
@@ -218,16 +226,17 @@ fn rejected_choice(choices: &Value) -> diagnostic::RejectedChoice {
     } else {
         "standard_fields"
     };
-    result.content = match message.get("content") {
-        None => "missing",
-        Some(value) => match value.as_str() {
-            Some(ANSWER) => "exact",
-            Some(text) if selector_shape(text) => "five_selectors",
-            Some(_) => "other_text",
-            None => "non_text",
-        },
-    };
+    result.content = message.get("content").map_or("missing", category);
     result
+}
+
+fn numeric_category(value: &Value) -> &'static str {
+    match value.as_str() {
+        Some(ANSWER) => "exact",
+        Some(text) if selector_shape(text) => "five_selectors",
+        Some(_) => "other_text",
+        None => "non_text",
+    }
 }
 
 fn selector_shape(text: &str) -> bool {
@@ -242,23 +251,87 @@ fn selector_shape(text: &str) -> bool {
         })
 }
 
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum Case {
+    Numeric,
+    Labels,
+}
+
+// A partial label binding can never fall back to numeric admission.
+const ACTIVE: Case = if option_env!("TB_LARAVEL_LABEL_RECORD_SHA256").is_some()
+    || option_env!("TB_LARAVEL_LABEL_SOURCE").is_some()
+{
+    Case::Labels
+} else {
+    Case::Numeric
+};
+
+impl Case {
+    fn prepare(self, numeric: &str) -> Result<(String, &'static str, &'static [u32])> {
+        match self {
+            Self::Numeric => {
+                verify(numeric)?;
+                Ok((numeric.to_owned(), PROMPT, IDS))
+            }
+            Self::Labels => Ok((labels::prompt(numeric)?, labels::PROMPT_SHA, labels::IDS)),
+        }
+    }
+    fn outgoing(self, alias: &str, path: &str, payload: Option<&Value>) -> Result<String> {
+        match self {
+            Self::Numeric => wire::request_body(path, payload),
+            Self::Labels => labels::body(alias, path, payload),
+        }
+    }
+    fn completion(self, v: &Value, alias: &str, build: &str, n: u64) -> Result<Value> {
+        match self {
+            Self::Numeric => contract::numeric_completion(v, alias, build, n),
+            Self::Labels => labels::completion(v, alias, build, n),
+        }
+    }
+    fn evidence(self, numeric: &str, report: &Value) -> Result<String> {
+        ensure!(
+            report["accepted"] == true && report["outcome"] == "complete",
+            "attempt failed"
+        );
+        let accepted = &report["completion"];
+        match self {
+            Self::Numeric => answer(numeric, accepted["lines"].as_str().unwrap_or_default()),
+            Self::Labels => labels::display(numeric, accepted),
+        }
+    }
+}
+
 #[allow(dead_code, unused_imports)]
 mod contract {
     use super::*;
     // Exact compact body for the frozen input and 36-byte live alias.
     pub const CHAT_LIMIT: usize = 2515;
     pub use smoke::{decode, interruptible, reserve, synthetic, CONTEXT, LIMIT};
+    pub fn outgoing(alias: &str, path: &str, payload: Option<&Value>) -> Result<String> {
+        ACTIVE.outgoing(alias, path, payload)
+    }
     pub fn request(alias: &str) -> Value {
+        request_for(alias, INPUT.get().expect("verified source"))
+    }
+    pub(super) fn request_for(alias: &str, text: &str) -> Value {
         let mut body = smoke::request(alias);
-        body["messages"][0]["content"] = json!(INPUT.get().expect("verified source"));
+        body["messages"][0]["content"] = json!(text);
         body
     }
     pub fn completion(v: &Value, alias: &str, build: &str, prompt: u64) -> Result<Value> {
+        ACTIVE.completion(v, alias, build, prompt)
+    }
+    pub(super) fn numeric_completion(
+        v: &Value,
+        alias: &str,
+        build: &str,
+        prompt: u64,
+    ) -> Result<Value> {
         ensure!(prompt == IDS.len() as u64, "prompt count");
         let mut accepted =
             smoke::exact_completion(v, alias, build, prompt, ANSWER).map_err(|err| {
                 if diagnostic::reason(&err) == "unexpected choice" {
-                    err.context(rejected_choice(&v["choices"]))
+                    err.context(rejected_choice(&v["choices"], numeric_category))
                 } else {
                     err
                 }
@@ -284,7 +357,7 @@ fn artifact(server: &str, model: &str) -> Result<()> {
 mod live;
 
 #[path = "laravel/labels.rs"]
-#[allow(dead_code)] // Response scoring is offline only until a separately reviewed binding.
+#[cfg_attr(not(windows), allow(dead_code))]
 mod labels;
 
 fn run() -> Result<()> {
@@ -300,27 +373,20 @@ fn run() -> Result<()> {
     if args.len() == 2 && args[1] == "--preview-labels" {
         return labels::preview(&input);
     }
-    INPUT.set(input).unwrap();
     if args.len() == 1 {
         println!(
             "Model-free preview, {} input tokens, no inference\n{}",
             IDS.len(),
-            INPUT.get().unwrap()
+            input
         );
         return Ok(());
     }
     #[cfg(windows)]
     {
-        let report = live::run(&args[1..])?;
+        let report = live::run(&args[1..], &input)?;
         println!("{report}");
-        ensure!(report["accepted"] == true, "attempt failed");
-        println!(
-            "Verified source selections for {QUESTION}\n{}",
-            answer(
-                INPUT.get().unwrap(),
-                report["completion"]["lines"].as_str().unwrap_or_default()
-            )?
-        );
+        let evidence = ACTIVE.evidence(&input, &report)?;
+        println!("Verified source selections for {QUESTION}\n{evidence}");
         Ok(())
     }
     #[cfg(not(windows))]

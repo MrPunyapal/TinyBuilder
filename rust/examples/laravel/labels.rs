@@ -1,15 +1,20 @@
-//! Separate model-free label case. No live entry, binding, or attempt state.
-use super::{answer, diagnostic, hash, render, smoke, verify, wire, FORMAT, QUESTION, WINDOWS};
+//! Frozen short-label case. Live admission is separate from numeric approval.
+use super::{
+    contract, diagnostic, display_lines, hash, render, smoke, verify, wire, Case, FORMAT, QUESTION,
+    WINDOWS,
+};
 use anyhow::{ensure, Result};
 use serde_json::{json, Value};
 
 #[path = "label_tokens.rs"]
 mod tokens;
-use tokens::{IDS, OUTPUT, ROWS};
+pub(super) use tokens::IDS;
+use tokens::{OUTPUT, ROWS};
 
 const INSTRUCTION:&str="Answer with five case-sensitive source labels in question order, separated by single spaces. Give only the labels and spaces.";
 const EXPECTED: &str = "p H n F U";
-const PROMPT_SHA: &str = "d8675c5748ac952b45364664aae70400e0affa234abf2703cdf0c4df1ef006ea";
+pub(super) const PROMPT_SHA: &str =
+    "d8675c5748ac952b45364664aae70400e0affa234abf2703cdf0c4df1ef006ea";
 const CHAT_BYTES: usize = 2439;
 const ALIAS: &str = "tinybuilder-AAAAAAAAAAAAAAAAAAAAAAAA";
 
@@ -34,7 +39,7 @@ fn verify_map(rows: &[(char, usize, usize, u32, u32)]) -> Result<()> {
     Ok(())
 }
 
-fn prompt(numeric: &str) -> Result<String> {
+pub(super) fn prompt(numeric: &str) -> Result<String> {
     verify_map(ROWS)?;
     // Start only from the original fully verified snapshot. Replace prefixes,
     // never source text, paths, or the question. Include empty and decoy lines.
@@ -87,40 +92,50 @@ fn verify_labels(text: &str) -> Result<()> {
     smoke::reserve(IDS.len() as u64)
 }
 
-// Use the shared serializer with the stricter label-specific bound.
-fn body(path: &str, payload: Option<&Value>) -> Result<String> {
+// Validate the actual bytes at every send. Only the fresh alias varies.
+pub(super) fn body(alias: &str, path: &str, payload: Option<&Value>) -> Result<String> {
     let bytes = wire::request_body(path, payload)?;
-    ensure!(
-        path != wire::CHAT || bytes.len() <= CHAT_BYTES,
-        "label request limit"
-    );
+    match (path, payload) {
+        ("/health" | "/props" | "/v1/models", None) => {}
+        ("/tokenize", Some(_)) => ensure!(
+            bytes.len() == 2498
+                && hash(&bytes)
+                    == "2e56a308d19513a49030682a81d6d3fc47a95f7bc90f6871414411a65fa28523",
+            "request limit"
+        ),
+        ("/apply-template" | wire::COUNT | wire::CHAT, Some(chat)) => {
+            ensure!(
+                bytes.len() == CHAT_BYTES
+                    && chat["model"] == alias
+                    && alias.strip_prefix("tinybuilder-").is_some_and(
+                        |v| v.len() == 24 && v.bytes().all(|c| c.is_ascii_alphanumeric())
+                    ),
+                "request limit"
+            );
+            let mut reference = chat.clone();
+            reference["model"] = json!(ALIAS);
+            ensure!(
+                hash(reference.to_string())
+                    == "cc8376f3be86fa6280599f726b09cd79350d77680367889e13a581dfebf2701b",
+                "request limit"
+            );
+        }
+        _ => anyhow::bail!("request limit"),
+    }
     Ok(bytes)
 }
 
 pub(super) fn preview(numeric: &str) -> Result<()> {
-    let text = prompt(numeric)?;
-    let mut chat = smoke::request(ALIAS);
-    chat["messages"][0]["content"] = json!(text);
+    let (text, _, _) = Case::Labels.prepare(numeric)?;
+    let chat = contract::request_for(ALIAS, &text);
     let tokenize = json!({"content":render(&text),"add_special":true,"parse_special":true});
     for path in ["/health", "/props", "/v1/models"] {
-        ensure!(body(path, None)?.is_empty(), "GET body");
+        Case::Labels.outgoing(ALIAS, path, None)?;
     }
     for path in ["/apply-template", wire::COUNT, wire::CHAT] {
-        let serialized = body(path, Some(&chat))?;
-        ensure!(
-            serialized.len() == CHAT_BYTES
-                && hash(serialized)
-                    == "cc8376f3be86fa6280599f726b09cd79350d77680367889e13a581dfebf2701b",
-            "chat drift"
-        );
+        Case::Labels.outgoing(ALIAS, path, Some(&chat))?;
     }
-    let serialized = body("/tokenize", Some(&tokenize))?;
-    ensure!(
-        serialized.len() == 2498
-            && hash(serialized)
-                == "2e56a308d19513a49030682a81d6d3fc47a95f7bc90f6871414411a65fa28523",
-        "tokenize drift"
-    );
+    Case::Labels.outgoing(ALIAS, "/tokenize", Some(&tokenize))?;
     println!(
         "Model-free label preview, {} input tokens, no inference\n{text}",
         IDS.len()
@@ -164,21 +179,14 @@ fn category(value: &Value) -> &'static str {
 
 // Strict numeric and label oracles are separate. Only return trusted PHP
 // after checking the envelope, choice, usage, and the mapped source positions.
-fn completion(v: &Value, alias: &str, build: &str, prompt_count: u64) -> Result<Value> {
+pub(super) fn completion(v: &Value, alias: &str, build: &str, prompt_count: u64) -> Result<Value> {
     ensure!(prompt_count == IDS.len() as u64, "prompt count");
     let mut accepted =
         smoke::exact_completion(v, alias, build, prompt_count, EXPECTED).map_err(|err| {
             if diagnostic::reason(&err) != "unexpected choice" {
                 return err;
             }
-            let choices = &v["choices"];
-            let mut summary = super::rejected_choice(choices);
-            if summary.count == Some(1) {
-                if let Some(content) = choices[0]["message"].get("content") {
-                    summary.content = category(content);
-                }
-            }
-            err.context(summary)
+            err.context(super::rejected_choice(&v["choices"], category))
         })?;
     let count = accepted["usage"]["completion_tokens"]
         .as_u64()
@@ -191,9 +199,16 @@ fn completion(v: &Value, alias: &str, build: &str, prompt_count: u64) -> Result<
     Ok(accepted)
 }
 
+#[cfg(test)]
 fn score(numeric: &str, bytes: &[u8], alias: &str, build: &str) -> Result<String> {
+    let result = Case::Labels.completion(&smoke::decode(bytes)?, alias, build, IDS.len() as u64)?;
+    Case::Labels.evidence(
+        numeric,
+        &json!({"accepted":true,"outcome":"complete","completion":result}),
+    )
+}
+pub(super) fn display(numeric: &str, accepted: &Value) -> Result<String> {
     prompt(numeric)?;
-    let accepted = completion(&smoke::decode(bytes)?, alias, build, IDS.len() as u64)?;
     ensure!(accepted["labels"] == EXPECTED, "unsupported selections");
     let mut numbers = Vec::new();
     let selected = accepted["labels"].as_str().unwrap_or_default();
@@ -206,12 +221,12 @@ fn score(numeric: &str, bytes: &[u8], alias: &str, build: &str) -> Result<String
         ensure!((start..=end).contains(n), "source mismatch");
         numbers.push(n.to_string());
     }
-    answer(numeric, &numbers.join(","))
+    display_lines(numeric, &numbers.join(","))
 }
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::{collect, Project, ANSWER};
+    use crate::{answer, collect, Project, ANSWER};
     use std::path::Path;
 
     fn mock(text: &str, count: u64) -> Value {
@@ -222,7 +237,7 @@ mod tests {
         r
     }
     fn check(v: &Value) -> Result<Value> {
-        completion(v, ALIAS, "fixture-b12658", 636)
+        Case::Labels.completion(v, ALIAS, "fixture-b12658", 636)
     }
     #[test]
     fn frozen_labels_and_token_positions() -> Result<()> {
@@ -315,14 +330,37 @@ mod tests {
         assert!(!report.to_string().contains("SECRET"));
     }
     #[test]
+    fn label_token_gates_require_order_and_exact_count() -> Result<()> {
+        let n = wire::check_ids(&json!({"tokens":IDS.as_slice()}), IDS)?;
+        assert_eq!(n, 636);
+        let mut altered = IDS.to_vec();
+        altered.swap(0, 1);
+        assert!(wire::check_ids(&json!({"tokens":altered}), IDS).is_err());
+        altered.swap(0, 1);
+        altered[502] += 1;
+        assert!(wire::check_ids(&json!({"tokens":altered}), IDS).is_err());
+        assert!(wire::check_ids(&json!({"tokens":&IDS[..635]}), IDS).is_err());
+        assert!(wire::check_ids(&json!({"tokens":crate::IDS}), IDS).is_err());
+        assert!(wire::check_ids(&json!({"tokens":IDS.as_slice(),"extra":true}), IDS).is_err());
+        wire::check_count(
+            &json!({"object":"response.input_tokens","input_tokens":636}),
+            n,
+        )?;
+        for bad in [635, 637, 712] {
+            assert!(wire::check_count(
+                &json!({"object":"response.input_tokens","input_tokens":bad}),
+                n
+            )
+            .is_err());
+        }
+        Ok(())
+    }
+
+    #[test]
     fn label_wire_ceiling() {
-        assert_eq!(
-            body(wire::CHAT, Some(&json!("x".repeat(CHAT_BYTES - 2))))
-                .unwrap()
-                .len(),
-            2439
-        );
-        assert!(body(wire::CHAT, Some(&json!("x".repeat(CHAT_BYTES - 1)))).is_err());
+        // Matching the byte count alone does not authorize a different body.
+        assert!(body(ALIAS, wire::CHAT, Some(&json!("x".repeat(CHAT_BYTES - 2)))).is_err());
+        assert!(body(ALIAS, wire::CHAT, Some(&json!("x".repeat(CHAT_BYTES - 1)))).is_err());
     }
     #[test]
     #[ignore = "Requires the separately exported trusted Laravel revision"]
@@ -330,15 +368,75 @@ mod tests {
         let project = Project::new(Path::new(&std::env::var("TB_TRACE_EXPORT")?))?;
         let numeric = collect(&project)?;
         preview(&numeric)?;
-        let text = prompt(&numeric)?;
+        let case = Case::Labels;
+        let (text, sha, ordered) = case.prepare(&numeric)?;
+        assert_eq!(ordered, IDS.as_slice());
+        let rendered = render(&text);
+        wire::check_rendered(&json!({"prompt":rendered}), sha)?;
+        assert!(wire::check_rendered(&json!({"prompt":render(&numeric)}), sha).is_err());
+        assert!(wire::check_rendered(&json!({"prompt":rendered,"extra":true}), sha).is_err());
+        let template = include_str!("../smoke/qwen/chat_template.jinja")
+            .strip_suffix('\n')
+            .unwrap();
+        let expected = "4e9918361c284a93880606d182d64da6a9fe97cdc1f5c5a78c1c8840444246fc";
+        let mut stage = diagnostic::Stage::new("properties");
+        wire::check_template(&json!({"chat_template":template}), expected, &mut stage)?;
+        assert!(wire::check_template(
+            &json!({"chat_template":format!("{template} ")}),
+            expected,
+            &mut stage
+        )
+        .is_err());
+
+        let alias = "tinybuilder-z9".to_owned() + &"B".repeat(22);
+        let chat = contract::request_for(&alias, &text);
+        assert_eq!(chat["max_tokens"], 16);
+        assert_eq!(chat["stream"], false);
+        for path in ["/apply-template", wire::COUNT, wire::CHAT] {
+            assert_eq!(case.outgoing(&alias, path, Some(&chat))?.len(), 2439);
+            for bad in [
+                format!("{text}x"),
+                text.replace("max:100", "max:120"),
+                numeric.clone(),
+            ] {
+                let wrong = contract::request_for(&alias, &bad);
+                assert!(case.outgoing(&alias, path, Some(&wrong)).is_err());
+            }
+            assert!(case.outgoing(ALIAS, path, Some(&chat)).is_err());
+            assert!(case.outgoing(&alias, path, None).is_err());
+        }
+        let mut tokenize = json!({"content":rendered,"add_special":true,"parse_special":true});
+        assert_eq!(
+            case.outgoing(&alias, "/tokenize", Some(&tokenize))?.len(),
+            2498
+        );
+        tokenize["content"] = json!(format!("{rendered}x"));
+        assert!(case.outgoing(&alias, "/tokenize", Some(&tokenize)).is_err());
+        assert!(case.outgoing(&alias, "/other", None).is_err());
+        let rejected = json!({"accepted":false,"outcome":"cleanup_unverified","completion":{"labels":EXPECTED}});
+        assert!(case.evidence(&numeric, &rejected).is_err());
         assert!(!text.contains(EXPECTED) && !text.contains(ANSWER));
         assert!(verify_labels(&text.replace("max:100", "max:120")).is_err());
         assert!(prompt(&numeric.replace("max:100", "max:120")).is_err());
         let mut over = smoke::request(ALIAS);
         over["messages"][0]["content"] = json!(format!("{text}x"));
         assert_eq!(over.to_string().len(), 2440);
-        assert!(body(wire::CHAT, Some(&over)).is_err());
+        assert!(body(ALIAS, wire::CHAT, Some(&over)).is_err());
         let correct = serde_json::to_vec(&mock(EXPECTED, 6))?;
+        assert!(score(&numeric, b"{", &alias, "fixture-b12658").is_err());
+        assert!(score(&numeric, &correct, ALIAS, "wrong fingerprint").is_err());
+        let mut live_shape = mock(EXPECTED, 6);
+        live_shape["model"] = json!(alias);
+        live_shape["system_fingerprint"] = json!("b1-03813c5");
+        assert_eq!(
+            score(
+                &numeric,
+                &serde_json::to_vec(&live_shape)?,
+                &alias,
+                "b1-03813c5"
+            )?,
+            answer(&numeric, ANSWER)?
+        );
         assert_eq!(
             score(&numeric, &correct, ALIAS, "fixture-b12658")?,
             answer(&numeric, ANSWER)?

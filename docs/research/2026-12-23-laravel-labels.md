@@ -3,8 +3,24 @@
 **Frozen for independent model-free review.** Implementation
 `e192494d1166b2d7729103fbd8b2deebb64b5d02`. The [original attempt](2026-12-23-laravel-rejection.md)
 remains consumed with an unknown choice mismatch. Its record, reservation,
-marker, prompt and response predicate are unchanged. There is no live label
-entry point, new binding or inference result.
+marker, prompt and response predicate are unchanged. The frozen preview above predates the Windows admission code below.
+No private label binding or inference result exists.
+
+## Windows admission for source review
+
+The ordinary example remains unarmed. The Windows label path requires
+`--laravel-labels-v1`, both `TB_LARAVEL_LABEL_RECORD_SHA256` and
+`TB_LARAVEL_LABEL_SOURCE` at compile time, and the distinct
+`connected_laravel_labels_v1` attestation. Partial, mixed and historical
+bindings fail closed. Numeric and label selection predicates remain separate.
+
+After fixture and mapping checks, the authenticated transport requires the
+frozen bodies below, with only the session alias varying. It checks the
+template, rendered prompt, all 636 token IDs in order and the input count
+before one nonstreaming completion. Only an exact stopped answer with
+consistent usage (five tokens plus at most one terminator) and successful
+cleanup permits excerpt display. Offline tests use synthetic responses.
+Independent source review must precede any private construction.
 
 ## The comparison
 

@@ -202,6 +202,30 @@ pub(super) fn request_body(path: &str, payload: Option<&Value>) -> Result<String
     Ok(body)
 }
 
+pub(super) fn check_rendered(prompt: &Value, digest: &str) -> Result<()> {
+    ensure!(
+        prompt.as_object().is_some_and(|obj| obj.len() == 1)
+            && prompt["prompt"]
+                .as_str()
+                .is_some_and(|s| !s.is_empty() && hash(s) == digest),
+        "rendered prompt"
+    );
+    Ok(())
+}
+pub(super) fn check_ids(ids: &Value, expected: &[u32]) -> Result<u64> {
+    let n = expected.len() as u64;
+    contract::reserve(n)?;
+    ensure!(ids == &json!({"tokens":expected}), "token ids");
+    Ok(n)
+}
+pub(super) fn check_count(count: &Value, n: u64) -> Result<()> {
+    ensure!(
+        count == &json!({"object":"response.input_tokens","input_tokens":n}),
+        "token count"
+    );
+    Ok(())
+}
+
 impl Session {
     #[cfg(windows)]
     fn owned(&self) -> Result<bool> {
@@ -246,7 +270,7 @@ impl Session {
         }
         at.phase = Some("request");
         let method = if payload.is_some() { "POST" } else { "GET" };
-        let body = request_body(path, payload)?;
+        let body = contract::outgoing(&self.alias, path, payload)?;
         let auth = key
             .map(|k| format!("Authorization: Bearer {k}\r\n"))
             .unwrap_or_default();
@@ -323,13 +347,7 @@ impl Session {
         let body = contract::request(&self.alias);
         *at = Stage::new("apply_template");
         let prompt = self.ok(at, "/apply-template", Some(&body), tokens)?;
-        ensure!(
-            prompt.as_object().unwrap().len() == 1
-                && prompt["prompt"]
-                    .as_str()
-                    .is_some_and(|s| !s.is_empty() && hash(s) == self.prompt_sha),
-            "rendered prompt"
-        );
+        check_rendered(&prompt, &self.prompt_sha)?;
         *at = Stage::new("tokenize");
         let ids = self.ok(
             at,
@@ -337,15 +355,10 @@ impl Session {
             Some(&json!({"content":prompt["prompt"],"add_special":true,"parse_special":true})),
             tokens,
         )?;
-        let n = self.tokens.len() as u64;
-        contract::reserve(n)?;
-        ensure!(ids == json!({"tokens":self.tokens}), "token ids");
+        let n = check_ids(&ids, &self.tokens)?;
         *at = Stage::new("input_tokens");
         let count = self.ok(at, COUNT, Some(&body), tokens)?;
-        ensure!(
-            count == json!({"object":"response.input_tokens","input_tokens":n}),
-            "token count"
-        );
+        check_count(&count, n)?;
         gate(tokens)?;
         let sent = Instant::now();
         let completion = if self.rehearsal.as_deref() == Some("timeout") {

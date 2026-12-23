@@ -12,6 +12,11 @@ pub const CONTEXT: u64 = 4096;
 pub const RESERVE: u64 = 16;
 pub const LIMIT: usize = 2 * 1024 * 1024;
 
+// Historical smoke and development cases keep their existing wire limits.
+pub fn outgoing(_: &str, path: &str, payload: Option<&Value>) -> Result<String> {
+    super::wire::request_body(path, payload)
+}
+
 pub fn request(alias: &str) -> Value {
     json!({"model":alias,"messages":[{"role":"user","content":"Reply with exactly OK."}],
         "stream":false,"max_tokens":RESERVE,"temperature":0.0,"seed":1})
