@@ -4,6 +4,8 @@ use anyhow::{ensure, Result};
 use std::{borrow::Cow, collections::{BTreeMap, BTreeSet}};
 use std::path::Path;
 
+mod laravel_references;
+pub use laravel_references::{retrieve_lab_laravel_references, ReferenceLab, SourceEdge};
 mod budgeted;
 pub use budgeted::{retrieve_lab_budgeted_normalized, BudgetedNormalized};
 mod multi_region;

@@ -50,7 +50,7 @@ pub fn retrieve_lab_budgeted_normalized(
     admit(project, ranked, incomplete, max_files, source_budget)
 }
 
-fn admit(
+pub(super) fn admit(
     project: &Project,
     ranked: Vec<String>,
     mut incomplete: bool,
