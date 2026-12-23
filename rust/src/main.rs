@@ -19,6 +19,12 @@ enum Command {
         #[arg(long)] spec: PathBuf,
         #[arg(long)] emit: Option<PathBuf>,
     },
+    /// Prepare a Laravel intent request or validate an imported response; no model is launched.
+    LaravelIntent {
+        #[arg(long)] prompt: String,
+        #[arg(long)] migration: String,
+        #[arg(long)] response: Option<PathBuf>,
+    },
     /// Open a read-only terminal session without a model.
     Tui {
         #[arg(long, default_value=".")] project: PathBuf,
@@ -279,6 +285,7 @@ fn run() -> Result<()> {
     });
     match cli.command.unwrap_or(Command::App { project:None,runtime:None,model:None }) {
         Command::LaravelPlan {spec,emit} => tinybuilder::laravel_builder::execute(&spec,emit.as_deref()),
+        Command::LaravelIntent {prompt,migration,response} => tinybuilder::laravel_builder::execute_intent(&prompt,&migration,response.as_deref()),
         Command::Tui {project} => tui::run(&project),
         Command::App {project,runtime,model} => app(project,runtime,model),
         Command::Chat {task:text,project,runtime,model,strict_json,required_read} => {

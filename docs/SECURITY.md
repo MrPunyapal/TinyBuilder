@@ -10,6 +10,12 @@ output directory. Use a trusted output parent; filesystem operations are not
 race-proof. Review the plan and conflicts before copying into an app. A failed
 export may leave a partially populated new directory; do not use it as a
 complete bundle. Previously packaged candidates do not include this command.
+`laravel-intent` prepares an inert, bounded request and imports a completion
+from a regular file. It does not start a runtime or send data. The completion
+is untrusted and its origin/semantic correspondence to the prompt are not
+verified. A strict structural check rejects incomplete or non-text messages
+and unsafe resource specs; the developer must review the resulting spec
+before separately exporting a bundle. Never include secrets in prompts.
 Choose trusted projects, runtimes and model files. Synthetic archive checks cannot authorize running external
 binaries. [Static verification](../tooling/README.md) requires independently
 reviewed identities. The capabilities below describe the archived prototype.

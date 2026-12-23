@@ -1,0 +1,41 @@
+{
+  "schema": 1,
+  "task": "chore-tracker",
+  "prompt": "I need a private household chore tracker for each signed-in user. Call the resource ChoreItem, use the table chore_items and route slug chore-items. Each chore needs a required title (maximum 70 characters), optional notes (maximum 250 characters, multiline), a required integer priority, and a required completed checkbox. Include a Blade management screen to list, add, edit and delete chores. Each user must only see their own chores. No other features.",
+  "migration": "2026_12_23_180007",
+  "expected": {
+    "schema": 1,
+    "model": "ChoreItem",
+    "table": "chore_items",
+    "slug": "chore-items",
+    "migration": "2026_12_23_180007",
+    "fields": [
+      {
+        "name": "title",
+        "kind": "string",
+        "nullable": false,
+        "max_length": 70
+      },
+      {
+        "name": "notes",
+        "kind": "text",
+        "nullable": true,
+        "max_length": 250
+      },
+      {
+        "name": "priority",
+        "kind": "integer",
+        "nullable": false,
+        "max_length": null
+      },
+      {
+        "name": "completed",
+        "kind": "boolean",
+        "nullable": false,
+        "max_length": null
+      }
+    ],
+    "web_ui": true
+  },
+  "note": "Human-authored held-out oracle; not model output. Evaluate fields by name and all constraints; field order is not a semantic failure. No inference authorized."
+}

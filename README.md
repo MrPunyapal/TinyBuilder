@@ -49,6 +49,27 @@ This is deterministic, structured CRUD generation, not natural-language
 app building or general AI coding. The current source feature is experimental
 and is not part of the earlier packaged candidate.
 
+### Prepare a plain-English intent request (experimental)
+
+```sh
+rust/target/release/tinybuilder laravel-intent --prompt "Build a private note resource with a required title and a Blade management screen" --migration 2026_12_23_180006 > request.json
+rust/target/release/tinybuilder laravel-intent --prompt "Build a private note resource with a required title and a Blade management screen" --migration 2026_12_23_180006 --response completion.json > reviewed-spec.json
+rust/target/release/tinybuilder laravel-plan --spec reviewed-spec.json
+```
+
+The first command prepares a bounded chat-completion request with an
+experimental llama.cpp grammar. It does not launch a model or send a request.
+The second imports an externally obtained full completion response (one
+stopped assistant text choice). It rejects incomplete, unsupported,
+malformed or unsafe proposals and emits a canonical resource spec only.
+Migration identity is explicitly provided by the developer. Review the
+spec against the original task before using the existing `laravel-plan`
+command; shape validation does not prove the response matches the prompt.
+No model quality, grammar/server compatibility or end-to-end AI success
+has been measured through this adapter. A real local model connection
+requires separate runtime qualification. The prompt and response files
+may contain user data; retain them only when appropriate.
+
 ## Development
 
 ```sh

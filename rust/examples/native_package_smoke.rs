@@ -211,6 +211,52 @@ fn smoke(binary: &Path) -> Result<()> {
             "Laravel bundle content mismatch"
         );
     }
+    let prompt = "Private notes with a required title and Blade management screen";
+    let migration = "2026_12_23_180006";
+    run(
+        &binary,
+        &project,
+        &home,
+        "intent_request",
+        &[
+            "laravel-intent",
+            "--prompt",
+            prompt,
+            "--migration",
+            migration,
+        ],
+        &["messages", "grammar", "max_tokens", prompt],
+    )?;
+    let proposal = r#"{"model":"SmokeNote","table":"smoke_notes","slug":"smoke-notes","web_ui":true,"fields":[{"name":"title","kind":"string","nullable":false,"max_length":40}]}"#;
+    let completion = home.join("scripted-completion.json");
+    fs::write(
+        &completion,
+        serde_json::to_vec(&serde_json::json!({
+            "choices":[{"finish_reason":"stop","message":{"role":"assistant","content":proposal}}]
+        }))?,
+    )?;
+    run(
+        &binary,
+        &project,
+        &home,
+        "intent_review",
+        &[
+            "laravel-intent",
+            "--prompt",
+            prompt,
+            "--migration",
+            migration,
+            "--response",
+            completion.to_str().context("UTF-8 completion path")?,
+        ],
+        &["SmokeNote", "2026_12_23_180006"],
+    )?;
+    let reviewed: serde_json::Value =
+        serde_json::from_slice(&fs::read(home.join("intent_review.stdout"))?)?;
+    ensure!(
+        reviewed == manifest["spec"],
+        "Scripted intent canonical spec differs"
+    );
     let paths = fs::read_dir(&project)?
         .map(|entry| entry.map(|e| e.path()))
         .collect::<std::io::Result<Vec<_>>>()?;
