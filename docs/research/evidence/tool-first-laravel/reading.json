@@ -1,0 +1,37 @@
+{
+  "schema": 1,
+  "model": "ReadingEntry",
+  "table": "tb_reading_entries",
+  "slug": "reading-entries",
+  "migration": "2026_12_23_180002",
+  "fields": [
+    {
+      "name": "title",
+      "kind": "string",
+      "nullable": false,
+      "max_length": 64
+    },
+    {
+      "name": "summary",
+      "kind": "string",
+      "nullable": true,
+      "max_length": 24
+    },
+    {
+      "name": "pages",
+      "kind": "integer",
+      "nullable": true
+    },
+    {
+      "name": "finished",
+      "kind": "boolean",
+      "nullable": true
+    },
+    {
+      "name": "remarks",
+      "kind": "text",
+      "nullable": false,
+      "max_length": 256
+    }
+  ]
+}
