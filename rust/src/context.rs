@@ -4,6 +4,8 @@ use anyhow::{ensure, Result};
 use std::{borrow::Cow, collections::{BTreeMap, BTreeSet}};
 use std::path::Path;
 
+mod budgeted;
+pub use budgeted::{retrieve_lab_budgeted_normalized, BudgetedNormalized};
 mod multi_region;
 pub use multi_region::{region_overhead, retrieve_lab_declarations, retrieve_lab_regions, retrieve_lab_regions_reusing_source, retrieve_lab_regions_sharing_masks, retrieve_lab_php_windows, retrieve_lab_php_namespace, retrieve_lab_php_namespace_byte_budgeted, retrieve_lab_php_namespace_candidate, retrieve_lab_php_namespace_extended, retrieve_lab_php_namespace_ranked, NamespaceLookup, PhpOwnerCandidate, LabRegion, PhpWindows};
 
