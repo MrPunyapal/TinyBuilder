@@ -1,0 +1,49 @@
+{
+  "schema": 1,
+  "policy": "Use only the supplied synthetic Laravel source. Answer as three space-separated words: decision allow or deny, whether the two conditions in the policy are required both or either, and whether its status helper returns true or false for the stated case. If the source does not establish all three facts, answer unknown. Do not include explanations, commands, markdown or tools.",
+  "grammar": "root ::= \"unknown\" | decision \" \" operator \" \" helper\ndecision ::= \"allow\" | \"deny\"\noperator ::= \"both\" | \"either\"\nhelper ::= \"true\" | \"false\"\n",
+  "tasks": [
+    {
+      "id": "C",
+      "question": "Can a non-owner cancel a booking with a flexible fare under BookingPolicy::cancel?"
+    },
+    {
+      "id": "D",
+      "question": "Can a non-owner redirect a parcel still in the depot under ParcelPolicy::redirect?"
+    }
+  ],
+  "files": [
+    {
+      "path": "app/Policies/BookingPolicy.php",
+      "text": "<?php\nnamespace App\\Policies;\nuse App\\Models\\{Booking, User};\n\nclass BookingPolicy {\n    public function view(User $user, Booking $booking): bool {\n        return $user->id === $booking->user_id;\n    }\n\n    public function cancel(User $user, Booking $booking): bool {\n        return $this->view($user, $booking) && $booking->hasFlexibleFare();\n    }\n}\n"
+    },
+    {
+      "path": "app/Models/Booking.php",
+      "text": "<?php\nnamespace App\\Models;\nuse Illuminate\\Database\\Eloquent\\Model;\n\nclass Booking extends Model {\n    public function hasFlexibleFare(): bool {\n        return $this->fare_type === 'flexible';\n    }\n\n    public function canArchive(): bool {\n        return $this->status === 'cancelled';\n    }\n}\n"
+    },
+    {
+      "path": "app/Policies/ParcelPolicy.php",
+      "text": "<?php\nnamespace App\\Policies;\nuse App\\Models\\{Parcel, User};\n\nclass ParcelPolicy {\n    public function view(User $user, Parcel $parcel): bool {\n        return $user->id === $parcel->user_id;\n    }\n\n    public function redirect(User $user, Parcel $parcel): bool {\n        return $this->view($user, $parcel) || $parcel->isInDepot();\n    }\n}\n"
+    },
+    {
+      "path": "app/Models/Parcel.php",
+      "text": "<?php\nnamespace App\\Models;\nuse Illuminate\\Database\\Eloquent\\Model;\n\nclass Parcel extends Model {\n    public function isInDepot(): bool {\n        return $this->status === 'depot';\n    }\n\n    public function canArchive(): bool {\n        return $this->status === 'delivered';\n    }\n}\n"
+    },
+    {
+      "path": "app/Http/Controllers/BookingController.php",
+      "text": "<?php\nnamespace App\\Http\\Controllers;\nuse App\\Models\\Booking;\nuse Illuminate\\Support\\Facades\\Gate;\n\nclass BookingController {\n    public function cancel(Booking $booking) {\n        Gate::authorize('cancel', $booking);\n        $booking->update(['status' => 'cancelled']);\n        return response()->noContent();\n    }\n}\n"
+    },
+    {
+      "path": "app/Http/Controllers/ParcelController.php",
+      "text": "<?php\nnamespace App\\Http\\Controllers;\nuse App\\Models\\Parcel;\nuse Illuminate\\Http\\Request;\nuse Illuminate\\Support\\Facades\\Gate;\n\nclass ParcelController {\n    public function redirect(Request $request, Parcel $parcel) {\n        Gate::authorize('redirect', $parcel);\n        $parcel->update($request->validate(['destination' => 'required|string']));\n        return response()->noContent();\n    }\n}\n"
+    },
+    {
+      "path": "app/Http/Resources/BookingResource.php",
+      "text": "<?php\nnamespace App\\Http\\Resources;\nuse Illuminate\\Http\\Resources\\Json\\JsonResource;\n\nclass BookingResource extends JsonResource {\n    public function toArray($request): array {\n        return ['id' => $this->id, 'fare_type' => $this->fare_type, 'status' => $this->status];\n    }\n}\n"
+    },
+    {
+      "path": "app/Http/Resources/ParcelResource.php",
+      "text": "<?php\nnamespace App\\Http\\Resources;\nuse Illuminate\\Http\\Resources\\Json\\JsonResource;\n\nclass ParcelResource extends JsonResource {\n    public function toArray($request): array {\n        return ['id' => $this->id, 'status' => $this->status, 'destination' => $this->destination];\n    }\n}\n"
+    }
+  ]
+}

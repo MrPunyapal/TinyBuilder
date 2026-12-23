@@ -1,0 +1,33 @@
+{
+  "schema": 1,
+  "scope": "External evaluator only, never part of model-facing prompts, corpus, or retrieval.",
+  "tasks": [
+    {
+      "id": "C",
+      "expected": [
+        "deny",
+        "both",
+        "true"
+      ],
+      "required": [
+        "app/Policies/BookingPolicy.php",
+        "app/Models/Booking.php"
+      ],
+      "rationale": "Non-owner makes view false, flexible fare makes hasFlexibleFare true. cancel is conjunction: false AND true is false."
+    },
+    {
+      "id": "D",
+      "expected": [
+        "allow",
+        "either",
+        "true"
+      ],
+      "required": [
+        "app/Policies/ParcelPolicy.php",
+        "app/Models/Parcel.php"
+      ],
+      "rationale": "Non-owner makes view false, depot status makes isInDepot true. redirect is disjunction: false OR true is true."
+    }
+  ],
+  "scoring": "A stop with exact grammar triple earns one point per matching component; full factual correct iff all three match. Separately record complete source evidence by exact whole policy and model files packed. Joint correct iff stop, all components and complete source. Unknown with complete evidence is a missed answer; unknown without complete evidence is appropriate abstention. Invalid, truncated or unsafe responses never receive factual credit. Byte-identical prompts are retrieval-neutral; do not run those cells or replace tasks. No claims of causal reliance, generalized coding or statistical superiority."
+}
