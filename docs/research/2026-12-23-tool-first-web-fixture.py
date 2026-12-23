@@ -7,7 +7,7 @@ root=Path(sys.argv[1]).resolve(strict=True)
 directory=Path(sys.argv[2]).resolve(strict=True)
 evidence=Path(sys.argv[3]).resolve(strict=True)
 pins=json.loads((evidence/"expected-bundle.json").read_bytes())
-assert pins["schema"]==1 and pins["generator"]=="a315342e4491395855f8c7d02a8d71afaa6c30cc"
+assert pins["schema"]==1 and pins["generator"]=="2bc9b45ac663e9d9021a2d041d30b199590d270f"
 def sha(data): return hashlib.sha256(data).hexdigest()
 raw=(directory/"tinybuilder-plan.json").read_bytes()
 assert sha(raw)==pins["plan_sha256"]

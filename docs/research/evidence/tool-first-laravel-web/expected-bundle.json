@@ -1,8 +1,8 @@
 {
   "schema": 1,
-  "generator": "a315342e4491395855f8c7d02a8d71afaa6c30cc",
+  "generator": "2bc9b45ac663e9d9021a2d041d30b199590d270f",
   "frozen_spec": "30088d7fe654971c39384d519c411393b07aa322",
-  "plan_sha256": "25ab37ab8a8c636eb3ff5bea3f60ac671d7c2275d29f845eac268c7ed760f3c1",
+  "plan_sha256": "aa25eca6096f63f654058bf1153c5496d20e436dbca3ec1c3fa53c92e71c9988",
   "files": [
     {
       "path": "app/Models/TinyBuilder/ProjectTask.php",
@@ -11,8 +11,8 @@
     },
     {
       "path": "app/Http/Controllers/TinyBuilder/ProjectTaskController.php",
-      "bytes": 3529,
-      "sha256": "466bcf1e6a255337554a0dfb7d5d1937581dfb0000797e56f83fc72b0073c8fc"
+      "bytes": 3662,
+      "sha256": "ad0299d8eb90e3c57a010d5c96e6fff7b82df33d781d6e99419ccec4d81bf1cc"
     },
     {
       "path": "database/migrations/2026_12_23_180003_create_tb_project_tasks_table.php",
@@ -26,8 +26,8 @@
     },
     {
       "path": "resources/views/tinybuilder/project-tasks.blade.php",
-      "bytes": 5965,
-      "sha256": "eb36897ae25aa2bab8abbd9cb0e4c9f024a2c77743addf9afbb2d6c744c222c4"
+      "bytes": 5985,
+      "sha256": "fb1842a767b83d3c6fe252d132b678ca58a2225c29e286788f7ca271313b842e"
     }
   ]
 }
