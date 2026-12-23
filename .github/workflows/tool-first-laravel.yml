@@ -5,6 +5,8 @@ on:
       - '.github/workflows/tool-first-laravel.yml'
       - 'rust/examples/laravel_tool_builder.rs'
       - 'rust/src/laravel_builder.rs'
+      - 'rust/src/laravel_local*.rs'
+      - 'rust/examples/smoke/**'
       - 'rust/src/lib.rs'
       - 'rust/src/main.rs'
       - 'rust/tests/release_cli.rs'

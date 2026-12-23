@@ -70,6 +70,33 @@ has been measured through this adapter. A real local model connection
 requires separate runtime qualification. The prompt and response files
 may contain user data; retain them only when appropriate.
 
+### One-command local Laravel build (experimental Windows profile)
+
+With the exact existing, reviewed Windows x86-64 CPU-only llama.cpp b12658
+binary in a directory by itself and Qwen2.5-Coder-1.5B-Instruct Q4_K_M GGUF:
+
+```sh
+tinybuilder laravel-build --prompt "Make a private Note resource with required title and optional memo, and a Blade screen" --migration 2026_12_23_193001 --runtime ABSOLUTE_RUNTIME_DIRECTORY --model ABSOLUTE_GGUF_PATH --confirm-local --emit ./new-bundle
+```
+
+`--confirm-local` explicitly allows one local inference; no remote API,
+subscription, Python, model discovery or download is involved. The runtime
+and GGUF must match the reviewed SHA-256 pins, the account must be non-elevated,
+and at least 6 GiB RAM must be available. The process is supervised, bounded,
+and stopped before showing the validated resource spec. Accept the spec only
+if it matches your request, then type `yes` to export to a new folder. Omit
+`--emit` for canonical spec JSON only (stdout). Local metrics go to stderr.
+Use `laravel-plan` later to preview or export an edited, reviewed spec.
+
+In a local trial folder containing `tinybuilder.exe`, `runtime/llama-server.exe` and `models/1.5b.gguf`, the explicit runtime and model options are optional; the exact sibling paths are verified, not searched. The migration timestamp defaults to the current UTC time when omitted. Do not use that default if you need a specific migration identity.
+
+The supported profile is source-only on existing Windows; a signed portable
+installer and other CPU/OS runtime profiles remain unqualified. This is not
+an OS sandbox or full-code agent. The runtime can consume local resources and
+operate with your user's permissions. A model can misunderstand a prompt.
+Unsupported or invalid proposals fail without writing a bundle. Existing
+application integration and migrations remain a reviewed manual step.
+
 ## Development
 
 ```sh

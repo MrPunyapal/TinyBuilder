@@ -16,6 +16,17 @@ is untrusted and its origin/semantic correspondence to the prompt are not
 verified. A strict structural check rejects incomplete or non-text messages
 and unsafe resource specs; the developer must review the resulting spec
 before separately exporting a bundle. Never include secrets in prompts.
+The experimental Windows `laravel-build` entry point accepts only the
+explicit reviewed CPU executable and GGUF hashes, non-elevated local paths,
+and one bounded request with explicit consent. A suspended child is attached
+to the Windows Job Object before resuming. The pinned chat template and
+locally rendered prompt must agree with the server; the server token vector
+and count must agree and fit the budget. For arbitrary prompts there is no
+independent precomputed token vector. No app content is sent and no tools
+are offered. Cleanup must be verified before returning a canonical spec,
+and a separate explicit review confirmation precedes any new-directory
+export. It is not an OS sandbox, cross-host qualification or protection
+from same-user hostile filesystem changes.
 Choose trusted projects, runtimes and model files. Synthetic archive checks cannot authorize running external
 binaries. [Static verification](../tooling/README.md) requires independently
 reviewed identities. The capabilities below describe the archived prototype.

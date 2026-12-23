@@ -171,3 +171,27 @@ fn laravel_intent_prepares_request_and_reviews_scripted_response_without_model()
     assert_eq!(fs::read_dir(&p).unwrap().count(),1);
     assert_eq!(fs::read_to_string(keep).unwrap(),"unchanged");
 }
+
+#[test]
+fn laravel_build_requires_explicit_local_consent_and_never_overwrites() {
+    let d=tempfile::tempdir().unwrap();
+    let marker=d.path().join("keep.php");
+    fs::write(&marker,"unchanged").unwrap();
+    let missing=d.path().join("missing-runtime");
+    let model=d.path().join("missing.gguf");
+    let run=||{
+        let mut cmd=cli();
+        cmd.current_dir(d.path())
+            .args(["laravel-build","--prompt","Private notes with title","--migration","2026_12_23_193001","--runtime"]).arg(&missing).arg("--model").arg(&model);
+        cmd
+    };
+    let result=run().output().unwrap();
+    assert!(!result.status.success());
+    let err=String::from_utf8_lossy(&result.stderr);
+    if cfg!(windows) {assert!(err.contains("--confirm-local"),"{err}");}
+    else {assert!(err.contains("Windows-only"),"{err}");}
+    let result=run().arg("--confirm-local").arg("--emit").arg(d.path()).output().unwrap();
+    assert!(!result.status.success());
+    assert_eq!(fs::read_dir(d.path()).unwrap().count(),1);
+    assert_eq!(fs::read_to_string(marker).unwrap(),"unchanged");
+}

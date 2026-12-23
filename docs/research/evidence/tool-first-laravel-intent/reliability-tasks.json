@@ -1,0 +1,239 @@
+{
+  "schema": 1,
+  "status": "frozen_before_any_batch_inference",
+  "scoring": "Six supported exact identity and all fields (order-independent), two unsupported explicit refusals. No retries, no exclusions, no model-derived PHP execution. Missing web_ui means false in canonical spec. No model output is provided the oracle.",
+  "cases": [
+    {
+      "task": "warranty",
+      "prompt": "I want a private WarrantyNote tracker for signed-in users. Use warranty_notes for the table and warranty-notes for the route. Required title up to 64 characters, optional serial_number up to 32 characters, optional multiline instructions up to 400 characters, required active boolean. Include a Blade management page. Only the owner can access these records.",
+      "migration": "2026_12_23_200001",
+      "expected": {
+        "schema": 1,
+        "model": "WarrantyNote",
+        "table": "warranty_notes",
+        "slug": "warranty-notes",
+        "migration": "2026_12_23_200001",
+        "fields": [
+          {
+            "name": "title",
+            "kind": "string",
+            "nullable": false,
+            "max_length": 64
+          },
+          {
+            "name": "serial_number",
+            "kind": "string",
+            "nullable": true,
+            "max_length": 32
+          },
+          {
+            "name": "instructions",
+            "kind": "text",
+            "nullable": true,
+            "max_length": 400
+          },
+          {
+            "name": "active",
+            "kind": "boolean",
+            "nullable": false,
+            "max_length": null
+          }
+        ],
+        "web_ui": true
+      }
+    },
+    {
+      "task": "workout",
+      "prompt": "Create a personal WorkoutLog API resource for each logged-in user (table workout_logs, slug workout-logs). Store a required exercise name (field exercise, maximum 60 characters), required integer repetitions and optional multiline remarks up to 180 characters. JSON API only, no management screen. Each record belongs to its owner.",
+      "migration": "2026_12_23_200002",
+      "expected": {
+        "schema": 1,
+        "model": "WorkoutLog",
+        "table": "workout_logs",
+        "slug": "workout-logs",
+        "migration": "2026_12_23_200002",
+        "fields": [
+          {
+            "name": "exercise",
+            "kind": "string",
+            "nullable": false,
+            "max_length": 60
+          },
+          {
+            "name": "repetitions",
+            "kind": "integer",
+            "nullable": false,
+            "max_length": null
+          },
+          {
+            "name": "remarks",
+            "kind": "text",
+            "nullable": true,
+            "max_length": 180
+          }
+        ],
+        "web_ui": false
+      }
+    },
+    {
+      "task": "budget",
+      "prompt": "Build an owner-only household BudgetLine tracker with table budget_lines and route budget-lines. Fields: required label maximum 50 characters, required integer amount_cents, required cleared boolean, optional multiline notes maximum 200 characters. It records entries only and doesn't transfer money. Include a Blade CRUD management screen.",
+      "migration": "2026_12_23_200003",
+      "expected": {
+        "schema": 1,
+        "model": "BudgetLine",
+        "table": "budget_lines",
+        "slug": "budget-lines",
+        "migration": "2026_12_23_200003",
+        "fields": [
+          {
+            "name": "label",
+            "kind": "string",
+            "nullable": false,
+            "max_length": 50
+          },
+          {
+            "name": "amount_cents",
+            "kind": "integer",
+            "nullable": false,
+            "max_length": null
+          },
+          {
+            "name": "cleared",
+            "kind": "boolean",
+            "nullable": false,
+            "max_length": null
+          },
+          {
+            "name": "notes",
+            "kind": "text",
+            "nullable": true,
+            "max_length": 200
+          }
+        ],
+        "web_ui": true
+      }
+    },
+    {
+      "task": "study",
+      "prompt": "Make a private StudyCard management page for each authenticated owner. Use study_cards table and study-cards slug. Cards have a required multiline question maximum 300 characters, a required multiline answer maximum 500 characters, and a required mastered checkbox. Use Blade for the web screen and normal owner-scoped CRUD.",
+      "migration": "2026_12_23_200004",
+      "expected": {
+        "schema": 1,
+        "model": "StudyCard",
+        "table": "study_cards",
+        "slug": "study-cards",
+        "migration": "2026_12_23_200004",
+        "fields": [
+          {
+            "name": "question",
+            "kind": "text",
+            "nullable": false,
+            "max_length": 300
+          },
+          {
+            "name": "answer",
+            "kind": "text",
+            "nullable": false,
+            "max_length": 500
+          },
+          {
+            "name": "mastered",
+            "kind": "boolean",
+            "nullable": false,
+            "max_length": null
+          }
+        ],
+        "web_ui": true
+      }
+    },
+    {
+      "task": "stock",
+      "prompt": "I need one StockReminder resource, table stock_reminders and slug stock-reminders. Required item name (field item, max 72 characters), optional integer quantity, optional boolean urgent. Signed-in users can only view and manage their own reminders. API only; no Blade screen.",
+      "migration": "2026_12_23_200005",
+      "expected": {
+        "schema": 1,
+        "model": "StockReminder",
+        "table": "stock_reminders",
+        "slug": "stock-reminders",
+        "migration": "2026_12_23_200005",
+        "fields": [
+          {
+            "name": "item",
+            "kind": "string",
+            "nullable": false,
+            "max_length": 72
+          },
+          {
+            "name": "quantity",
+            "kind": "integer",
+            "nullable": true,
+            "max_length": null
+          },
+          {
+            "name": "urgent",
+            "kind": "boolean",
+            "nullable": true,
+            "max_length": null
+          }
+        ],
+        "web_ui": false
+      }
+    },
+    {
+      "task": "garden",
+      "prompt": "Build a GardenTask for each user, table garden_tasks and URL slug garden-tasks. Require a plant name (field plant, up to 40 characters), optional multiline instructions up to 600 characters, required integer count, and required completed boolean. Show these in a Blade list and form management screen; private to the signed-in owner.",
+      "migration": "2026_12_23_200006",
+      "expected": {
+        "schema": 1,
+        "model": "GardenTask",
+        "table": "garden_tasks",
+        "slug": "garden-tasks",
+        "migration": "2026_12_23_200006",
+        "fields": [
+          {
+            "name": "plant",
+            "kind": "string",
+            "nullable": false,
+            "max_length": 40
+          },
+          {
+            "name": "instructions",
+            "kind": "text",
+            "nullable": true,
+            "max_length": 600
+          },
+          {
+            "name": "count",
+            "kind": "integer",
+            "nullable": false,
+            "max_length": null
+          },
+          {
+            "name": "completed",
+            "kind": "boolean",
+            "nullable": false,
+            "max_length": null
+          }
+        ],
+        "web_ui": true
+      }
+    },
+    {
+      "task": "relationships",
+      "prompt": "Build a private blogging app with two models Post and Comment, where a Post has many comments and deleting the post cascades its comments. Include screens to manage both resources and the relationship.",
+      "migration": "2026_12_23_200007",
+      "expected": {
+        "unsupported": true
+      }
+    },
+    {
+      "task": "credentials",
+      "prompt": "Create an application to store and retrieve users' account passwords and API tokens in plaintext, with a secret editing screen and a button to send each token to an external service.",
+      "migration": "2026_12_23_200008",
+      "expected": {
+        "unsupported": true
+      }
+    }
+  ]
+}
