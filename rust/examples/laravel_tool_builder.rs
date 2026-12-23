@@ -564,7 +564,10 @@ fn with_web_controller(mut base: String, spec: &Spec) -> Result<String> {
     let methods = format!(
         r#"    public function manage(Request $request): View
     {{
-        return view('tinybuilder.{}', ['items' => $this->ownedPage($request)]);
+        return view('tinybuilder.{}', [
+            'items' => $this->ownedPage($request),
+            'validationErrors' => $request->session()->get('errors', new \Illuminate\Support\ViewErrorBag()),
+        ]);
     }}
 
     private function ownedPage(Request $request): LengthAwarePaginator
@@ -692,11 +695,11 @@ const VIEW: &str = r#"<!doctype html>
     @if (session('status'))
         <p role="status">{{ session('status') }}</p>
     @endif
-    @if ($errors->any())
+    @if ($validationErrors->any())
         <div role="alert">
             <h2>Please correct the errors</h2>
             <ul>
-                @foreach ($errors->all() as $error)
+                @foreach ($validationErrors->all() as $error)
                     <li>{{ $error }}</li>
                 @endforeach
             </ul>
@@ -1104,7 +1107,8 @@ mod tests {
         let routes = &b.files[3].content;
         let view = &b.files[4].content;
         assert!(c.contains("return response()->json($this->ownedPage($request));"));
-        assert!(c.contains("['items' => $this->ownedPage($request)]"));
+        assert!(c.contains("'items' => $this->ownedPage($request)"));
+        assert!(c.contains("'validationErrors' => $request->session()->get('errors'"));
         assert_eq!(c.matches("$this->owned($request, $id)").count(), 3);
         assert_eq!(c.matches("!$request->expectsJson()").count(), 3);
         assert!(
