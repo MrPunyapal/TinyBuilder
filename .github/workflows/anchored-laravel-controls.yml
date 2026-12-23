@@ -1,0 +1,56 @@
+name: Laravel anchored edit trusted oracle controls
+on:
+  pull_request:
+    paths:
+      - '.github/workflows/anchored-laravel-controls.yml'
+      - 'docs/research/evidence/anchored-edit-evaluator/**'
+      - 'docs/research/evidence/2026-12-23-AnchoredEditAcceptanceTest.php'
+      - 'docs/research/2026-12-23-anchored-edit-tasks.json'
+permissions:
+  contents: read
+jobs:
+  trusted-controls:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          persist-credentials: false
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          repository: inertiajs/pingcrm
+          ref: 59c77d038f47758417119c28d840025caa9aac6d
+          path: public-pingcrm-fixture
+          persist-credentials: false
+      # Signed upstream v2 tag dated 2026-12-17 resolves to this commit.
+      - uses: shivammathur/setup-php@c91f2a269170e088f7ac26baf75b2ed61772ce8a
+        with:
+          php-version: '8.5.14'
+          extensions: mbstring, dom, xml, curl, exif, gd, pdo_sqlite, sqlite3
+          coverage: none
+          tools: composer:2.11.2
+      - name: Verify immutable source and audit the separate evaluator lock
+        shell: bash
+        run: |
+          set -euo pipefail
+          actual="$(git -C public-pingcrm-fixture rev-parse HEAD)"
+          test "$actual" = 59c77d038f47758417119c28d840025caa9aac6d
+          test "$(git -C public-pingcrm-fixture rev-parse 'HEAD^{tree}')" = e74ac14ba457660c8bba82a6fe441fc1e8a0624f
+          test "$(php -r 'echo PHP_VERSION;')" = 8.5.14
+          test "$(sha256sum public-pingcrm-fixture/composer.lock | cut -d ' ' -f 1)" = c98bbaa343201e7d69c5592a672043e67923e463ba52c4a9bb8fda89a2a6dd47
+          e=docs/research/evidence/anchored-edit-evaluator
+          test "$(sha256sum "$e/composer.json" | cut -d ' ' -f 1)" = 0b11fcafabd2d969b42c13251c6281e9869896681181983792329e2e739525de
+          test "$(sha256sum "$e/composer.lock" | cut -d ' ' -f 1)" = b40f56be7c5bc9db6b3fea80dc962bc22396ca73ef57dc1e76590f3188d2ad7b
+          cp "$e/composer.json" "$e/composer.lock" public-pingcrm-fixture/
+          cd public-pingcrm-fixture
+          composer audit --locked --no-plugins --no-scripts --no-interaction
+          composer install --no-plugins --no-scripts --no-interaction --prefer-dist
+          composer check-platform-reqs --no-plugins --no-scripts --no-interaction
+          test "$(sha256sum composer.lock | cut -d ' ' -f 1)" = b40f56be7c5bc9db6b3fea80dc962bc22396ca73ef57dc1e76590f3188d2ad7b
+      - name: Execute trusted controls only (no candidate or model)
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 docs/research/evidence/anchored-edit-evaluator/trusted_controls.py public-pingcrm-fixture docs/research/evidence
+          echo 'Trusted fixtures only. Not candidate containment qualification or evidence of coding intelligence.' >> "$GITHUB_STEP_SUMMARY"
