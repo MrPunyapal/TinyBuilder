@@ -1,0 +1,37 @@
+{
+  "schema": 1,
+  "model": "ProjectTask",
+  "table": "tb_project_tasks",
+  "slug": "project-tasks",
+  "migration": "2026_12_23_180003",
+  "fields": [
+    {
+      "name": "title",
+      "kind": "string",
+      "nullable": false,
+      "max_length": 48
+    },
+    {
+      "name": "details",
+      "kind": "text",
+      "nullable": true,
+      "max_length": 200
+    },
+    {
+      "name": "effort",
+      "kind": "integer",
+      "nullable": true
+    },
+    {
+      "name": "completed",
+      "kind": "boolean",
+      "nullable": false
+    },
+    {
+      "name": "reviewed",
+      "kind": "boolean",
+      "nullable": true
+    }
+  ],
+  "web_ui": true
+}
