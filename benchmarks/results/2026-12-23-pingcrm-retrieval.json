@@ -1,0 +1,3120 @@
+{
+  "inventory_count": 102,
+  "repo_commit": "59c77d038f47758417119c28d840025caa9aac6d",
+  "rows": [
+    {
+      "arm": "flat-lexical",
+      "considered": null,
+      "elapsed_us": [
+        2831808,
+        28508,
+        28399,
+        29454,
+        33253
+      ],
+      "packed": {
+        "error": false,
+        "files": [
+          {
+            "bytes": 4700,
+            "path": "app/Http/Controllers/ContactsController.php",
+            "sha256": "a151a02cbdcf84b9faa9466532b269c38517cd959ea07011ccf8de7ddb65cd0f"
+          },
+          {
+            "bytes": 1032,
+            "path": "app/Models/Organization.php",
+            "sha256": "d41592cc969c5ef9b0c66b7ae893c318ee49b49009b80d8255c34f9b488ac6fd"
+          }
+        ],
+        "incomplete": true,
+        "ranked": [
+          "app/Http/Controllers/ContactsController.php",
+          "app/Http/Controllers/OrganizationsController.php",
+          "app/Models/Organization.php",
+          "app/Models/User.php"
+        ],
+        "source_bytes": 5804,
+        "source_sha256": "a569091147e5d5effc1158fcde4a0498cfa74ebb7590a92c2ddca01787bfa5d9"
+      },
+      "proposed_edges": [],
+      "skipped": null,
+      "task": "contact-search"
+    },
+    {
+      "arm": "production",
+      "considered": null,
+      "elapsed_us": [
+        27693,
+        23349,
+        23215,
+        24061,
+        27806
+      ],
+      "packed": {
+        "error": false,
+        "files": [
+          {
+            "bytes": 4700,
+            "path": "app/Http/Controllers/ContactsController.php",
+            "sha256": "a151a02cbdcf84b9faa9466532b269c38517cd959ea07011ccf8de7ddb65cd0f"
+          },
+          {
+            "bytes": 1173,
+            "path": "database/migrations/2020_01_01_000006_create_contacts_table.php",
+            "sha256": "639a58b687d53d93c7b304fb83e1dc68227c894d83be0101d8e7ecddd6d14fba"
+          }
+        ],
+        "incomplete": true,
+        "ranked": [
+          "app/Http/Controllers/ContactsController.php",
+          "app/Http/Controllers/OrganizationsController.php",
+          "database/migrations/2020_01_01_000006_create_contacts_table.php",
+          "resources/js/Pages/Contacts/Create.vue"
+        ],
+        "source_bytes": 5981,
+        "source_sha256": "97855ef8a79c2ef7d6b1d847dfa217f4be637e96a63a37bd53b4db273172dad8"
+      },
+      "proposed_edges": [],
+      "skipped": null,
+      "task": "contact-search"
+    },
+    {
+      "arm": "normalized-lab",
+      "considered": null,
+      "elapsed_us": [
+        52267,
+        51370,
+        56305,
+        54103,
+        51896
+      ],
+      "packed": {
+        "error": false,
+        "files": [
+          {
+            "bytes": 4700,
+            "path": "app/Http/Controllers/ContactsController.php",
+            "sha256": "a151a02cbdcf84b9faa9466532b269c38517cd959ea07011ccf8de7ddb65cd0f"
+          },
+          {
+            "bytes": 1173,
+            "path": "database/migrations/2020_01_01_000006_create_contacts_table.php",
+            "sha256": "639a58b687d53d93c7b304fb83e1dc68227c894d83be0101d8e7ecddd6d14fba"
+          }
+        ],
+        "incomplete": true,
+        "ranked": [
+          "app/Http/Controllers/ContactsController.php",
+          "app/Http/Controllers/OrganizationsController.php",
+          "tests/Feature/ContactsTest.php",
+          "database/migrations/2020_01_01_000006_create_contacts_table.php"
+        ],
+        "source_bytes": 5981,
+        "source_sha256": "97855ef8a79c2ef7d6b1d847dfa217f4be637e96a63a37bd53b4db273172dad8"
+      },
+      "proposed_edges": [],
+      "skipped": null,
+      "task": "contact-search"
+    },
+    {
+      "arm": "budgeted-normalized",
+      "considered": 7,
+      "elapsed_us": [
+        54071,
+        47674,
+        49355,
+        54797,
+        57315
+      ],
+      "packed": {
+        "error": false,
+        "files": [
+          {
+            "bytes": 4700,
+            "path": "app/Http/Controllers/ContactsController.php",
+            "sha256": "a151a02cbdcf84b9faa9466532b269c38517cd959ea07011ccf8de7ddb65cd0f"
+          },
+          {
+            "bytes": 1173,
+            "path": "database/migrations/2020_01_01_000006_create_contacts_table.php",
+            "sha256": "639a58b687d53d93c7b304fb83e1dc68227c894d83be0101d8e7ecddd6d14fba"
+          },
+          {
+            "bytes": 1032,
+            "path": "app/Models/Organization.php",
+            "sha256": "d41592cc969c5ef9b0c66b7ae893c318ee49b49009b80d8255c34f9b488ac6fd"
+          },
+          {
+            "bytes": 458,
+            "path": "app/Models/Account.php",
+            "sha256": "d25fd45974960c0b5c996736eaa11d416ef84548d936d21c4119f421e864f9eb"
+          }
+        ],
+        "incomplete": true,
+        "ranked": [
+          "app/Http/Controllers/ContactsController.php",
+          "database/migrations/2020_01_01_000006_create_contacts_table.php",
+          "app/Models/Organization.php",
+          "app/Models/Account.php"
+        ],
+        "source_bytes": 7524,
+        "source_sha256": "95b3ef090ddfb52b34ea364b36d43e6dcf383cafa688b50747aad2d88fcb40c5"
+      },
+      "proposed_edges": [],
+      "skipped": 3,
+      "task": "contact-search"
+    },
+    {
+      "arm": "laravel-references",
+      "considered": 6,
+      "elapsed_us": [
+        55496,
+        57139,
+        50449,
+        53435,
+        56118
+      ],
+      "packed": {
+        "error": false,
+        "files": [
+          {
+            "bytes": 4700,
+            "path": "app/Http/Controllers/ContactsController.php",
+            "sha256": "a151a02cbdcf84b9faa9466532b269c38517cd959ea07011ccf8de7ddb65cd0f"
+          },
+          {
+            "bytes": 1664,
+            "path": "app/Models/Contact.php",
+            "sha256": "fd8c33b9435af1cc86a7d7f05b441062c09ad8e2e6aa12652c5ae902aa045a09"
+          },
+          {
+            "bytes": 1032,
+            "path": "app/Models/Organization.php",
+            "sha256": "d41592cc969c5ef9b0c66b7ae893c318ee49b49009b80d8255c34f9b488ac6fd"
+          },
+          {
+            "bytes": 458,
+            "path": "app/Models/Account.php",
+            "sha256": "d25fd45974960c0b5c996736eaa11d416ef84548d936d21c4119f421e864f9eb"
+          }
+        ],
+        "incomplete": true,
+        "ranked": [
+          "app/Http/Controllers/ContactsController.php",
+          "app/Models/Contact.php",
+          "app/Models/Organization.php",
+          "app/Models/Account.php"
+        ],
+        "source_bytes": 7974,
+        "source_sha256": "363e6acece66b62ae23ca5927be1a8ca79a00e1da93940f9e789afe6e9d6edef"
+      },
+      "proposed_edges": [
+        {
+          "anchor": "app/Http/Controllers/ContactsController.php",
+          "target": "app/Models/Contact.php"
+        },
+        {
+          "anchor": "app/Http/Controllers/OrganizationsController.php",
+          "target": "app/Models/Organization.php"
+        }
+      ],
+      "skipped": 2,
+      "task": "contact-search"
+    },
+    {
+      "arm": "flat-lexical",
+      "considered": null,
+      "elapsed_us": [
+        28319,
+        32407,
+        31057,
+        29153,
+        29708
+      ],
+      "packed": {
+        "error": false,
+        "files": [
+          {
+            "bytes": 4700,
+            "path": "app/Http/Controllers/ContactsController.php",
+            "sha256": "a151a02cbdcf84b9faa9466532b269c38517cd959ea07011ccf8de7ddb65cd0f"
+          },
+          {
+            "bytes": 1502,
+            "path": "config/inertia.php",
+            "sha256": "56040770f2e6544a5b7e168a75399ccfd7d0529e59be7277b395a1c67cc54989"
+          }
+        ],
+        "incomplete": true,
+        "ranked": [
+          "app/Http/Controllers/ContactsController.php",
+          "config/inertia.php",
+          "resources/js/Pages/Contacts/Edit.vue",
+          "resources/js/Pages/Organizations/Edit.vue"
+        ],
+        "source_bytes": 6265,
+        "source_sha256": "6e3e6d35099fecd6dec03d3cd1cec06fc9d9381d2e57ff487109ef5052410b2a"
+      },
+      "proposed_edges": [],
+      "skipped": null,
+      "task": "restore-contact"
+    },
+    {
+      "arm": "production",
+      "considered": null,
+      "elapsed_us": [
+        25420,
+        24981,
+        25298,
+        25594,
+        22876
+      ],
+      "packed": {
+        "error": false,
+        "files": [
+          {
+            "bytes": 4700,
+            "path": "app/Http/Controllers/ContactsController.php",
+            "sha256": "a151a02cbdcf84b9faa9466532b269c38517cd959ea07011ccf8de7ddb65cd0f"
+          }
+        ],
+        "incomplete": true,
+        "ranked": [
+          "app/Http/Controllers/ContactsController.php",
+          "resources/js/Pages/Contacts/Edit.vue",
+          "resources/js/Pages/Contacts/Index.vue",
+          "tests/Feature/ContactsTest.php"
+        ],
+        "source_bytes": 4743,
+        "source_sha256": "e9410ff83a84811c05002f3a308170ac7c7172b7dcb5b02f9017d72efe0c27ab"
+      },
+      "proposed_edges": [],
+      "skipped": null,
+      "task": "restore-contact"
+    },
+    {
+      "arm": "normalized-lab",
+      "considered": null,
+      "elapsed_us": [
+        54047,
+        49765,
+        53817,
+        56445,
+        53342
+      ],
+      "packed": {
+        "error": false,
+        "files": [
+          {
+            "bytes": 4700,
+            "path": "app/Http/Controllers/ContactsController.php",
+            "sha256": "a151a02cbdcf84b9faa9466532b269c38517cd959ea07011ccf8de7ddb65cd0f"
+          },
+          {
+            "bytes": 1664,
+            "path": "app/Models/Contact.php",
+            "sha256": "fd8c33b9435af1cc86a7d7f05b441062c09ad8e2e6aa12652c5ae902aa045a09"
+          },
+          {
+            "bytes": 1032,
+            "path": "app/Models/Organization.php",
+            "sha256": "d41592cc969c5ef9b0c66b7ae893c318ee49b49009b80d8255c34f9b488ac6fd"
+          }
+        ],
+        "incomplete": true,
+        "ranked": [
+          "app/Http/Controllers/ContactsController.php",
+          "app/Models/Contact.php",
+          "app/Http/Controllers/OrganizationsController.php",
+          "app/Models/Organization.php"
+        ],
+        "source_bytes": 7492,
+        "source_sha256": "1286b601e1edb264308f28d2ee76b45b0a498d97f83e1e5c10509f3cfc74d9a2"
+      },
+      "proposed_edges": [],
+      "skipped": null,
+      "task": "restore-contact"
+    },
+    {
+      "arm": "budgeted-normalized",
+      "considered": 17,
+      "elapsed_us": [
+        51086,
+        54986,
+        54657,
+        60186,
+        50639
+      ],
+      "packed": {
+        "error": false,
+        "files": [
+          {
+            "bytes": 4700,
+            "path": "app/Http/Controllers/ContactsController.php",
+            "sha256": "a151a02cbdcf84b9faa9466532b269c38517cd959ea07011ccf8de7ddb65cd0f"
+          },
+          {
+            "bytes": 1664,
+            "path": "app/Models/Contact.php",
+            "sha256": "fd8c33b9435af1cc86a7d7f05b441062c09ad8e2e6aa12652c5ae902aa045a09"
+          },
+          {
+            "bytes": 1032,
+            "path": "app/Models/Organization.php",
+            "sha256": "d41592cc969c5ef9b0c66b7ae893c318ee49b49009b80d8255c34f9b488ac6fd"
+          },
+          {
+            "bytes": 458,
+            "path": "app/Models/Account.php",
+            "sha256": "d25fd45974960c0b5c996736eaa11d416ef84548d936d21c4119f421e864f9eb"
+          }
+        ],
+        "incomplete": true,
+        "ranked": [
+          "app/Http/Controllers/ContactsController.php",
+          "app/Models/Contact.php",
+          "app/Models/Organization.php",
+          "app/Models/Account.php"
+        ],
+        "source_bytes": 7974,
+        "source_sha256": "363e6acece66b62ae23ca5927be1a8ca79a00e1da93940f9e789afe6e9d6edef"
+      },
+      "proposed_edges": [],
+      "skipped": 13,
+      "task": "restore-contact"
+    },
+    {
+      "arm": "laravel-references",
+      "considered": 15,
+      "elapsed_us": [
+        54615,
+        53601,
+        55652,
+        55997,
+        52321
+      ],
+      "packed": {
+        "error": false,
+        "files": [
+          {
+            "bytes": 4700,
+            "path": "app/Http/Controllers/ContactsController.php",
+            "sha256": "a151a02cbdcf84b9faa9466532b269c38517cd959ea07011ccf8de7ddb65cd0f"
+          },
+          {
+            "bytes": 1664,
+            "path": "app/Models/Contact.php",
+            "sha256": "fd8c33b9435af1cc86a7d7f05b441062c09ad8e2e6aa12652c5ae902aa045a09"
+          },
+          {
+            "bytes": 1032,
+            "path": "app/Models/Organization.php",
+            "sha256": "d41592cc969c5ef9b0c66b7ae893c318ee49b49009b80d8255c34f9b488ac6fd"
+          },
+          {
+            "bytes": 458,
+            "path": "app/Models/Account.php",
+            "sha256": "d25fd45974960c0b5c996736eaa11d416ef84548d936d21c4119f421e864f9eb"
+          }
+        ],
+        "incomplete": true,
+        "ranked": [
+          "app/Http/Controllers/ContactsController.php",
+          "app/Models/Contact.php",
+          "app/Models/Organization.php",
+          "app/Models/Account.php"
+        ],
+        "source_bytes": 7974,
+        "source_sha256": "363e6acece66b62ae23ca5927be1a8ca79a00e1da93940f9e789afe6e9d6edef"
+      },
+      "proposed_edges": [
+        {
+          "anchor": "app/Http/Controllers/ContactsController.php",
+          "target": "app/Models/Contact.php"
+        }
+      ],
+      "skipped": 11,
+      "task": "restore-contact"
+    },
+    {
+      "arm": "flat-lexical",
+      "considered": null,
+      "elapsed_us": [
+        27581,
+        31798,
+        29939,
+        28579,
+        29642
+      ],
+      "packed": {
+        "error": false,
+        "files": [
+          {
+            "bytes": 4700,
+            "path": "app/Http/Controllers/ContactsController.php",
+            "sha256": "a151a02cbdcf84b9faa9466532b269c38517cd959ea07011ccf8de7ddb65cd0f"
+          },
+          {
+            "bytes": 2888,
+            "path": "app/Models/User.php",
+            "sha256": "716337c1cac70eef991aa8ee68c7fa5f97749b4c1e97f0f5ab44e5112a79da5f"
+          }
+        ],
+        "incomplete": true,
+        "ranked": [
+          "app/Http/Controllers/ContactsController.php",
+          "app/Models/User.php",
+          "config/sanctum.php",
+          "database/seeders/DatabaseSeeder.php"
+        ],
+        "source_bytes": 7652,
+        "source_sha256": "c9b1ef1f592ed3d7bd1b5bb913dfbd92c09d44cba7723e36f9cd55211789afb1"
+      },
+      "proposed_edges": [],
+      "skipped": null,
+      "task": "tenant-validation"
+    },
+    {
+      "arm": "production",
+      "considered": null,
+      "elapsed_us": [
+        22038,
+        27627,
+        26465,
+        22431,
+        22855
+      ],
+      "packed": {
+        "error": false,
+        "files": [
+          {
+            "bytes": 3762,
+            "path": "app/Http/Controllers/OrganizationsController.php",
+            "sha256": "49a05f65fc6622563d187f1643ec51279875d6a0eaee1638a0e5d8715715adce"
+          },
+          {
+            "bytes": 1064,
+            "path": "database/migrations/2020_01_01_000005_create_organizations_table.php",
+            "sha256": "ed8a6d17b8f8cd7c98cf7f2a6cda9e46dc283b99dce62a6e27e702a04ca0f1b4"
+          },
+          {
+            "bytes": 2643,
+            "path": "resources/js/Pages/Organizations/Create.vue",
+            "sha256": "fe964c163f4440aefa121d01e606798e418b38e4c8bd551fa5b241347a640052"
+          }
+        ],
+        "incomplete": true,
+        "ranked": [
+          "app/Http/Controllers/OrganizationsController.php",
+          "database/migrations/2020_01_01_000005_create_organizations_table.php",
+          "resources/js/Pages/Organizations/Create.vue",
+          "resources/js/Pages/Organizations/Edit.vue"
+        ],
+        "source_bytes": 7632,
+        "source_sha256": "a4c8bccef68f8a0053f3bbcab101df6557e69899777865e75de4bbde3d95d273"
+      },
+      "proposed_edges": [],
+      "skipped": null,
+      "task": "tenant-validation"
+    },
+    {
+      "arm": "normalized-lab",
+      "considered": null,
+      "elapsed_us": [
+        49976,
+        49277,
+        49315,
+        53886,
+        52736
+      ],
+      "packed": {
+        "error": false,
+        "files": [
+          {
+            "bytes": 1173,
+            "path": "database/migrations/2020_01_01_000006_create_contacts_table.php",
+            "sha256": "639a58b687d53d93c7b304fb83e1dc68227c894d83be0101d8e7ecddd6d14fba"
+          },
+          {
+            "bytes": 4700,
+            "path": "app/Http/Controllers/ContactsController.php",
+            "sha256": "a151a02cbdcf84b9faa9466532b269c38517cd959ea07011ccf8de7ddb65cd0f"
+          },
+          {
+            "bytes": 1064,
+            "path": "database/migrations/2020_01_01_000005_create_organizations_table.php",
+            "sha256": "ed8a6d17b8f8cd7c98cf7f2a6cda9e46dc283b99dce62a6e27e702a04ca0f1b4"
+          }
+        ],
+        "incomplete": true,
+        "ranked": [
+          "database/migrations/2020_01_01_000006_create_contacts_table.php",
+          "app/Http/Controllers/ContactsController.php",
+          "app/Http/Controllers/OrganizationsController.php",
+          "database/migrations/2020_01_01_000005_create_organizations_table.php"
+        ],
+        "source_bytes": 7115,
+        "source_sha256": "603690a8bfe2d20f59ab7ba5f3fc91b1415751c4e2de96ceab2b72f38ba5068e"
+      },
+      "proposed_edges": [],
+      "skipped": null,
+      "task": "tenant-validation"
+    },
+    {
+      "arm": "budgeted-normalized",
+      "considered": 5,
+      "elapsed_us": [
+        48398,
+        46952,
+        48086,
+        49658,
+        48044
+      ],
+      "packed": {
+        "error": false,
+        "files": [
+          {
+            "bytes": 1173,
+            "path": "database/migrations/2020_01_01_000006_create_contacts_table.php",
+            "sha256": "639a58b687d53d93c7b304fb83e1dc68227c894d83be0101d8e7ecddd6d14fba"
+          },
+          {
+            "bytes": 4700,
+            "path": "app/Http/Controllers/ContactsController.php",
+            "sha256": "a151a02cbdcf84b9faa9466532b269c38517cd959ea07011ccf8de7ddb65cd0f"
+          },
+          {
+            "bytes": 1064,
+            "path": "database/migrations/2020_01_01_000005_create_organizations_table.php",
+            "sha256": "ed8a6d17b8f8cd7c98cf7f2a6cda9e46dc283b99dce62a6e27e702a04ca0f1b4"
+          },
+          {
+            "bytes": 585,
+            "path": "database/migrations/2020_01_01_000003_create_accounts_table.php",
+            "sha256": "a46bacff334e4ea957350a71dc0aed2ef8096bdba2e2fe3b831ef6ea6002c79f"
+          }
+        ],
+        "incomplete": true,
+        "ranked": [
+          "database/migrations/2020_01_01_000006_create_contacts_table.php",
+          "app/Http/Controllers/ContactsController.php",
+          "database/migrations/2020_01_01_000005_create_organizations_table.php",
+          "database/migrations/2020_01_01_000003_create_accounts_table.php"
+        ],
+        "source_bytes": 7765,
+        "source_sha256": "3ff03bfefba76757b0a85b40e0eac26e847b095bd0a3cc7aeea4bfbee391a16f"
+      },
+      "proposed_edges": [],
+      "skipped": 1,
+      "task": "tenant-validation"
+    },
+    {
+      "arm": "laravel-references",
+      "considered": 8,
+      "elapsed_us": [
+        52224,
+        54088,
+        56320,
+        52143,
+        56345
+      ],
+      "packed": {
+        "error": false,
+        "files": [
+          {
+            "bytes": 1173,
+            "path": "database/migrations/2020_01_01_000006_create_contacts_table.php",
+            "sha256": "639a58b687d53d93c7b304fb83e1dc68227c894d83be0101d8e7ecddd6d14fba"
+          },
+          {
+            "bytes": 4700,
+            "path": "app/Http/Controllers/ContactsController.php",
+            "sha256": "a151a02cbdcf84b9faa9466532b269c38517cd959ea07011ccf8de7ddb65cd0f"
+          },
+          {
+            "bytes": 1664,
+            "path": "app/Models/Contact.php",
+            "sha256": "fd8c33b9435af1cc86a7d7f05b441062c09ad8e2e6aa12652c5ae902aa045a09"
+          },
+          {
+            "bytes": 458,
+            "path": "app/Models/Account.php",
+            "sha256": "d25fd45974960c0b5c996736eaa11d416ef84548d936d21c4119f421e864f9eb"
+          }
+        ],
+        "incomplete": true,
+        "ranked": [
+          "database/migrations/2020_01_01_000006_create_contacts_table.php",
+          "app/Http/Controllers/ContactsController.php",
+          "app/Models/Contact.php",
+          "app/Models/Account.php"
+        ],
+        "source_bytes": 8151,
+        "source_sha256": "95fe54d94400258fe27d7b390a77b8b10e3c5e708013afcded73b083a4bdb2b2"
+      },
+      "proposed_edges": [
+        {
+          "anchor": "app/Http/Controllers/ContactsController.php",
+          "target": "app/Models/Contact.php"
+        }
+      ],
+      "skipped": 4,
+      "task": "tenant-validation"
+    },
+    {
+      "arm": "flat-lexical",
+      "considered": null,
+      "elapsed_us": [
+        29008,
+        29541,
+        31212,
+        28954,
+        30358
+      ],
+      "packed": {
+        "error": false,
+        "files": [
+          {
+            "bytes": 4225,
+            "path": "routes/web.php",
+            "sha256": "bb3a743049622da66761cb28bbfb842db244b95b6c244dc9a4f2b7fa5dfbce4b"
+          },
+          {
+            "bytes": 1086,
+            "path": "README.md",
+            "sha256": "b9e93a31cbc442f4eeade42f567e93587f9baf939ac6a4c5d15d4d1416c8f783"
+          }
+        ],
+        "incomplete": true,
+        "ranked": [
+          "routes/web.php",
+          "app/Http/Controllers/ContactsController.php",
+          "README.md",
+          "app/Http/Controllers/OrganizationsController.php"
+        ],
+        "source_bytes": 5336,
+        "source_sha256": "20ae564fc95d0bcebe1cebfaa492365502d78e574edc2aaef6ceafb059c0ee5f"
+      },
+      "proposed_edges": [],
+      "skipped": null,
+      "task": "organization-contacts"
+    },
+    {
+      "arm": "production",
+      "considered": null,
+      "elapsed_us": [
+        24550,
+        26087,
+        27998,
+        23030,
+        22235
+      ],
+      "packed": {
+        "error": false,
+        "files": [
+          {
+            "bytes": 4700,
+            "path": "app/Http/Controllers/ContactsController.php",
+            "sha256": "a151a02cbdcf84b9faa9466532b269c38517cd959ea07011ccf8de7ddb65cd0f"
+          },
+          {
+            "bytes": 1173,
+            "path": "database/migrations/2020_01_01_000006_create_contacts_table.php",
+            "sha256": "639a58b687d53d93c7b304fb83e1dc68227c894d83be0101d8e7ecddd6d14fba"
+          }
+        ],
+        "incomplete": true,
+        "ranked": [
+          "app/Http/Controllers/ContactsController.php",
+          "app/Http/Controllers/OrganizationsController.php",
+          "database/migrations/2020_01_01_000006_create_contacts_table.php",
+          "resources/js/Pages/Contacts/Create.vue"
+        ],
+        "source_bytes": 5981,
+        "source_sha256": "97855ef8a79c2ef7d6b1d847dfa217f4be637e96a63a37bd53b4db273172dad8"
+      },
+      "proposed_edges": [],
+      "skipped": null,
+      "task": "organization-contacts"
+    },
+    {
+      "arm": "normalized-lab",
+      "considered": null,
+      "elapsed_us": [
+        77716,
+        53449,
+        53854,
+        52920,
+        53194
+      ],
+      "packed": {
+        "error": false,
+        "files": [
+          {
+            "bytes": 4700,
+            "path": "app/Http/Controllers/ContactsController.php",
+            "sha256": "a151a02cbdcf84b9faa9466532b269c38517cd959ea07011ccf8de7ddb65cd0f"
+          },
+          {
+            "bytes": 1173,
+            "path": "database/migrations/2020_01_01_000006_create_contacts_table.php",
+            "sha256": "639a58b687d53d93c7b304fb83e1dc68227c894d83be0101d8e7ecddd6d14fba"
+          }
+        ],
+        "incomplete": true,
+        "ranked": [
+          "app/Http/Controllers/ContactsController.php",
+          "app/Http/Controllers/OrganizationsController.php",
+          "database/migrations/2020_01_01_000006_create_contacts_table.php",
+          "tests/Feature/ContactsTest.php"
+        ],
+        "source_bytes": 5981,
+        "source_sha256": "97855ef8a79c2ef7d6b1d847dfa217f4be637e96a63a37bd53b4db273172dad8"
+      },
+      "proposed_edges": [],
+      "skipped": null,
+      "task": "organization-contacts"
+    },
+    {
+      "arm": "budgeted-normalized",
+      "considered": 18,
+      "elapsed_us": [
+        54303,
+        53987,
+        54081,
+        56117,
+        55094
+      ],
+      "packed": {
+        "error": false,
+        "files": [
+          {
+            "bytes": 4700,
+            "path": "app/Http/Controllers/ContactsController.php",
+            "sha256": "a151a02cbdcf84b9faa9466532b269c38517cd959ea07011ccf8de7ddb65cd0f"
+          },
+          {
+            "bytes": 1173,
+            "path": "database/migrations/2020_01_01_000006_create_contacts_table.php",
+            "sha256": "639a58b687d53d93c7b304fb83e1dc68227c894d83be0101d8e7ecddd6d14fba"
+          },
+          {
+            "bytes": 1664,
+            "path": "app/Models/Contact.php",
+            "sha256": "fd8c33b9435af1cc86a7d7f05b441062c09ad8e2e6aa12652c5ae902aa045a09"
+          },
+          {
+            "bytes": 458,
+            "path": "app/Models/Account.php",
+            "sha256": "d25fd45974960c0b5c996736eaa11d416ef84548d936d21c4119f421e864f9eb"
+          }
+        ],
+        "incomplete": true,
+        "ranked": [
+          "app/Http/Controllers/ContactsController.php",
+          "database/migrations/2020_01_01_000006_create_contacts_table.php",
+          "app/Models/Contact.php",
+          "app/Models/Account.php"
+        ],
+        "source_bytes": 8151,
+        "source_sha256": "5b09c109e1242d61533644e0309b4f5974e9afa9ccba4d6edba0e150e8d87324"
+      },
+      "proposed_edges": [],
+      "skipped": 14,
+      "task": "organization-contacts"
+    },
+    {
+      "arm": "laravel-references",
+      "considered": 16,
+      "elapsed_us": [
+        51544,
+        61306,
+        55928,
+        57459,
+        56539
+      ],
+      "packed": {
+        "error": false,
+        "files": [
+          {
+            "bytes": 4700,
+            "path": "app/Http/Controllers/ContactsController.php",
+            "sha256": "a151a02cbdcf84b9faa9466532b269c38517cd959ea07011ccf8de7ddb65cd0f"
+          },
+          {
+            "bytes": 1664,
+            "path": "app/Models/Contact.php",
+            "sha256": "fd8c33b9435af1cc86a7d7f05b441062c09ad8e2e6aa12652c5ae902aa045a09"
+          },
+          {
+            "bytes": 1032,
+            "path": "app/Models/Organization.php",
+            "sha256": "d41592cc969c5ef9b0c66b7ae893c318ee49b49009b80d8255c34f9b488ac6fd"
+          },
+          {
+            "bytes": 458,
+            "path": "app/Models/Account.php",
+            "sha256": "d25fd45974960c0b5c996736eaa11d416ef84548d936d21c4119f421e864f9eb"
+          }
+        ],
+        "incomplete": true,
+        "ranked": [
+          "app/Http/Controllers/ContactsController.php",
+          "app/Models/Contact.php",
+          "app/Models/Organization.php",
+          "app/Models/Account.php"
+        ],
+        "source_bytes": 7974,
+        "source_sha256": "363e6acece66b62ae23ca5927be1a8ca79a00e1da93940f9e789afe6e9d6edef"
+      },
+      "proposed_edges": [
+        {
+          "anchor": "app/Http/Controllers/ContactsController.php",
+          "target": "app/Models/Contact.php"
+        },
+        {
+          "anchor": "app/Http/Controllers/OrganizationsController.php",
+          "target": "app/Models/Organization.php"
+        }
+      ],
+      "skipped": 12,
+      "task": "organization-contacts"
+    },
+    {
+      "arm": "flat-lexical",
+      "considered": null,
+      "elapsed_us": [
+        27980,
+        29654,
+        28267,
+        28570,
+        30661
+      ],
+      "packed": {
+        "error": false,
+        "files": [
+          {
+            "bytes": 1086,
+            "path": "README.md",
+            "sha256": "b9e93a31cbc442f4eeade42f567e93587f9baf939ac6a4c5d15d4d1416c8f783"
+          },
+          {
+            "bytes": 4302,
+            "path": "app/Http/Controllers/UsersController.php",
+            "sha256": "b9fcbcb832343a93842a209f16fd661f4e974d1c0de6d2b3dc9dbe965bf6918a"
+          },
+          {
+            "bytes": 1502,
+            "path": "config/inertia.php",
+            "sha256": "56040770f2e6544a5b7e168a75399ccfd7d0529e59be7277b395a1c67cc54989"
+          }
+        ],
+        "incomplete": true,
+        "ranked": [
+          "README.md",
+          "app/Http/Controllers/UsersController.php",
+          "app/Models/User.php",
+          "config/inertia.php"
+        ],
+        "source_bytes": 6961,
+        "source_sha256": "c9b257586f1be9963cc7727f03a7eeb99624cef16ae5d5622ede9a7f977d8280"
+      },
+      "proposed_edges": [],
+      "skipped": null,
+      "task": "demo-user"
+    },
+    {
+      "arm": "production",
+      "considered": null,
+      "elapsed_us": [
+        22829,
+        22075,
+        23997,
+        25135,
+        24898
+      ],
+      "packed": {
+        "error": false,
+        "files": [
+          {
+            "bytes": 627,
+            "path": "database/migrations/2020_01_01_000001_create_password_resets_table.php",
+            "sha256": "a446c4787ab5a22a0c2a71ee9c461a18c40cc74da91a997f293a33de0cf99cc1"
+          },
+          {
+            "bytes": 448,
+            "path": "database/migrations/2024_04_02_000000_rename_password_resets_table.php",
+            "sha256": "316bfde00fcf691512a72b2c4f67149c077ae5f7494a470b13ec58b27add78b6"
+          },
+          {
+            "bytes": 4302,
+            "path": "app/Http/Controllers/UsersController.php",
+            "sha256": "b9fcbcb832343a93842a209f16fd661f4e974d1c0de6d2b3dc9dbe965bf6918a"
+          },
+          {
+            "bytes": 2105,
+            "path": "app/Http/Requests/Auth/LoginRequest.php",
+            "sha256": "1c440ae94bc7deb1b01e0eaf20399fa121ab147cf89299df10c37ddb998d52ed"
+          }
+        ],
+        "incomplete": true,
+        "ranked": [
+          "database/migrations/2020_01_01_000001_create_password_resets_table.php",
+          "database/migrations/2024_04_02_000000_rename_password_resets_table.php",
+          "app/Http/Controllers/UsersController.php",
+          "app/Http/Requests/Auth/LoginRequest.php"
+        ],
+        "source_bytes": 7707,
+        "source_sha256": "ed162febcb3c11206c63115234cd46a80ecc06d23ef02bc77ebe469fef612aef"
+      },
+      "proposed_edges": [],
+      "skipped": null,
+      "task": "demo-user"
+    },
+    {
+      "arm": "normalized-lab",
+      "considered": null,
+      "elapsed_us": [
+        54535,
+        55225,
+        54299,
+        52389,
+        60757
+      ],
+      "packed": {
+        "error": false,
+        "files": [
+          {
+            "bytes": 2888,
+            "path": "app/Models/User.php",
+            "sha256": "716337c1cac70eef991aa8ee68c7fa5f97749b4c1e97f0f5ab44e5112a79da5f"
+          },
+          {
+            "bytes": 4302,
+            "path": "app/Http/Controllers/UsersController.php",
+            "sha256": "b9fcbcb832343a93842a209f16fd661f4e974d1c0de6d2b3dc9dbe965bf6918a"
+          }
+        ],
+        "incomplete": true,
+        "ranked": [
+          "app/Models/User.php",
+          "app/Http/Controllers/UsersController.php",
+          "composer.lock",
+          "database/factories/UserFactory.php"
+        ],
+        "source_bytes": 7251,
+        "source_sha256": "e20108883959ceeaf91cc36ef8c07eb3ae493769453ae258018c8d451d11f69a"
+      },
+      "proposed_edges": [],
+      "skipped": null,
+      "task": "demo-user"
+    },
+    {
+      "arm": "budgeted-normalized",
+      "considered": 27,
+      "elapsed_us": [
+        57149,
+        56993,
+        55354,
+        50427,
+        57146
+      ],
+      "packed": {
+        "error": false,
+        "files": [
+          {
+            "bytes": 2888,
+            "path": "app/Models/User.php",
+            "sha256": "716337c1cac70eef991aa8ee68c7fa5f97749b4c1e97f0f5ab44e5112a79da5f"
+          },
+          {
+            "bytes": 4302,
+            "path": "app/Http/Controllers/UsersController.php",
+            "sha256": "b9fcbcb832343a93842a209f16fd661f4e974d1c0de6d2b3dc9dbe965bf6918a"
+          },
+          {
+            "bytes": 627,
+            "path": "database/migrations/2020_01_01_000001_create_password_resets_table.php",
+            "sha256": "a446c4787ab5a22a0c2a71ee9c461a18c40cc74da91a997f293a33de0cf99cc1"
+          },
+          {
+            "bytes": 24,
+            "path": "public/robots.txt",
+            "sha256": "e5c4b84484ee4216e9373be99380320c25dd94805f99f0a805846f087636553f"
+          }
+        ],
+        "incomplete": true,
+        "ranked": [
+          "app/Models/User.php",
+          "app/Http/Controllers/UsersController.php",
+          "database/migrations/2020_01_01_000001_create_password_resets_table.php",
+          "public/robots.txt"
+        ],
+        "source_bytes": 7993,
+        "source_sha256": "2fe719456ee0ae294cf3a81f386e7b15e0d8df4f54fba5915b9cefcf8e153fec"
+      },
+      "proposed_edges": [],
+      "skipped": 23,
+      "task": "demo-user"
+    },
+    {
+      "arm": "laravel-references",
+      "considered": 31,
+      "elapsed_us": [
+        56212,
+        55336,
+        60649,
+        59543,
+        58421
+      ],
+      "packed": {
+        "error": false,
+        "files": [
+          {
+            "bytes": 2888,
+            "path": "app/Models/User.php",
+            "sha256": "716337c1cac70eef991aa8ee68c7fa5f97749b4c1e97f0f5ab44e5112a79da5f"
+          },
+          {
+            "bytes": 4302,
+            "path": "app/Http/Controllers/UsersController.php",
+            "sha256": "b9fcbcb832343a93842a209f16fd661f4e974d1c0de6d2b3dc9dbe965bf6918a"
+          },
+          {
+            "bytes": 627,
+            "path": "database/migrations/2020_01_01_000001_create_password_resets_table.php",
+            "sha256": "a446c4787ab5a22a0c2a71ee9c461a18c40cc74da91a997f293a33de0cf99cc1"
+          },
+          {
+            "bytes": 162,
+            "path": "routes/console.php",
+            "sha256": "bb6710c222b386cb1aed01933bfbd3fc84a87e4a2e91fdce3abf2d5bed7fed45"
+          }
+        ],
+        "incomplete": true,
+        "ranked": [
+          "app/Models/User.php",
+          "app/Http/Controllers/UsersController.php",
+          "database/migrations/2020_01_01_000001_create_password_resets_table.php",
+          "routes/console.php"
+        ],
+        "source_bytes": 8132,
+        "source_sha256": "85cbda8cf6de8c405457f474418f5b3cb7ae2f897c2ca93c75cec9ac477dd688"
+      },
+      "proposed_edges": [
+        {
+          "anchor": "app/Http/Controllers/UsersController.php",
+          "target": "app/Models/User.php"
+        }
+      ],
+      "skipped": 27,
+      "task": "demo-user"
+    },
+    {
+      "arm": "flat-lexical",
+      "considered": null,
+      "elapsed_us": [
+        29194,
+        29190,
+        28996,
+        29248,
+        29384
+      ],
+      "packed": {
+        "error": false,
+        "files": [
+          {
+            "bytes": 4302,
+            "path": "app/Http/Controllers/UsersController.php",
+            "sha256": "b9fcbcb832343a93842a209f16fd661f4e974d1c0de6d2b3dc9dbe965bf6918a"
+          },
+          {
+            "bytes": 2888,
+            "path": "app/Models/User.php",
+            "sha256": "716337c1cac70eef991aa8ee68c7fa5f97749b4c1e97f0f5ab44e5112a79da5f"
+          }
+        ],
+        "incomplete": true,
+        "ranked": [
+          "app/Http/Controllers/UsersController.php",
+          "app/Models/User.php",
+          "routes/web.php",
+          "app/Http/Controllers/ContactsController.php"
+        ],
+        "source_bytes": 7251,
+        "source_sha256": "00ae3c7c2dbe05d2c1f37b1171b8cff4c108aa105c49acc31bbb8d617835cea2"
+      },
+      "proposed_edges": [],
+      "skipped": null,
+      "task": "user-role-filter"
+    },
+    {
+      "arm": "production",
+      "considered": null,
+      "elapsed_us": [
+        30476,
+        27661,
+        30923,
+        27872,
+        29224
+      ],
+      "packed": {
+        "error": false,
+        "files": [
+          {
+            "bytes": 4700,
+            "path": "app/Http/Controllers/ContactsController.php",
+            "sha256": "a151a02cbdcf84b9faa9466532b269c38517cd959ea07011ccf8de7ddb65cd0f"
+          }
+        ],
+        "incomplete": true,
+        "ranked": [
+          "app/Http/Controllers/ContactsController.php",
+          "app/Http/Controllers/OrganizationsController.php",
+          "app/Http/Controllers/UsersController.php",
+          "composer.lock"
+        ],
+        "source_bytes": 4743,
+        "source_sha256": "e9410ff83a84811c05002f3a308170ac7c7172b7dcb5b02f9017d72efe0c27ab"
+      },
+      "proposed_edges": [],
+      "skipped": null,
+      "task": "user-role-filter"
+    },
+    {
+      "arm": "normalized-lab",
+      "considered": null,
+      "elapsed_us": [
+        51832,
+        51984,
+        51168,
+        47159,
+        53514
+      ],
+      "packed": {
+        "error": false,
+        "files": [
+          {
+            "bytes": 4302,
+            "path": "app/Http/Controllers/UsersController.php",
+            "sha256": "b9fcbcb832343a93842a209f16fd661f4e974d1c0de6d2b3dc9dbe965bf6918a"
+          },
+          {
+            "bytes": 1034,
+            "path": "database/migrations/2020_01_01_000004_create_users_table.php",
+            "sha256": "25743ea79db3c660ec1f4bba1be06687a7a8cdbcb9a20181287f92a5d2c1e20a"
+          }
+        ],
+        "incomplete": true,
+        "ranked": [
+          "app/Http/Controllers/UsersController.php",
+          "database/migrations/2020_01_01_000004_create_users_table.php",
+          "resources/js/Pages/Users/Index.vue",
+          "app/Http/Controllers/ContactsController.php"
+        ],
+        "source_bytes": 5438,
+        "source_sha256": "d171b5ad98571bca703e368d03def5eb082c2547bd4f22b2b00335b1844c01d8"
+      },
+      "proposed_edges": [],
+      "skipped": null,
+      "task": "user-role-filter"
+    },
+    {
+      "arm": "budgeted-normalized",
+      "considered": 21,
+      "elapsed_us": [
+        55485,
+        57364,
+        56525,
+        56070,
+        56042
+      ],
+      "packed": {
+        "error": false,
+        "files": [
+          {
+            "bytes": 4302,
+            "path": "app/Http/Controllers/UsersController.php",
+            "sha256": "b9fcbcb832343a93842a209f16fd661f4e974d1c0de6d2b3dc9dbe965bf6918a"
+          },
+          {
+            "bytes": 1034,
+            "path": "database/migrations/2020_01_01_000004_create_users_table.php",
+            "sha256": "25743ea79db3c660ec1f4bba1be06687a7a8cdbcb9a20181287f92a5d2c1e20a"
+          },
+          {
+            "bytes": 1791,
+            "path": "app/Http/Middleware/HandleInertiaRequests.php",
+            "sha256": "cc45591382e37a3892bc3b7d42938b56f8a62648681c115050e077fe07ee3ee6"
+          },
+          {
+            "bytes": 458,
+            "path": "app/Models/Account.php",
+            "sha256": "d25fd45974960c0b5c996736eaa11d416ef84548d936d21c4119f421e864f9eb"
+          }
+        ],
+        "incomplete": true,
+        "ranked": [
+          "app/Http/Controllers/UsersController.php",
+          "database/migrations/2020_01_01_000004_create_users_table.php",
+          "app/Http/Middleware/HandleInertiaRequests.php",
+          "app/Models/Account.php"
+        ],
+        "source_bytes": 7758,
+        "source_sha256": "e61ab6069a3e60aba80de5e5965a52fc2d021b8982165c533fd85bcfa0f6a3a4"
+      },
+      "proposed_edges": [],
+      "skipped": 17,
+      "task": "user-role-filter"
+    },
+    {
+      "arm": "laravel-references",
+      "considered": 29,
+      "elapsed_us": [
+        60535,
+        56499,
+        57975,
+        56190,
+        59551
+      ],
+      "packed": {
+        "error": false,
+        "files": [
+          {
+            "bytes": 4302,
+            "path": "app/Http/Controllers/UsersController.php",
+            "sha256": "b9fcbcb832343a93842a209f16fd661f4e974d1c0de6d2b3dc9dbe965bf6918a"
+          },
+          {
+            "bytes": 2888,
+            "path": "app/Models/User.php",
+            "sha256": "716337c1cac70eef991aa8ee68c7fa5f97749b4c1e97f0f5ab44e5112a79da5f"
+          },
+          {
+            "bytes": 458,
+            "path": "app/Models/Account.php",
+            "sha256": "d25fd45974960c0b5c996736eaa11d416ef84548d936d21c4119f421e864f9eb"
+          },
+          {
+            "bytes": 308,
+            "path": "app/Http/Controllers/Controller.php",
+            "sha256": "c8003e8880a05813b8deb2e5081fbc6e99773675596a95186721fa32a3b1ce4c"
+          }
+        ],
+        "incomplete": true,
+        "ranked": [
+          "app/Http/Controllers/UsersController.php",
+          "app/Models/User.php",
+          "app/Models/Account.php",
+          "app/Http/Controllers/Controller.php"
+        ],
+        "source_bytes": 8078,
+        "source_sha256": "558db9e932786cd9c1e79d3dcf0ba06e9f95cffcf57fcb01105fad6667e4c362"
+      },
+      "proposed_edges": [
+        {
+          "anchor": "app/Http/Controllers/UsersController.php",
+          "target": "app/Models/User.php"
+        }
+      ],
+      "skipped": 25,
+      "task": "user-role-filter"
+    },
+    {
+      "arm": "flat-lexical",
+      "considered": null,
+      "elapsed_us": [
+        31335,
+        28447,
+        28999,
+        29959,
+        28635
+      ],
+      "packed": {
+        "error": false,
+        "files": [
+          {
+            "bytes": 1086,
+            "path": "README.md",
+            "sha256": "b9e93a31cbc442f4eeade42f567e93587f9baf939ac6a4c5d15d4d1416c8f783"
+          },
+          {
+            "bytes": 2105,
+            "path": "app/Http/Requests/Auth/LoginRequest.php",
+            "sha256": "1c440ae94bc7deb1b01e0eaf20399fa121ab147cf89299df10c37ddb998d52ed"
+          },
+          {
+            "bytes": 1090,
+            "path": "LICENSE.md",
+            "sha256": "17e3b9936480e5244d88a27da590e87282379e37b8c9e1599f4fe98360a252c2"
+          },
+          {
+            "bytes": 1097,
+            "path": "app/Http/Controllers/Auth/AuthenticatedSessionController.php",
+            "sha256": "d0ae3a42467aea4c9948a1275de8cfd61331b4f82df90c80b593d864a9fc52b7"
+          }
+        ],
+        "incomplete": true,
+        "ranked": [
+          "README.md",
+          "app/Http/Requests/Auth/LoginRequest.php",
+          "LICENSE.md",
+          "app/Http/Controllers/Auth/AuthenticatedSessionController.php"
+        ],
+        "source_bytes": 5502,
+        "source_sha256": "35b69970a5ae0d8d2944b496d29b6cf1cd6a5c25ab96b5f1df4b42d40813afe6"
+      },
+      "proposed_edges": [],
+      "skipped": null,
+      "task": "login-limit"
+    },
+    {
+      "arm": "production",
+      "considered": null,
+      "elapsed_us": [
+        23611,
+        23081,
+        23743,
+        24665,
+        21783
+      ],
+      "packed": {
+        "error": false,
+        "files": [
+          {
+            "bytes": 1090,
+            "path": "LICENSE.md",
+            "sha256": "17e3b9936480e5244d88a27da590e87282379e37b8c9e1599f4fe98360a252c2"
+          },
+          {
+            "bytes": 2105,
+            "path": "app/Http/Requests/Auth/LoginRequest.php",
+            "sha256": "1c440ae94bc7deb1b01e0eaf20399fa121ab147cf89299df10c37ddb998d52ed"
+          },
+          {
+            "bytes": 1502,
+            "path": "config/inertia.php",
+            "sha256": "56040770f2e6544a5b7e168a75399ccfd7d0529e59be7277b395a1c67cc54989"
+          },
+          {
+            "bytes": 1086,
+            "path": "README.md",
+            "sha256": "b9e93a31cbc442f4eeade42f567e93587f9baf939ac6a4c5d15d4d1416c8f783"
+          }
+        ],
+        "incomplete": true,
+        "ranked": [
+          "LICENSE.md",
+          "app/Http/Requests/Auth/LoginRequest.php",
+          "config/inertia.php",
+          "README.md"
+        ],
+        "source_bytes": 5865,
+        "source_sha256": "ee7a0a357372f61cda48da7534d19d0fa48b785761566013f379c0c224be2d2f"
+      },
+      "proposed_edges": [],
+      "skipped": null,
+      "task": "login-limit"
+    },
+    {
+      "arm": "normalized-lab",
+      "considered": null,
+      "elapsed_us": [
+        49253,
+        53368,
+        51313,
+        66277,
+        49316
+      ],
+      "packed": {
+        "error": false,
+        "files": [
+          {
+            "bytes": 2105,
+            "path": "app/Http/Requests/Auth/LoginRequest.php",
+            "sha256": "1c440ae94bc7deb1b01e0eaf20399fa121ab147cf89299df10c37ddb998d52ed"
+          },
+          {
+            "bytes": 1097,
+            "path": "app/Http/Controllers/Auth/AuthenticatedSessionController.php",
+            "sha256": "d0ae3a42467aea4c9948a1275de8cfd61331b4f82df90c80b593d864a9fc52b7"
+          },
+          {
+            "bytes": 1090,
+            "path": "LICENSE.md",
+            "sha256": "17e3b9936480e5244d88a27da590e87282379e37b8c9e1599f4fe98360a252c2"
+          },
+          {
+            "bytes": 1023,
+            "path": "app/Providers/AppServiceProvider.php",
+            "sha256": "a8f57808def4a116852217ca2d2a41538e5252499a81447141ecb980f784819d"
+          }
+        ],
+        "incomplete": true,
+        "ranked": [
+          "app/Http/Requests/Auth/LoginRequest.php",
+          "app/Http/Controllers/Auth/AuthenticatedSessionController.php",
+          "LICENSE.md",
+          "app/Providers/AppServiceProvider.php"
+        ],
+        "source_bytes": 5466,
+        "source_sha256": "9aa1306bd204c118f1c948f9963099956031248c6ef71fb48f8f869eff792bb8"
+      },
+      "proposed_edges": [],
+      "skipped": null,
+      "task": "login-limit"
+    },
+    {
+      "arm": "budgeted-normalized",
+      "considered": 4,
+      "elapsed_us": [
+        52757,
+        53030,
+        49815,
+        53846,
+        45708
+      ],
+      "packed": {
+        "error": false,
+        "files": [
+          {
+            "bytes": 2105,
+            "path": "app/Http/Requests/Auth/LoginRequest.php",
+            "sha256": "1c440ae94bc7deb1b01e0eaf20399fa121ab147cf89299df10c37ddb998d52ed"
+          },
+          {
+            "bytes": 1097,
+            "path": "app/Http/Controllers/Auth/AuthenticatedSessionController.php",
+            "sha256": "d0ae3a42467aea4c9948a1275de8cfd61331b4f82df90c80b593d864a9fc52b7"
+          },
+          {
+            "bytes": 1090,
+            "path": "LICENSE.md",
+            "sha256": "17e3b9936480e5244d88a27da590e87282379e37b8c9e1599f4fe98360a252c2"
+          },
+          {
+            "bytes": 1023,
+            "path": "app/Providers/AppServiceProvider.php",
+            "sha256": "a8f57808def4a116852217ca2d2a41538e5252499a81447141ecb980f784819d"
+          }
+        ],
+        "incomplete": true,
+        "ranked": [
+          "app/Http/Requests/Auth/LoginRequest.php",
+          "app/Http/Controllers/Auth/AuthenticatedSessionController.php",
+          "LICENSE.md",
+          "app/Providers/AppServiceProvider.php"
+        ],
+        "source_bytes": 5466,
+        "source_sha256": "9aa1306bd204c118f1c948f9963099956031248c6ef71fb48f8f869eff792bb8"
+      },
+      "proposed_edges": [],
+      "skipped": 0,
+      "task": "login-limit"
+    },
+    {
+      "arm": "laravel-references",
+      "considered": 4,
+      "elapsed_us": [
+        50045,
+        53384,
+        50373,
+        52639,
+        51811
+      ],
+      "packed": {
+        "error": false,
+        "files": [
+          {
+            "bytes": 2105,
+            "path": "app/Http/Requests/Auth/LoginRequest.php",
+            "sha256": "1c440ae94bc7deb1b01e0eaf20399fa121ab147cf89299df10c37ddb998d52ed"
+          },
+          {
+            "bytes": 1097,
+            "path": "app/Http/Controllers/Auth/AuthenticatedSessionController.php",
+            "sha256": "d0ae3a42467aea4c9948a1275de8cfd61331b4f82df90c80b593d864a9fc52b7"
+          },
+          {
+            "bytes": 1023,
+            "path": "app/Providers/AppServiceProvider.php",
+            "sha256": "a8f57808def4a116852217ca2d2a41538e5252499a81447141ecb980f784819d"
+          },
+          {
+            "bytes": 1790,
+            "path": "resources/js/Pages/Auth/Login.vue",
+            "sha256": "b3b37957e232438dbc7e1ed7434a466658303fc8d57de5ebdbf445899a830d68"
+          }
+        ],
+        "incomplete": true,
+        "ranked": [
+          "app/Http/Requests/Auth/LoginRequest.php",
+          "app/Http/Controllers/Auth/AuthenticatedSessionController.php",
+          "app/Providers/AppServiceProvider.php",
+          "resources/js/Pages/Auth/Login.vue"
+        ],
+        "source_bytes": 6189,
+        "source_sha256": "880cc79b1b0442eb8d5ba13a2807e2cb026010b4152d374e5021d1673367909f"
+      },
+      "proposed_edges": [
+        {
+          "anchor": "app/Http/Controllers/Auth/AuthenticatedSessionController.php",
+          "target": "app/Http/Requests/Auth/LoginRequest.php"
+        }
+      ],
+      "skipped": 0,
+      "task": "login-limit"
+    },
+    {
+      "arm": "flat-lexical",
+      "considered": null,
+      "elapsed_us": [
+        26778,
+        28060,
+        29626,
+        30669,
+        31373
+      ],
+      "packed": {
+        "error": false,
+        "files": [
+          {
+            "bytes": 4225,
+            "path": "routes/web.php",
+            "sha256": "bb3a743049622da66761cb28bbfb842db244b95b6c244dc9a4f2b7fa5dfbce4b"
+          },
+          {
+            "bytes": 2994,
+            "path": "config/sanctum.php",
+            "sha256": "a3bf731d55289ab9f9c0500ec01b949a12cab6eba3f763adb4eb223ee335aedb"
+          }
+        ],
+        "incomplete": true,
+        "ranked": [
+          "routes/web.php",
+          "config/sanctum.php",
+          "app/Http/Controllers/Auth/AuthenticatedSessionController.php",
+          "config/inertia.php"
+        ],
+        "source_bytes": 7253,
+        "source_sha256": "7bf88d5a395dbc8a0f85a8f596022dfbb371e4950072d557abecce3958604590"
+      },
+      "proposed_edges": [],
+      "skipped": null,
+      "task": "logout"
+    },
+    {
+      "arm": "production",
+      "considered": null,
+      "elapsed_us": [
+        29236,
+        27300,
+        29574,
+        30032,
+        26126
+      ],
+      "packed": {
+        "error": false,
+        "files": [
+          {
+            "bytes": 1097,
+            "path": "app/Http/Controllers/Auth/AuthenticatedSessionController.php",
+            "sha256": "d0ae3a42467aea4c9948a1275de8cfd61331b4f82df90c80b593d864a9fc52b7"
+          },
+          {
+            "bytes": 14,
+            "path": "storage/framework/sessions/.gitignore",
+            "sha256": "240a3e0d37d2e86b614063f5347eb02d4f99ca6c254de6b82871ff8d95532a7d"
+          },
+          {
+            "bytes": 1791,
+            "path": "app/Http/Middleware/HandleInertiaRequests.php",
+            "sha256": "cc45591382e37a3892bc3b7d42938b56f8a62648681c115050e077fe07ee3ee6"
+          }
+        ],
+        "incomplete": true,
+        "ranked": [
+          "app/Http/Controllers/Auth/AuthenticatedSessionController.php",
+          "storage/framework/sessions/.gitignore",
+          "app/Http/Middleware/HandleInertiaRequests.php",
+          "composer.lock"
+        ],
+        "source_bytes": 3048,
+        "source_sha256": "1b9468830722a0baa090d980dd3d614bd6f3a9214c6deadf988132ec712c5d87"
+      },
+      "proposed_edges": [],
+      "skipped": null,
+      "task": "logout"
+    },
+    {
+      "arm": "normalized-lab",
+      "considered": null,
+      "elapsed_us": [
+        49720,
+        48718,
+        51570,
+        46537,
+        53180
+      ],
+      "packed": {
+        "error": false,
+        "files": [
+          {
+            "bytes": 1097,
+            "path": "app/Http/Controllers/Auth/AuthenticatedSessionController.php",
+            "sha256": "d0ae3a42467aea4c9948a1275de8cfd61331b4f82df90c80b593d864a9fc52b7"
+          },
+          {
+            "bytes": 4225,
+            "path": "routes/web.php",
+            "sha256": "bb3a743049622da66761cb28bbfb842db244b95b6c244dc9a4f2b7fa5dfbce4b"
+          },
+          {
+            "bytes": 627,
+            "path": "database/migrations/2020_01_01_000001_create_password_resets_table.php",
+            "sha256": "a446c4787ab5a22a0c2a71ee9c461a18c40cc74da91a997f293a33de0cf99cc1"
+          }
+        ],
+        "incomplete": true,
+        "ranked": [
+          "app/Http/Controllers/Auth/AuthenticatedSessionController.php",
+          "routes/web.php",
+          "config/sanctum.php",
+          "database/migrations/2020_01_01_000001_create_password_resets_table.php"
+        ],
+        "source_bytes": 6097,
+        "source_sha256": "dc515ad15026433aaf41a7e745459afa3ce4e8c46e24994a30484f2cb9b65912"
+      },
+      "proposed_edges": [],
+      "skipped": null,
+      "task": "logout"
+    },
+    {
+      "arm": "budgeted-normalized",
+      "considered": 5,
+      "elapsed_us": [
+        49435,
+        46439,
+        50326,
+        53352,
+        54199
+      ],
+      "packed": {
+        "error": false,
+        "files": [
+          {
+            "bytes": 1097,
+            "path": "app/Http/Controllers/Auth/AuthenticatedSessionController.php",
+            "sha256": "d0ae3a42467aea4c9948a1275de8cfd61331b4f82df90c80b593d864a9fc52b7"
+          },
+          {
+            "bytes": 4225,
+            "path": "routes/web.php",
+            "sha256": "bb3a743049622da66761cb28bbfb842db244b95b6c244dc9a4f2b7fa5dfbce4b"
+          },
+          {
+            "bytes": 627,
+            "path": "database/migrations/2020_01_01_000001_create_password_resets_table.php",
+            "sha256": "a446c4787ab5a22a0c2a71ee9c461a18c40cc74da91a997f293a33de0cf99cc1"
+          },
+          {
+            "bytes": 660,
+            "path": "database/migrations/2024_04_02_000000_add_expires_at_to_personal_access_tokens_table.php",
+            "sha256": "5fadfe5364c7c0664b64318bcd272de84f5901e07de0e2027cbc536001cf02b8"
+          }
+        ],
+        "incomplete": true,
+        "ranked": [
+          "app/Http/Controllers/Auth/AuthenticatedSessionController.php",
+          "routes/web.php",
+          "database/migrations/2020_01_01_000001_create_password_resets_table.php",
+          "database/migrations/2024_04_02_000000_add_expires_at_to_personal_access_tokens_table.php"
+        ],
+        "source_bytes": 6847,
+        "source_sha256": "5db174c7ef144e524ab0f5e4b11dad31b95b47792485e0ffb782300780dcf7f6"
+      },
+      "proposed_edges": [],
+      "skipped": 1,
+      "task": "logout"
+    },
+    {
+      "arm": "laravel-references",
+      "considered": 5,
+      "elapsed_us": [
+        57719,
+        56219,
+        55252,
+        58188,
+        54589
+      ],
+      "packed": {
+        "error": false,
+        "files": [
+          {
+            "bytes": 1097,
+            "path": "app/Http/Controllers/Auth/AuthenticatedSessionController.php",
+            "sha256": "d0ae3a42467aea4c9948a1275de8cfd61331b4f82df90c80b593d864a9fc52b7"
+          },
+          {
+            "bytes": 1023,
+            "path": "app/Providers/AppServiceProvider.php",
+            "sha256": "a8f57808def4a116852217ca2d2a41538e5252499a81447141ecb980f784819d"
+          },
+          {
+            "bytes": 4225,
+            "path": "routes/web.php",
+            "sha256": "bb3a743049622da66761cb28bbfb842db244b95b6c244dc9a4f2b7fa5dfbce4b"
+          },
+          {
+            "bytes": 627,
+            "path": "database/migrations/2020_01_01_000001_create_password_resets_table.php",
+            "sha256": "a446c4787ab5a22a0c2a71ee9c461a18c40cc74da91a997f293a33de0cf99cc1"
+          }
+        ],
+        "incomplete": true,
+        "ranked": [
+          "app/Http/Controllers/Auth/AuthenticatedSessionController.php",
+          "app/Providers/AppServiceProvider.php",
+          "routes/web.php",
+          "database/migrations/2020_01_01_000001_create_password_resets_table.php"
+        ],
+        "source_bytes": 7158,
+        "source_sha256": "141db53db287592ea58ad98b7e45d896a320dc778eece8011d65fc5c9ac34646"
+      },
+      "proposed_edges": [
+        {
+          "anchor": "app/Http/Controllers/Auth/AuthenticatedSessionController.php",
+          "target": "app/Providers/AppServiceProvider.php"
+        },
+        {
+          "anchor": "routes/web.php",
+          "target": "app/Http/Controllers/Auth/AuthenticatedSessionController.php"
+        }
+      ],
+      "skipped": 1,
+      "task": "logout"
+    },
+    {
+      "arm": "flat-lexical",
+      "considered": null,
+      "elapsed_us": [
+        27754,
+        31094,
+        27668,
+        28734,
+        31767
+      ],
+      "packed": {
+        "error": false,
+        "files": [
+          {
+            "bytes": 1502,
+            "path": "config/inertia.php",
+            "sha256": "56040770f2e6544a5b7e168a75399ccfd7d0529e59be7277b395a1c67cc54989"
+          },
+          {
+            "bytes": 1086,
+            "path": "README.md",
+            "sha256": "b9e93a31cbc442f4eeade42f567e93587f9baf939ac6a4c5d15d4d1416c8f783"
+          },
+          {
+            "bytes": 4225,
+            "path": "routes/web.php",
+            "sha256": "bb3a743049622da66761cb28bbfb842db244b95b6c244dc9a4f2b7fa5dfbce4b"
+          }
+        ],
+        "incomplete": true,
+        "ranked": [
+          "config/inertia.php",
+          "README.md",
+          "routes/web.php",
+          "app/Http/Controllers/UsersController.php"
+        ],
+        "source_bytes": 6858,
+        "source_sha256": "911000f201a6362c7b9b5b227d87141daf60408208dd6846ada5bac154e3ab38"
+      },
+      "proposed_edges": [],
+      "skipped": null,
+      "task": "image-response"
+    },
+    {
+      "arm": "production",
+      "considered": null,
+      "elapsed_us": [
+        28571,
+        27108,
+        26832,
+        27210,
+        29677
+      ],
+      "packed": {
+        "error": false,
+        "files": [
+          {
+            "bytes": 1502,
+            "path": "config/inertia.php",
+            "sha256": "56040770f2e6544a5b7e168a75399ccfd7d0529e59be7277b395a1c67cc54989"
+          },
+          {
+            "bytes": 1086,
+            "path": "README.md",
+            "sha256": "b9e93a31cbc442f4eeade42f567e93587f9baf939ac6a4c5d15d4d1416c8f783"
+          },
+          {
+            "bytes": 668,
+            "path": "app/Http/Controllers/ImagesController.php",
+            "sha256": "14c099c750c33e3878400d07eaa62a28394dfc2a4ac24b781f7338fe923242b2"
+          }
+        ],
+        "incomplete": true,
+        "ranked": [
+          "composer.lock",
+          "config/inertia.php",
+          "README.md",
+          "app/Http/Controllers/ImagesController.php"
+        ],
+        "source_bytes": 3328,
+        "source_sha256": "8cd1c9a8ec0fd85a494560c4c8d5b402ed64dd20abf21255f69017a25f1420e2"
+      },
+      "proposed_edges": [],
+      "skipped": null,
+      "task": "image-response"
+    },
+    {
+      "arm": "normalized-lab",
+      "considered": null,
+      "elapsed_us": [
+        56970,
+        56915,
+        52467,
+        52869,
+        55512
+      ],
+      "packed": {
+        "error": false,
+        "files": [
+          {
+            "bytes": 668,
+            "path": "app/Http/Controllers/ImagesController.php",
+            "sha256": "14c099c750c33e3878400d07eaa62a28394dfc2a4ac24b781f7338fe923242b2"
+          },
+          {
+            "bytes": 4302,
+            "path": "app/Http/Controllers/UsersController.php",
+            "sha256": "b9fcbcb832343a93842a209f16fd661f4e974d1c0de6d2b3dc9dbe965bf6918a"
+          },
+          {
+            "bytes": 1034,
+            "path": "database/migrations/2020_01_01_000004_create_users_table.php",
+            "sha256": "25743ea79db3c660ec1f4bba1be06687a7a8cdbcb9a20181287f92a5d2c1e20a"
+          }
+        ],
+        "incomplete": true,
+        "ranked": [
+          "app/Http/Controllers/ImagesController.php",
+          "composer.lock",
+          "app/Http/Controllers/UsersController.php",
+          "database/migrations/2020_01_01_000004_create_users_table.php"
+        ],
+        "source_bytes": 6149,
+        "source_sha256": "4dfb799e4c9593acc4478f0510b8fbe8025d1674b30c6101becc7529b571a686"
+      },
+      "proposed_edges": [],
+      "skipped": null,
+      "task": "image-response"
+    },
+    {
+      "arm": "budgeted-normalized",
+      "considered": 7,
+      "elapsed_us": [
+        52514,
+        48677,
+        50870,
+        48858,
+        51428
+      ],
+      "packed": {
+        "error": false,
+        "files": [
+          {
+            "bytes": 668,
+            "path": "app/Http/Controllers/ImagesController.php",
+            "sha256": "14c099c750c33e3878400d07eaa62a28394dfc2a4ac24b781f7338fe923242b2"
+          },
+          {
+            "bytes": 4302,
+            "path": "app/Http/Controllers/UsersController.php",
+            "sha256": "b9fcbcb832343a93842a209f16fd661f4e974d1c0de6d2b3dc9dbe965bf6918a"
+          },
+          {
+            "bytes": 1034,
+            "path": "database/migrations/2020_01_01_000004_create_users_table.php",
+            "sha256": "25743ea79db3c660ec1f4bba1be06687a7a8cdbcb9a20181287f92a5d2c1e20a"
+          },
+          {
+            "bytes": 1023,
+            "path": "app/Providers/AppServiceProvider.php",
+            "sha256": "a8f57808def4a116852217ca2d2a41538e5252499a81447141ecb980f784819d"
+          }
+        ],
+        "incomplete": true,
+        "ranked": [
+          "app/Http/Controllers/ImagesController.php",
+          "app/Http/Controllers/UsersController.php",
+          "database/migrations/2020_01_01_000004_create_users_table.php",
+          "app/Providers/AppServiceProvider.php"
+        ],
+        "source_bytes": 7210,
+        "source_sha256": "2e35abc298b077b09c12efd6b987e57f7083ad02e92d6b1113350ac6ce1f28b9"
+      },
+      "proposed_edges": [],
+      "skipped": 3,
+      "task": "image-response"
+    },
+    {
+      "arm": "laravel-references",
+      "considered": 25,
+      "elapsed_us": [
+        53656,
+        51730,
+        56007,
+        54042,
+        56495
+      ],
+      "packed": {
+        "error": false,
+        "files": [
+          {
+            "bytes": 668,
+            "path": "app/Http/Controllers/ImagesController.php",
+            "sha256": "14c099c750c33e3878400d07eaa62a28394dfc2a4ac24b781f7338fe923242b2"
+          },
+          {
+            "bytes": 4302,
+            "path": "app/Http/Controllers/UsersController.php",
+            "sha256": "b9fcbcb832343a93842a209f16fd661f4e974d1c0de6d2b3dc9dbe965bf6918a"
+          },
+          {
+            "bytes": 2888,
+            "path": "app/Models/User.php",
+            "sha256": "716337c1cac70eef991aa8ee68c7fa5f97749b4c1e97f0f5ab44e5112a79da5f"
+          },
+          {
+            "bytes": 193,
+            "path": "config/database.php",
+            "sha256": "a2c6279e38f66b722f622fff974c00a5285b398ad49728716207256c0a0fe22b"
+          }
+        ],
+        "incomplete": true,
+        "ranked": [
+          "app/Http/Controllers/ImagesController.php",
+          "app/Http/Controllers/UsersController.php",
+          "app/Models/User.php",
+          "config/database.php"
+        ],
+        "source_bytes": 8176,
+        "source_sha256": "2445ee34fa3477818ff6b4c3aaa7827b1bc331b4bf0583bf669f7b5b0498cf01"
+      },
+      "proposed_edges": [
+        {
+          "anchor": "app/Http/Controllers/UsersController.php",
+          "target": "app/Models/User.php"
+        }
+      ],
+      "skipped": 21,
+      "task": "image-response"
+    },
+    {
+      "arm": "flat-lexical",
+      "considered": null,
+      "elapsed_us": [
+        27886,
+        27844,
+        27731,
+        33119,
+        28680
+      ],
+      "packed": {
+        "error": false,
+        "files": [
+          {
+            "bytes": 2994,
+            "path": "config/sanctum.php",
+            "sha256": "a3bf731d55289ab9f9c0500ec01b949a12cab6eba3f763adb4eb223ee335aedb"
+          },
+          {
+            "bytes": 2888,
+            "path": "app/Models/User.php",
+            "sha256": "716337c1cac70eef991aa8ee68c7fa5f97749b4c1e97f0f5ab44e5112a79da5f"
+          },
+          {
+            "bytes": 1791,
+            "path": "app/Http/Middleware/HandleInertiaRequests.php",
+            "sha256": "cc45591382e37a3892bc3b7d42938b56f8a62648681c115050e077fe07ee3ee6"
+          }
+        ],
+        "incomplete": true,
+        "ranked": [
+          "config/sanctum.php",
+          "app/Models/User.php",
+          "routes/web.php",
+          "app/Http/Middleware/HandleInertiaRequests.php"
+        ],
+        "source_bytes": 7759,
+        "source_sha256": "82582b1ee695dacb991d02f08a412308c13750f9fd942506eb2bc47cf8a2300f"
+      },
+      "proposed_edges": [],
+      "skipped": null,
+      "task": "inertia-shared"
+    },
+    {
+      "arm": "production",
+      "considered": null,
+      "elapsed_us": [
+        28756,
+        29197,
+        28875,
+        28492,
+        29222
+      ],
+      "packed": {
+        "error": false,
+        "files": [
+          {
+            "bytes": 1791,
+            "path": "app/Http/Middleware/HandleInertiaRequests.php",
+            "sha256": "cc45591382e37a3892bc3b7d42938b56f8a62648681c115050e077fe07ee3ee6"
+          },
+          {
+            "bytes": 655,
+            "path": "app/Http/Middleware/TrustProxies.php",
+            "sha256": "7d01f7c35c9120516547b76bb483e8e36a76af6da00449102347669ba7897f56"
+          },
+          {
+            "bytes": 2994,
+            "path": "config/sanctum.php",
+            "sha256": "a3bf731d55289ab9f9c0500ec01b949a12cab6eba3f763adb4eb223ee335aedb"
+          }
+        ],
+        "incomplete": true,
+        "ranked": [
+          "app/Http/Middleware/HandleInertiaRequests.php",
+          "app/Http/Middleware/TrustProxies.php",
+          "composer.lock",
+          "config/sanctum.php"
+        ],
+        "source_bytes": 5543,
+        "source_sha256": "ff6dc567fbf225639a4d96101852baf168fabe3f1fa254e14775a3cc37eef20a"
+      },
+      "proposed_edges": [],
+      "skipped": null,
+      "task": "inertia-shared"
+    },
+    {
+      "arm": "normalized-lab",
+      "considered": null,
+      "elapsed_us": [
+        55804,
+        54612,
+        57925,
+        50164,
+        57398
+      ],
+      "packed": {
+        "error": false,
+        "files": [
+          {
+            "bytes": 1791,
+            "path": "app/Http/Middleware/HandleInertiaRequests.php",
+            "sha256": "cc45591382e37a3892bc3b7d42938b56f8a62648681c115050e077fe07ee3ee6"
+          },
+          {
+            "bytes": 3015,
+            "path": "resources/js/Shared/FlashMessages.vue",
+            "sha256": "b0798a7d5fddf268559dc7e87ea6dd762da7c94c66c5ddae160026cd97ad6e4f"
+          },
+          {
+            "bytes": 2105,
+            "path": "app/Http/Requests/Auth/LoginRequest.php",
+            "sha256": "1c440ae94bc7deb1b01e0eaf20399fa121ab147cf89299df10c37ddb998d52ed"
+          }
+        ],
+        "incomplete": true,
+        "ranked": [
+          "app/Http/Middleware/HandleInertiaRequests.php",
+          "composer.lock",
+          "resources/js/Shared/FlashMessages.vue",
+          "app/Http/Requests/Auth/LoginRequest.php"
+        ],
+        "source_bytes": 7036,
+        "source_sha256": "3a0096ef57b0440b6cf11b5325ff8dcd0dcd10fdf38c6806b41e3dff1e6b2e19"
+      },
+      "proposed_edges": [],
+      "skipped": null,
+      "task": "inertia-shared"
+    },
+    {
+      "arm": "budgeted-normalized",
+      "considered": 7,
+      "elapsed_us": [
+        48555,
+        52769,
+        50623,
+        52351,
+        51799
+      ],
+      "packed": {
+        "error": false,
+        "files": [
+          {
+            "bytes": 1791,
+            "path": "app/Http/Middleware/HandleInertiaRequests.php",
+            "sha256": "cc45591382e37a3892bc3b7d42938b56f8a62648681c115050e077fe07ee3ee6"
+          },
+          {
+            "bytes": 3015,
+            "path": "resources/js/Shared/FlashMessages.vue",
+            "sha256": "b0798a7d5fddf268559dc7e87ea6dd762da7c94c66c5ddae160026cd97ad6e4f"
+          },
+          {
+            "bytes": 2105,
+            "path": "app/Http/Requests/Auth/LoginRequest.php",
+            "sha256": "1c440ae94bc7deb1b01e0eaf20399fa121ab147cf89299df10c37ddb998d52ed"
+          },
+          {
+            "bytes": 1029,
+            "path": "bootstrap/app.php",
+            "sha256": "b21814b9b4e4cdc87d3ff3649f05486661110ee040faf8023be836e97f075d65"
+          }
+        ],
+        "incomplete": true,
+        "ranked": [
+          "app/Http/Middleware/HandleInertiaRequests.php",
+          "resources/js/Shared/FlashMessages.vue",
+          "app/Http/Requests/Auth/LoginRequest.php",
+          "bootstrap/app.php"
+        ],
+        "source_bytes": 8084,
+        "source_sha256": "df1cc23d598788c647c55a34284951e38b809712f365602acaf0a49c92e48537"
+      },
+      "proposed_edges": [],
+      "skipped": 3,
+      "task": "inertia-shared"
+    },
+    {
+      "arm": "laravel-references",
+      "considered": 6,
+      "elapsed_us": [
+        52299,
+        56127,
+        48643,
+        53988,
+        50016
+      ],
+      "packed": {
+        "error": false,
+        "files": [
+          {
+            "bytes": 1791,
+            "path": "app/Http/Middleware/HandleInertiaRequests.php",
+            "sha256": "cc45591382e37a3892bc3b7d42938b56f8a62648681c115050e077fe07ee3ee6"
+          },
+          {
+            "bytes": 3015,
+            "path": "resources/js/Shared/FlashMessages.vue",
+            "sha256": "b0798a7d5fddf268559dc7e87ea6dd762da7c94c66c5ddae160026cd97ad6e4f"
+          },
+          {
+            "bytes": 2105,
+            "path": "app/Http/Requests/Auth/LoginRequest.php",
+            "sha256": "1c440ae94bc7deb1b01e0eaf20399fa121ab147cf89299df10c37ddb998d52ed"
+          },
+          {
+            "bytes": 1029,
+            "path": "bootstrap/app.php",
+            "sha256": "b21814b9b4e4cdc87d3ff3649f05486661110ee040faf8023be836e97f075d65"
+          }
+        ],
+        "incomplete": true,
+        "ranked": [
+          "app/Http/Middleware/HandleInertiaRequests.php",
+          "resources/js/Shared/FlashMessages.vue",
+          "app/Http/Requests/Auth/LoginRequest.php",
+          "bootstrap/app.php"
+        ],
+        "source_bytes": 8084,
+        "source_sha256": "df1cc23d598788c647c55a34284951e38b809712f365602acaf0a49c92e48537"
+      },
+      "proposed_edges": [],
+      "skipped": 2,
+      "task": "inertia-shared"
+    },
+    {
+      "arm": "flat-lexical",
+      "considered": null,
+      "elapsed_us": [
+        29515,
+        27543,
+        27426,
+        29616,
+        28675
+      ],
+      "packed": {
+        "error": false,
+        "files": [
+          {
+            "bytes": 4700,
+            "path": "app/Http/Controllers/ContactsController.php",
+            "sha256": "a151a02cbdcf84b9faa9466532b269c38517cd959ea07011ccf8de7ddb65cd0f"
+          },
+          {
+            "bytes": 1664,
+            "path": "app/Models/Contact.php",
+            "sha256": "fd8c33b9435af1cc86a7d7f05b441062c09ad8e2e6aa12652c5ae902aa045a09"
+          }
+        ],
+        "incomplete": true,
+        "ranked": [
+          "app/Http/Controllers/ContactsController.php",
+          "app/Http/Controllers/OrganizationsController.php",
+          "app/Http/Controllers/UsersController.php",
+          "app/Models/Contact.php"
+        ],
+        "source_bytes": 6431,
+        "source_sha256": "45da14caecb2aef6923aae014cf9994571b8f825701869af0fca5da1803abd2a"
+      },
+      "proposed_edges": [],
+      "skipped": null,
+      "task": "contact-schema"
+    },
+    {
+      "arm": "production",
+      "considered": null,
+      "elapsed_us": [
+        23552,
+        25936,
+        23414,
+        24025,
+        23532
+      ],
+      "packed": {
+        "error": false,
+        "files": [
+          {
+            "bytes": 3762,
+            "path": "app/Http/Controllers/OrganizationsController.php",
+            "sha256": "49a05f65fc6622563d187f1643ec51279875d6a0eaee1638a0e5d8715715adce"
+          },
+          {
+            "bytes": 1064,
+            "path": "database/migrations/2020_01_01_000005_create_organizations_table.php",
+            "sha256": "ed8a6d17b8f8cd7c98cf7f2a6cda9e46dc283b99dce62a6e27e702a04ca0f1b4"
+          },
+          {
+            "bytes": 2643,
+            "path": "resources/js/Pages/Organizations/Create.vue",
+            "sha256": "fe964c163f4440aefa121d01e606798e418b38e4c8bd551fa5b241347a640052"
+          }
+        ],
+        "incomplete": true,
+        "ranked": [
+          "app/Http/Controllers/OrganizationsController.php",
+          "database/migrations/2020_01_01_000005_create_organizations_table.php",
+          "resources/js/Pages/Organizations/Create.vue",
+          "resources/js/Pages/Organizations/Edit.vue"
+        ],
+        "source_bytes": 7632,
+        "source_sha256": "a4c8bccef68f8a0053f3bbcab101df6557e69899777865e75de4bbde3d95d273"
+      },
+      "proposed_edges": [],
+      "skipped": null,
+      "task": "contact-schema"
+    },
+    {
+      "arm": "normalized-lab",
+      "considered": null,
+      "elapsed_us": [
+        52101,
+        54523,
+        53613,
+        52286,
+        52341
+      ],
+      "packed": {
+        "error": false,
+        "files": [
+          {
+            "bytes": 1173,
+            "path": "database/migrations/2020_01_01_000006_create_contacts_table.php",
+            "sha256": "639a58b687d53d93c7b304fb83e1dc68227c894d83be0101d8e7ecddd6d14fba"
+          },
+          {
+            "bytes": 4700,
+            "path": "app/Http/Controllers/ContactsController.php",
+            "sha256": "a151a02cbdcf84b9faa9466532b269c38517cd959ea07011ccf8de7ddb65cd0f"
+          },
+          {
+            "bytes": 1064,
+            "path": "database/migrations/2020_01_01_000005_create_organizations_table.php",
+            "sha256": "ed8a6d17b8f8cd7c98cf7f2a6cda9e46dc283b99dce62a6e27e702a04ca0f1b4"
+          }
+        ],
+        "incomplete": true,
+        "ranked": [
+          "database/migrations/2020_01_01_000006_create_contacts_table.php",
+          "app/Http/Controllers/ContactsController.php",
+          "app/Http/Controllers/OrganizationsController.php",
+          "database/migrations/2020_01_01_000005_create_organizations_table.php"
+        ],
+        "source_bytes": 7115,
+        "source_sha256": "603690a8bfe2d20f59ab7ba5f3fc91b1415751c4e2de96ceab2b72f38ba5068e"
+      },
+      "proposed_edges": [],
+      "skipped": null,
+      "task": "contact-schema"
+    },
+    {
+      "arm": "budgeted-normalized",
+      "considered": 5,
+      "elapsed_us": [
+        48748,
+        54890,
+        50933,
+        46602,
+        52884
+      ],
+      "packed": {
+        "error": false,
+        "files": [
+          {
+            "bytes": 1173,
+            "path": "database/migrations/2020_01_01_000006_create_contacts_table.php",
+            "sha256": "639a58b687d53d93c7b304fb83e1dc68227c894d83be0101d8e7ecddd6d14fba"
+          },
+          {
+            "bytes": 4700,
+            "path": "app/Http/Controllers/ContactsController.php",
+            "sha256": "a151a02cbdcf84b9faa9466532b269c38517cd959ea07011ccf8de7ddb65cd0f"
+          },
+          {
+            "bytes": 1064,
+            "path": "database/migrations/2020_01_01_000005_create_organizations_table.php",
+            "sha256": "ed8a6d17b8f8cd7c98cf7f2a6cda9e46dc283b99dce62a6e27e702a04ca0f1b4"
+          },
+          {
+            "bytes": 627,
+            "path": "database/migrations/2020_01_01_000001_create_password_resets_table.php",
+            "sha256": "a446c4787ab5a22a0c2a71ee9c461a18c40cc74da91a997f293a33de0cf99cc1"
+          }
+        ],
+        "incomplete": true,
+        "ranked": [
+          "database/migrations/2020_01_01_000006_create_contacts_table.php",
+          "app/Http/Controllers/ContactsController.php",
+          "database/migrations/2020_01_01_000005_create_organizations_table.php",
+          "database/migrations/2020_01_01_000001_create_password_resets_table.php"
+        ],
+        "source_bytes": 7814,
+        "source_sha256": "fc059d376415b469b5581d00a2a3b00fce4155dc933b4d5aaf06db51498d3dda"
+      },
+      "proposed_edges": [],
+      "skipped": 1,
+      "task": "contact-schema"
+    },
+    {
+      "arm": "laravel-references",
+      "considered": 19,
+      "elapsed_us": [
+        56303,
+        58038,
+        54327,
+        54213,
+        54461
+      ],
+      "packed": {
+        "error": false,
+        "files": [
+          {
+            "bytes": 1173,
+            "path": "database/migrations/2020_01_01_000006_create_contacts_table.php",
+            "sha256": "639a58b687d53d93c7b304fb83e1dc68227c894d83be0101d8e7ecddd6d14fba"
+          },
+          {
+            "bytes": 4700,
+            "path": "app/Http/Controllers/ContactsController.php",
+            "sha256": "a151a02cbdcf84b9faa9466532b269c38517cd959ea07011ccf8de7ddb65cd0f"
+          },
+          {
+            "bytes": 1664,
+            "path": "app/Models/Contact.php",
+            "sha256": "fd8c33b9435af1cc86a7d7f05b441062c09ad8e2e6aa12652c5ae902aa045a09"
+          },
+          {
+            "bytes": 458,
+            "path": "app/Models/Account.php",
+            "sha256": "d25fd45974960c0b5c996736eaa11d416ef84548d936d21c4119f421e864f9eb"
+          }
+        ],
+        "incomplete": true,
+        "ranked": [
+          "database/migrations/2020_01_01_000006_create_contacts_table.php",
+          "app/Http/Controllers/ContactsController.php",
+          "app/Models/Contact.php",
+          "app/Models/Account.php"
+        ],
+        "source_bytes": 8151,
+        "source_sha256": "95fe54d94400258fe27d7b390a77b8b10e3c5e708013afcded73b083a4bdb2b2"
+      },
+      "proposed_edges": [
+        {
+          "anchor": "app/Http/Controllers/ContactsController.php",
+          "target": "app/Models/Contact.php"
+        }
+      ],
+      "skipped": 15,
+      "task": "contact-schema"
+    },
+    {
+      "arm": "flat-lexical",
+      "considered": null,
+      "elapsed_us": [
+        27802,
+        27882,
+        28026,
+        29001,
+        28147
+      ],
+      "packed": {
+        "error": false,
+        "files": [
+          {
+            "bytes": 4700,
+            "path": "app/Http/Controllers/ContactsController.php",
+            "sha256": "a151a02cbdcf84b9faa9466532b269c38517cd959ea07011ccf8de7ddb65cd0f"
+          },
+          {
+            "bytes": 1502,
+            "path": "config/inertia.php",
+            "sha256": "56040770f2e6544a5b7e168a75399ccfd7d0529e59be7277b395a1c67cc54989"
+          }
+        ],
+        "incomplete": true,
+        "ranked": [
+          "app/Http/Controllers/ContactsController.php",
+          "app/Http/Controllers/UsersController.php",
+          "config/inertia.php",
+          "tests/Feature/OrganizationsTest.php"
+        ],
+        "source_bytes": 6265,
+        "source_sha256": "6e3e6d35099fecd6dec03d3cd1cec06fc9d9381d2e57ff487109ef5052410b2a"
+      },
+      "proposed_edges": [],
+      "skipped": null,
+      "task": "contact-tests"
+    },
+    {
+      "arm": "production",
+      "considered": null,
+      "elapsed_us": [
+        28790,
+        26613,
+        27157,
+        27818,
+        28874
+      ],
+      "packed": {
+        "error": false,
+        "files": [
+          {
+            "bytes": 1791,
+            "path": "app/Http/Middleware/HandleInertiaRequests.php",
+            "sha256": "cc45591382e37a3892bc3b7d42938b56f8a62648681c115050e077fe07ee3ee6"
+          },
+          {
+            "bytes": 1502,
+            "path": "config/inertia.php",
+            "sha256": "56040770f2e6544a5b7e168a75399ccfd7d0529e59be7277b395a1c67cc54989"
+          },
+          {
+            "bytes": 1086,
+            "path": "README.md",
+            "sha256": "b9e93a31cbc442f4eeade42f567e93587f9baf939ac6a4c5d15d4d1416c8f783"
+          }
+        ],
+        "incomplete": true,
+        "ranked": [
+          "app/Http/Middleware/HandleInertiaRequests.php",
+          "config/inertia.php",
+          "composer.lock",
+          "README.md"
+        ],
+        "source_bytes": 4455,
+        "source_sha256": "2352760e0d4ee3cb96478ba96fddbb3064c6dbb508edf0941dc4e4a8145671c2"
+      },
+      "proposed_edges": [],
+      "skipped": null,
+      "task": "contact-tests"
+    },
+    {
+      "arm": "normalized-lab",
+      "considered": null,
+      "elapsed_us": [
+        53965,
+        55344,
+        58758,
+        56577,
+        53400
+      ],
+      "packed": {
+        "error": false,
+        "files": [
+          {
+            "bytes": 4853,
+            "path": "tests/Feature/ContactsTest.php",
+            "sha256": "c5bb26049c9e6b449b23b4cd817cb8aec85eac4bc1a2495c179642e88daafaa9"
+          }
+        ],
+        "incomplete": true,
+        "ranked": [
+          "tests/Feature/ContactsTest.php",
+          "tests/Feature/OrganizationsTest.php",
+          "app/Http/Controllers/ContactsController.php",
+          "composer.lock"
+        ],
+        "source_bytes": 4883,
+        "source_sha256": "6bb642814b720343ec41c264a4c6b0923d2ff0e7ef5ebc12c3aa06fa7f1e022c"
+      },
+      "proposed_edges": [],
+      "skipped": null,
+      "task": "contact-tests"
+    },
+    {
+      "arm": "budgeted-normalized",
+      "considered": 32,
+      "elapsed_us": [
+        52866,
+        57913,
+        55264,
+        50636,
+        56098
+      ],
+      "packed": {
+        "error": false,
+        "files": [
+          {
+            "bytes": 4853,
+            "path": "tests/Feature/ContactsTest.php",
+            "sha256": "c5bb26049c9e6b449b23b4cd817cb8aec85eac4bc1a2495c179642e88daafaa9"
+          },
+          {
+            "bytes": 1664,
+            "path": "app/Models/Contact.php",
+            "sha256": "fd8c33b9435af1cc86a7d7f05b441062c09ad8e2e6aa12652c5ae902aa045a09"
+          },
+          {
+            "bytes": 1502,
+            "path": "config/inertia.php",
+            "sha256": "56040770f2e6544a5b7e168a75399ccfd7d0529e59be7277b395a1c67cc54989"
+          }
+        ],
+        "incomplete": true,
+        "ranked": [
+          "tests/Feature/ContactsTest.php",
+          "app/Models/Contact.php",
+          "config/inertia.php"
+        ],
+        "source_bytes": 8093,
+        "source_sha256": "871c575449b19e5bea133159c2b480fae3c0a1e04fe0583ce26ddef9d8d2d55c"
+      },
+      "proposed_edges": [],
+      "skipped": 29,
+      "task": "contact-tests"
+    },
+    {
+      "arm": "laravel-references",
+      "considered": 32,
+      "elapsed_us": [
+        54548,
+        55771,
+        53007,
+        56056,
+        55031
+      ],
+      "packed": {
+        "error": false,
+        "files": [
+          {
+            "bytes": 4853,
+            "path": "tests/Feature/ContactsTest.php",
+            "sha256": "c5bb26049c9e6b449b23b4cd817cb8aec85eac4bc1a2495c179642e88daafaa9"
+          },
+          {
+            "bytes": 1664,
+            "path": "app/Models/Contact.php",
+            "sha256": "fd8c33b9435af1cc86a7d7f05b441062c09ad8e2e6aa12652c5ae902aa045a09"
+          },
+          {
+            "bytes": 1502,
+            "path": "config/inertia.php",
+            "sha256": "56040770f2e6544a5b7e168a75399ccfd7d0529e59be7277b395a1c67cc54989"
+          }
+        ],
+        "incomplete": true,
+        "ranked": [
+          "tests/Feature/ContactsTest.php",
+          "app/Models/Contact.php",
+          "config/inertia.php"
+        ],
+        "source_bytes": 8093,
+        "source_sha256": "871c575449b19e5bea133159c2b480fae3c0a1e04fe0583ce26ddef9d8d2d55c"
+      },
+      "proposed_edges": [],
+      "skipped": 29,
+      "task": "contact-tests"
+    },
+    {
+      "arm": "flat-lexical",
+      "considered": null,
+      "elapsed_us": [
+        30908,
+        28529,
+        28758,
+        28339,
+        29556
+      ],
+      "packed": {
+        "error": false,
+        "files": [
+          {
+            "bytes": 1502,
+            "path": "config/inertia.php",
+            "sha256": "56040770f2e6544a5b7e168a75399ccfd7d0529e59be7277b395a1c67cc54989"
+          },
+          {
+            "bytes": 1090,
+            "path": "LICENSE.md",
+            "sha256": "17e3b9936480e5244d88a27da590e87282379e37b8c9e1599f4fe98360a252c2"
+          },
+          {
+            "bytes": 1086,
+            "path": "README.md",
+            "sha256": "b9e93a31cbc442f4eeade42f567e93587f9baf939ac6a4c5d15d4d1416c8f783"
+          },
+          {
+            "bytes": 4302,
+            "path": "app/Http/Controllers/UsersController.php",
+            "sha256": "b9fcbcb832343a93842a209f16fd661f4e974d1c0de6d2b3dc9dbe965bf6918a"
+          }
+        ],
+        "incomplete": true,
+        "ranked": [
+          "config/inertia.php",
+          "LICENSE.md",
+          "README.md",
+          "app/Http/Controllers/UsersController.php"
+        ],
+        "source_bytes": 8063,
+        "source_sha256": "0dbbcb32a7d8ebb5510d1be8741fbaffd890a4843f5f9e0852e8de5824f2fc75"
+      },
+      "proposed_edges": [],
+      "skipped": null,
+      "task": "no-stripe"
+    },
+    {
+      "arm": "production",
+      "considered": null,
+      "elapsed_us": [
+        29143,
+        28937,
+        27816,
+        29378,
+        27516
+      ],
+      "packed": {
+        "error": false,
+        "files": [
+          {
+            "bytes": 2105,
+            "path": "app/Http/Requests/Auth/LoginRequest.php",
+            "sha256": "1c440ae94bc7deb1b01e0eaf20399fa121ab147cf89299df10c37ddb998d52ed"
+          },
+          {
+            "bytes": 1086,
+            "path": "README.md",
+            "sha256": "b9e93a31cbc442f4eeade42f567e93587f9baf939ac6a4c5d15d4d1416c8f783"
+          },
+          {
+            "bytes": 2019,
+            "path": "composer.json",
+            "sha256": "23d706aceb8e3cb9361e213141fb87f0322ed2ff6191b94e719085b0a947d624"
+          }
+        ],
+        "incomplete": true,
+        "ranked": [
+          "composer.lock",
+          "app/Http/Requests/Auth/LoginRequest.php",
+          "README.md",
+          "composer.json"
+        ],
+        "source_bytes": 5275,
+        "source_sha256": "2324e7af1982d22a26e7f7869485bf191c66e44b40bec56bcf180b3f7949a283"
+      },
+      "proposed_edges": [],
+      "skipped": null,
+      "task": "no-stripe"
+    },
+    {
+      "arm": "normalized-lab",
+      "considered": null,
+      "elapsed_us": [
+        52914,
+        55628,
+        51243,
+        53788,
+        56399
+      ],
+      "packed": {
+        "error": false,
+        "files": [
+          {
+            "bytes": 4700,
+            "path": "app/Http/Controllers/ContactsController.php",
+            "sha256": "a151a02cbdcf84b9faa9466532b269c38517cd959ea07011ccf8de7ddb65cd0f"
+          },
+          {
+            "bytes": 308,
+            "path": "app/Http/Controllers/Controller.php",
+            "sha256": "c8003e8880a05813b8deb2e5081fbc6e99773675596a95186721fa32a3b1ce4c"
+          }
+        ],
+        "incomplete": true,
+        "ranked": [
+          "composer.lock",
+          "app/Http/Controllers/ContactsController.php",
+          "app/Http/Controllers/Controller.php",
+          "app/Http/Controllers/UsersController.php"
+        ],
+        "source_bytes": 5088,
+        "source_sha256": "0812255ccc46483050e228d88edf50af46e95d3295cc12e25c241e6246df40f1"
+      },
+      "proposed_edges": [],
+      "skipped": null,
+      "task": "no-stripe"
+    },
+    {
+      "arm": "budgeted-normalized",
+      "considered": 9,
+      "elapsed_us": [
+        50239,
+        52283,
+        50838,
+        52916,
+        51583
+      ],
+      "packed": {
+        "error": false,
+        "files": [
+          {
+            "bytes": 4700,
+            "path": "app/Http/Controllers/ContactsController.php",
+            "sha256": "a151a02cbdcf84b9faa9466532b269c38517cd959ea07011ccf8de7ddb65cd0f"
+          },
+          {
+            "bytes": 308,
+            "path": "app/Http/Controllers/Controller.php",
+            "sha256": "c8003e8880a05813b8deb2e5081fbc6e99773675596a95186721fa32a3b1ce4c"
+          },
+          {
+            "bytes": 2105,
+            "path": "app/Http/Requests/Auth/LoginRequest.php",
+            "sha256": "1c440ae94bc7deb1b01e0eaf20399fa121ab147cf89299df10c37ddb998d52ed"
+          }
+        ],
+        "incomplete": true,
+        "ranked": [
+          "app/Http/Controllers/ContactsController.php",
+          "app/Http/Controllers/Controller.php",
+          "app/Http/Requests/Auth/LoginRequest.php"
+        ],
+        "source_bytes": 7234,
+        "source_sha256": "c4ff9b4ff3a7f91064e32b8d62d792ab793ceddd5102e7fba8c622f39eed70c3"
+      },
+      "proposed_edges": [],
+      "skipped": 6,
+      "task": "no-stripe"
+    },
+    {
+      "arm": "laravel-references",
+      "considered": 9,
+      "elapsed_us": [
+        59602,
+        54438,
+        57242,
+        55485,
+        55135
+      ],
+      "packed": {
+        "error": false,
+        "files": [
+          {
+            "bytes": 4700,
+            "path": "app/Http/Controllers/ContactsController.php",
+            "sha256": "a151a02cbdcf84b9faa9466532b269c38517cd959ea07011ccf8de7ddb65cd0f"
+          },
+          {
+            "bytes": 308,
+            "path": "app/Http/Controllers/Controller.php",
+            "sha256": "c8003e8880a05813b8deb2e5081fbc6e99773675596a95186721fa32a3b1ce4c"
+          },
+          {
+            "bytes": 2105,
+            "path": "app/Http/Requests/Auth/LoginRequest.php",
+            "sha256": "1c440ae94bc7deb1b01e0eaf20399fa121ab147cf89299df10c37ddb998d52ed"
+          }
+        ],
+        "incomplete": true,
+        "ranked": [
+          "app/Http/Controllers/ContactsController.php",
+          "app/Http/Controllers/Controller.php",
+          "app/Http/Requests/Auth/LoginRequest.php"
+        ],
+        "source_bytes": 7234,
+        "source_sha256": "c4ff9b4ff3a7f91064e32b8d62d792ab793ceddd5102e7fba8c622f39eed70c3"
+      },
+      "proposed_edges": [],
+      "skipped": 6,
+      "task": "no-stripe"
+    },
+    {
+      "arm": "flat-lexical",
+      "considered": null,
+      "elapsed_us": [
+        27312,
+        27994,
+        30193,
+        28637,
+        27606
+      ],
+      "packed": {
+        "error": false,
+        "files": [
+          {
+            "bytes": 1086,
+            "path": "README.md",
+            "sha256": "b9e93a31cbc442f4eeade42f567e93587f9baf939ac6a4c5d15d4d1416c8f783"
+          },
+          {
+            "bytes": 655,
+            "path": "app/Http/Middleware/TrustProxies.php",
+            "sha256": "7d01f7c35c9120516547b76bb483e8e36a76af6da00449102347669ba7897f56"
+          },
+          {
+            "bytes": 1023,
+            "path": "app/Providers/AppServiceProvider.php",
+            "sha256": "a8f57808def4a116852217ca2d2a41538e5252499a81447141ecb980f784819d"
+          },
+          {
+            "bytes": 1502,
+            "path": "config/inertia.php",
+            "sha256": "56040770f2e6544a5b7e168a75399ccfd7d0529e59be7277b395a1c67cc54989"
+          }
+        ],
+        "incomplete": true,
+        "ranked": [
+          "README.md",
+          "app/Http/Middleware/TrustProxies.php",
+          "app/Providers/AppServiceProvider.php",
+          "config/inertia.php"
+        ],
+        "source_bytes": 4371,
+        "source_sha256": "b9db79271626b2ed5426e9240c300ee5031608e675469e151ccafe021f4b2f5a"
+      },
+      "proposed_edges": [],
+      "skipped": null,
+      "task": "no-totp"
+    },
+    {
+      "arm": "production",
+      "considered": null,
+      "elapsed_us": [
+        27345,
+        27371,
+        26939,
+        27939,
+        28104
+      ],
+      "packed": {
+        "error": false,
+        "files": [
+          {
+            "bytes": 1086,
+            "path": "README.md",
+            "sha256": "b9e93a31cbc442f4eeade42f567e93587f9baf939ac6a4c5d15d4d1416c8f783"
+          },
+          {
+            "bytes": 655,
+            "path": "app/Http/Middleware/TrustProxies.php",
+            "sha256": "7d01f7c35c9120516547b76bb483e8e36a76af6da00449102347669ba7897f56"
+          },
+          {
+            "bytes": 1023,
+            "path": "app/Providers/AppServiceProvider.php",
+            "sha256": "a8f57808def4a116852217ca2d2a41538e5252499a81447141ecb980f784819d"
+          }
+        ],
+        "incomplete": true,
+        "ranked": [
+          "composer.lock",
+          "README.md",
+          "app/Http/Middleware/TrustProxies.php",
+          "app/Providers/AppServiceProvider.php"
+        ],
+        "source_bytes": 2849,
+        "source_sha256": "607741fd7b6163e9697afa4c41cdaaa0d0d83db2cce8ee4cd2c705ab115aac29"
+      },
+      "proposed_edges": [],
+      "skipped": null,
+      "task": "no-totp"
+    },
+    {
+      "arm": "normalized-lab",
+      "considered": null,
+      "elapsed_us": [
+        52527,
+        52863,
+        52369,
+        57778,
+        53835
+      ],
+      "packed": {
+        "error": false,
+        "files": [
+          {
+            "bytes": 1086,
+            "path": "README.md",
+            "sha256": "b9e93a31cbc442f4eeade42f567e93587f9baf939ac6a4c5d15d4d1416c8f783"
+          },
+          {
+            "bytes": 655,
+            "path": "app/Http/Middleware/TrustProxies.php",
+            "sha256": "7d01f7c35c9120516547b76bb483e8e36a76af6da00449102347669ba7897f56"
+          },
+          {
+            "bytes": 1023,
+            "path": "app/Providers/AppServiceProvider.php",
+            "sha256": "a8f57808def4a116852217ca2d2a41538e5252499a81447141ecb980f784819d"
+          }
+        ],
+        "incomplete": true,
+        "ranked": [
+          "composer.lock",
+          "README.md",
+          "app/Http/Middleware/TrustProxies.php",
+          "app/Providers/AppServiceProvider.php"
+        ],
+        "source_bytes": 2849,
+        "source_sha256": "607741fd7b6163e9697afa4c41cdaaa0d0d83db2cce8ee4cd2c705ab115aac29"
+      },
+      "proposed_edges": [],
+      "skipped": null,
+      "task": "no-totp"
+    },
+    {
+      "arm": "budgeted-normalized",
+      "considered": 5,
+      "elapsed_us": [
+        47745,
+        51680,
+        49667,
+        51866,
+        49724
+      ],
+      "packed": {
+        "error": false,
+        "files": [
+          {
+            "bytes": 1086,
+            "path": "README.md",
+            "sha256": "b9e93a31cbc442f4eeade42f567e93587f9baf939ac6a4c5d15d4d1416c8f783"
+          },
+          {
+            "bytes": 655,
+            "path": "app/Http/Middleware/TrustProxies.php",
+            "sha256": "7d01f7c35c9120516547b76bb483e8e36a76af6da00449102347669ba7897f56"
+          },
+          {
+            "bytes": 1023,
+            "path": "app/Providers/AppServiceProvider.php",
+            "sha256": "a8f57808def4a116852217ca2d2a41538e5252499a81447141ecb980f784819d"
+          },
+          {
+            "bytes": 1029,
+            "path": "bootstrap/app.php",
+            "sha256": "b21814b9b4e4cdc87d3ff3649f05486661110ee040faf8023be836e97f075d65"
+          }
+        ],
+        "incomplete": true,
+        "ranked": [
+          "README.md",
+          "app/Http/Middleware/TrustProxies.php",
+          "app/Providers/AppServiceProvider.php",
+          "bootstrap/app.php"
+        ],
+        "source_bytes": 3897,
+        "source_sha256": "3b59bd3908f8432dbc1d12f60cbdfe522efb968b5fcb1b7be2bd9f9389f2e9cb"
+      },
+      "proposed_edges": [],
+      "skipped": 1,
+      "task": "no-totp"
+    },
+    {
+      "arm": "laravel-references",
+      "considered": 4,
+      "elapsed_us": [
+        52781,
+        48089,
+        50703,
+        50541,
+        51333
+      ],
+      "packed": {
+        "error": false,
+        "files": [
+          {
+            "bytes": 655,
+            "path": "app/Http/Middleware/TrustProxies.php",
+            "sha256": "7d01f7c35c9120516547b76bb483e8e36a76af6da00449102347669ba7897f56"
+          },
+          {
+            "bytes": 1023,
+            "path": "app/Providers/AppServiceProvider.php",
+            "sha256": "a8f57808def4a116852217ca2d2a41538e5252499a81447141ecb980f784819d"
+          },
+          {
+            "bytes": 1029,
+            "path": "bootstrap/app.php",
+            "sha256": "b21814b9b4e4cdc87d3ff3649f05486661110ee040faf8023be836e97f075d65"
+          },
+          {
+            "bytes": 193,
+            "path": "config/database.php",
+            "sha256": "a2c6279e38f66b722f622fff974c00a5285b398ad49728716207256c0a0fe22b"
+          }
+        ],
+        "incomplete": true,
+        "ranked": [
+          "app/Http/Middleware/TrustProxies.php",
+          "app/Providers/AppServiceProvider.php",
+          "bootstrap/app.php",
+          "config/database.php"
+        ],
+        "source_bytes": 3014,
+        "source_sha256": "255d54e3fea18bc1cf5ce71de9e0854ef93e0a53892159be01c2f63e24cc2465"
+      },
+      "proposed_edges": [],
+      "skipped": 0,
+      "task": "no-totp"
+    }
+  ],
+  "schema": 1
+}
