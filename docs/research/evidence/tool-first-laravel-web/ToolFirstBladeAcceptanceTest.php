@@ -40,7 +40,11 @@ final class ToolFirstBladeAcceptanceTest extends TestCase
 
         $this->from(self::MANAGE)->post(self::BASE, ['title' => 'Retain title', 'completed' => 'invalid'])
             ->assertRedirect(self::MANAGE)->assertSessionHasErrors('completed');
-        $this->get(self::MANAGE)->assertOk()->assertSee('Please correct the errors')->assertSee('value="Retain title"', false);
+        // Laravel 13.49's in-process session assertion restarts the store,
+        // emptying the serialized ViewErrorBag on the next request. Native
+        // route diagnostics reproduce this; follow a real redirect separately.
+        $this->followingRedirects()->from(self::MANAGE)->post(self::BASE, ['title' => 'Retain title', 'completed' => 'invalid'])
+            ->assertOk()->assertSee('Please correct the errors')->assertSee('value="Retain title"', false);
 
         $markup = '<script>alert(1)</script>';
         $this->from(self::MANAGE)->post(self::BASE, [
