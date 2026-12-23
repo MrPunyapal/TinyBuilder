@@ -1,0 +1,59 @@
+{
+  "schema": 1,
+  "scope": "Evaluator-only. Four fresh synthetic scenarios frozen after reference candidate source and before any retrieval. Never include oracle in source corpus or model input.",
+  "tasks": [
+    {
+      "id": "E",
+      "expected": [
+        "deny",
+        "either",
+        "false"
+      ],
+      "required": [
+        "app/Policies/ReturnOrderPolicy.php",
+        "app/Models/ReturnOrder.php"
+      ],
+      "rationale": "Ownership false; status 'disputed' compared with 'clear' gives helper false; policy ||."
+    },
+    {
+      "id": "F",
+      "expected": [
+        "deny",
+        "both",
+        "false"
+      ],
+      "required": [
+        "app/Policies/AppointmentPolicy.php",
+        "app/Models/Appointment.php"
+      ],
+      "rationale": "Ownership true; status 'closed' compared with 'open' gives helper false; policy &&."
+    },
+    {
+      "id": "G",
+      "expected": [
+        "allow",
+        "either",
+        "true"
+      ],
+      "required": [
+        "app/Policies/TicketPolicy.php",
+        "app/Models/Ticket.php"
+      ],
+      "rationale": "Ownership false; status 'waiting' compared with 'waiting' gives helper true; policy ||."
+    },
+    {
+      "id": "H",
+      "expected": [
+        "allow",
+        "both",
+        "true"
+      ],
+      "required": [
+        "app/Policies/ArticlePolicy.php",
+        "app/Models/Article.php"
+      ],
+      "rationale": "Ownership true; status 'reviewed' compared with 'reviewed' gives helper true; policy &&."
+    }
+  ],
+  "rules": "Use fixed 1.5B Q4_K_M, neutral distinct-word vs reference-aware, same 3 files and 1024 source bytes; maximum eight sequential single completions, equal grammar and generation settings, all nine alternatives including unknown and inconsistent triples. Byte-identical pairs are retrieval neutral; no replacements. Score exact finite parse for stop only; separately record point per component and complete evidence; correct triple without both required sources is not grounded success. Unknown remains distinct, malformed/truncated unassessable. Never change rule or choose tasks based on observed outcome. No broad coding claim."
+}
