@@ -5,6 +5,8 @@ on:
       - '.github/workflows/tool-first-laravel.yml'
       - 'rust/examples/laravel_tool_builder.rs'
       - 'docs/research/evidence/tool-first-laravel/**'
+      - 'docs/research/evidence/tool-first-laravel-web/**'
+      - 'docs/research/2026-12-23-tool-first-web-fixture.py'
       - 'docs/research/2026-12-23-tool-first-trusted-fixture.py'
       - 'docs/research/evidence/anchored-edit-evaluator/composer.*'
 permissions:
@@ -43,6 +45,8 @@ jobs:
             cargo +1.88.0 run --manifest-path rust/Cargo.toml --locked --offline --example laravel_tool_builder -- --spec "docs/research/evidence/tool-first-laravel/$fixture.json" --emit "$RUNNER_TEMP/tool-first-bundles/$fixture"
           done
           python3 docs/research/2026-12-23-tool-first-trusted-fixture.py public-laravel-fixture "$RUNNER_TEMP/tool-first-bundles" docs/research/evidence/tool-first-laravel
+          cargo +1.88.0 run --manifest-path rust/Cargo.toml --locked --offline --example laravel_tool_builder -- --spec docs/research/evidence/tool-first-laravel-web/project-tasks.json --emit "$RUNNER_TEMP/tool-first-bundles/web"
+          python3 docs/research/2026-12-23-tool-first-web-fixture.py public-laravel-fixture "$RUNNER_TEMP/tool-first-bundles/web" docs/research/evidence/tool-first-laravel-web
       - uses: shivammathur/setup-php@c91f2a269170e088f7ac26baf75b2ed61772ce8a
         with:
           php-version: '8.5.14'
@@ -85,5 +89,13 @@ jobs:
           cases=root.findall(".//testcase")
           assert len(cases)==6 and not root.findall(".//failure") and not root.findall(".//error") and not root.findall(".//skipped")
           print("TRUSTED TOOL-FIRST CRUD PASS: six independent HTTP/database tests; no model.")
+          PY
+          php vendor/bin/phpunit tests/Feature/ToolFirstBladeAcceptanceTest.php --do-not-cache-result --log-junit "$RUNNER_TEMP/tool-first-web.xml"
+          python3 - "$RUNNER_TEMP/tool-first-web.xml" <<'PY'
+          import sys, xml.etree.ElementTree as ET
+          root=ET.parse(sys.argv[1]).getroot()
+          cases=root.findall(".//testcase")
+          assert len(cases)==3 and not root.findall(".//failure") and not root.findall(".//error") and not root.findall(".//skipped")
+          print("TRUSTED TOOL-FIRST BLADE PASS: three independent HTML/form tests; no model.")
           PY
           echo 'Trusted deterministic output only; no model proposal or candidate execution. SQLite test fixture, not production qualification.' >> "$GITHUB_STEP_SUMMARY"
