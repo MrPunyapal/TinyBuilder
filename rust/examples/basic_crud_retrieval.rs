@@ -75,7 +75,7 @@ fn words(s: &str) -> BTreeSet<String> {
 
 // Use the same ignore configuration and denied names as the repository's checked
 // walker; all file content still goes through Project::read. No symlink traversal.
-fn neutral_inventory(project: &Project) -> Result<Vec<String>> {
+pub(crate) fn neutral_inventory(project: &Project) -> Result<Vec<String>> {
     let root = project.root();
     let filter_root = root.to_owned();
     let mut walk = ignore::WalkBuilder::new(root);
@@ -185,15 +185,15 @@ struct PackedFile {
     sha256: String,
 }
 #[derive(Debug, Serialize, PartialEq, Eq)]
-struct Packed {
+pub(crate) struct Packed {
     ranked: Vec<String>,
     files: Vec<PackedFile>,
-    source_bytes: usize,
+    pub(crate) source_bytes: usize,
     source_sha256: String,
     incomplete: bool,
     error: bool,
 }
-fn pack(project: &Project, ranked: Vec<ReadResult>, incomplete: bool) -> Result<Packed> {
+pub(crate) fn pack(project: &Project, ranked: Vec<ReadResult>, incomplete: bool) -> Result<Packed> {
     let rank_paths = ranked.iter().map(|f| f.path.clone()).collect();
     let mut source = String::new();
     let mut files = Vec::new();
@@ -225,7 +225,12 @@ fn pack(project: &Project, ranked: Vec<ReadResult>, incomplete: bool) -> Result<
         error: false,
     })
 }
-fn measure(project: &Project, inventory: &[String], q: &str, arm: &str) -> Result<Packed> {
+pub(crate) fn measure(
+    project: &Project,
+    inventory: &[String],
+    q: &str,
+    arm: &str,
+) -> Result<Packed> {
     let (ranked, incomplete) = match arm {
         "flat-lexical" => lexical(project, inventory, q),
         "production" | "normalized-lab" => {
