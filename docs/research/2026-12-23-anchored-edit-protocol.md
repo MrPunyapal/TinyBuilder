@@ -1,0 +1,13 @@
+# Next experiment: bounded anchored edits, not another factual retry
+
+Frozen before implementing this experimental adapter or selecting the next tasks.
+
+The December 23 factual pilot found zero correct triples in both retrieval arms. More raw retrieval alone is not a demonstrated solution. For the first useful edit mechanism, reduce the model's mechanical burden of reproducing old source, without providing the desired answer or constraining it to a gold repair.
+
+## Mechanism
+
+Use existing complete project snapshots and explicit edit scope, and the existing inert VirtualWorkspace. Enumerate stable ordinal IDs for every eligible unique nonblank whole source line in editable evidence, in sorted path and source order. IDs come only from the original source and scope, not from the task, oracle, expected edit location, or semantic relevance. Show all eligible IDs, full original lines, all included supporting files, and the unchanged task. The model chooses one ID and generates an arbitrary replacement line, or abstains. Reject impossible, stale, malformed, ambiguous, multiline, out-of-scope, and oversized proposals. Preserve the original line ending, pass the selected exact source and replacement to the existing virtual workspace, preview only, never write or execute candidate code.
+
+This intentionally supports only one existing-line edit; tasks that require more remain outside this narrow pilot. The baseline receives identical source, task and scope and must emit exact old/new text for one replacement; the experimental arm receives source plus line IDs and emits ID/new text. Use equal model, retrieval, context and output budgets. Token preflight must count both actual rendered inputs; report differences rather than hide them. No answer, expected edit line, evaluator tests, or semantic hint may enter either prompt. Do not retry failures.
+
+The next fresh tasks and independent expected behavior/tests must be frozen after the adapter is frozen and before any new inference. Select ordinary Laravel developer changes, including negative/preservation controls, without filtering based on model outcomes. The original tests can be validated as trusted controls; executing candidate source requires separately qualified containment and explicit permission. Valid patch preview is mechanical success, not correctness. Report exact acceptance-test success separately from admission/format rates; no semantic score if candidate execution is unavailable. Nothing promotes to the production CLI or authorizes inference. If the model cannot make useful edits under this simplified protocol, record a no-go rather than adding features or tuning the same held-out tasks.
