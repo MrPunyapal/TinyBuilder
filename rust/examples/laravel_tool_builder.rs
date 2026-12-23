@@ -62,6 +62,8 @@ struct RawSpec {
     slug: String,
     migration: String,
     fields: Vec<Object<RawField>>,
+    #[serde(default)]
+    web_ui: bool,
 }
 #[derive(Serialize)]
 struct Field {
@@ -78,6 +80,8 @@ struct Spec {
     slug: String,
     migration: String,
     fields: Vec<Field>,
+    #[serde(skip_serializing_if = "is_false")]
+    web_ui: bool,
 }
 #[derive(Serialize)]
 struct Artifact {
@@ -98,6 +102,9 @@ struct Bundle {
     files: Vec<Artifact>,
 }
 
+fn is_false(value: &bool) -> bool {
+    !*value
+}
 fn sha(s: &str) -> String {
     format!("{:x}", Sha256::digest(s.as_bytes()))
 }
@@ -367,6 +374,7 @@ fn parse(raw: &[u8]) -> Result<Spec> {
         slug: s.slug,
         migration: s.migration,
         fields,
+        web_ui: s.web_ui,
     })
 }
 const MODEL: &str = r#"<?php
@@ -537,6 +545,232 @@ fn line_rules(f: &Field, update: bool) -> String {
     }
     format!("            '{}' => [{}],", f.name, rules.join(", "))
 }
+
+// These transformations edit only the frozen, authored PHP templates, never
+// existing application files. Fail closed if a template marker drifts.
+fn replace_once(text: &mut String, old: &str, new: &str) -> Result<()> {
+    ensure!(text.matches(old).count() == 1, "authored template drift");
+    *text = text.replacen(old, new, 1);
+    Ok(())
+}
+fn with_web_controller(mut base: String, spec: &Spec) -> Result<String> {
+    replace_once(&mut base,"use Illuminate\\Http\\Response;\n","use Illuminate\\Http\\Response;\nuse Illuminate\\Http\\RedirectResponse;\nuse Illuminate\\Contracts\\View\\View;\nuse Illuminate\\Contracts\\Pagination\\LengthAwarePaginator;\n")?;
+    let list=format!("        return response()->json({}::query()\n            ->where('user_id', $this->owner($request))\n            ->orderBy('id')\n            ->paginate(20));",spec.model);
+    replace_once(
+        &mut base,
+        &list,
+        "        return response()->json($this->ownedPage($request));",
+    )?;
+    let methods = format!(
+        r#"    public function manage(Request $request): View
+    {{
+        return view('tinybuilder.{}', ['items' => $this->ownedPage($request)]);
+    }}
+
+    private function ownedPage(Request $request): LengthAwarePaginator
+    {{
+        return {}::query()
+            ->where('user_id', $this->owner($request))
+            ->orderBy('id')
+            ->paginate(20);
+    }}
+
+"#,
+        spec.slug, spec.model
+    );
+    replace_once(
+        &mut base,
+        "    public function index(Request $request): JsonResponse",
+        &format!("{methods}    public function index(Request $request): JsonResponse"),
+    )?;
+    let route = format!("tinybuilder.{}.manage", spec.slug);
+    replace_once(
+        &mut base,
+        "public function store(Request $request): JsonResponse",
+        "public function store(Request $request): JsonResponse|RedirectResponse",
+    )?;
+    replace_once(
+        &mut base,
+        "public function update(Request $request, string $id): JsonResponse",
+        "public function update(Request $request, string $id): JsonResponse|RedirectResponse",
+    )?;
+    replace_once(
+        &mut base,
+        "public function destroy(Request $request, string $id): Response",
+        "public function destroy(Request $request, string $id): Response|RedirectResponse",
+    )?;
+    replace_once(&mut base,"        return response()->json($item->refresh(), 201);",&format!("        if (!$request->expectsJson()) {{\n            return redirect()->route('{route}')->with('status', 'Record created.');\n        }}\n\n        return response()->json($item->refresh(), 201);"))?;
+    replace_once(&mut base,"        return response()->json($item->refresh());",&format!("        if (!$request->expectsJson()) {{\n            return redirect()->route('{route}')->with('status', 'Record updated.');\n        }}\n\n        return response()->json($item->refresh());"))?;
+    replace_once(&mut base,"        return response()->noContent();",&format!("        if (!$request->expectsJson()) {{\n            return redirect()->route('{route}')->with('status', 'Record deleted.');\n        }}\n\n        return response()->noContent();"))?;
+    Ok(base)
+}
+fn with_web_routes(mut base: String, spec: &Spec) -> Result<String> {
+    let marker = format!(
+        "    Route::get('/', [{}Controller::class, 'index']);",
+        spec.model
+    );
+    replace_once(&mut base,&marker,&format!("    Route::get('/manage', [{}Controller::class, 'manage'])->name('tinybuilder.{}.manage');\n{marker}",spec.model,spec.slug))?;
+    Ok(base)
+}
+fn form_field(f: &Field, edit: bool) -> String {
+    let name = &f.name;
+    let id = if edit {
+        format!("edit-{{{{ $item->getKey() }}}}-{name}")
+    } else {
+        format!("create-{name}")
+    };
+    let mut label = name.replace('_', " ");
+    label.get_mut(0..1).unwrap().make_ascii_uppercase();
+    let value = if edit {
+        format!("$item->{name}")
+    } else {
+        format!("old('{name}')")
+    };
+    let escaped = format!("{{{{ {value} }}}}");
+    let required = if f.nullable { "" } else { " required" };
+    let input = match f.kind {
+        Kind::String => format!(
+            r#"<input id="{id}" name="{name}" value="{escaped}" type="text" maxlength="{}"{required}>"#,
+            f.max_length.unwrap()
+        ),
+        Kind::Text => format!(
+            r#"<textarea id="{id}" name="{name}" maxlength="{}"{required}>{escaped}</textarea>"#,
+            f.max_length.unwrap()
+        ),
+        Kind::Integer => format!(
+            r#"<input id="{id}" name="{name}" value="{escaped}" type="number" step="1" min="-2147483648" max="2147483647"{required}>"#
+        ),
+        Kind::Boolean => {
+            let yes = if edit {
+                format!("{value} === true")
+            } else {
+                format!("(string) {value} === '1'")
+            };
+            let no = if edit {
+                format!("{value} === false")
+            } else {
+                format!("(string) {value} === '0'")
+            };
+            let none = if f.nullable {
+                format!(
+                    r#"<option value="" @selected({value} === null || {value} === '')>Not specified</option>"#
+                )
+            } else {
+                format!(
+                    r#"<option value="" disabled @selected({value} === null || {value} === '')>Choose</option>"#
+                )
+            };
+            format!(
+                r#"<select id="{id}" name="{name}"{required}>{none}<option value="1" @selected({yes})>Yes</option><option value="0" @selected({no})>No</option></select>"#
+            )
+        }
+    };
+    format!(r#"<div class="field"><label for="{id}">{label}</label>{input}</div>"#)
+}
+const VIEW: &str = r#"<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Manage __TB_MODEL__</title>
+    <style>
+        :root { color-scheme: light dark; font: 1rem/1.5 system-ui, sans-serif; }
+        body { max-width: 70rem; margin: 2rem auto; padding: 0 1rem; }
+        h1,h2 { line-height: 1.2; }
+        section,article { padding: 1rem; border: 1px solid #888; border-radius: .6rem; margin: 1rem 0; }
+        .fields { display: grid; grid-template-columns: repeat(auto-fit,minmax(min(15rem,100%),1fr)); gap: .8rem; }
+        .field { display: grid; gap: .25rem; align-content: start; }
+        input,select,textarea,button { font: inherit; padding: .45rem; box-sizing: border-box; max-width: 100%; }
+        label { font-weight: 600; }
+        button { margin-top: .7rem; cursor: pointer; }
+        nav { display: flex; gap: 1rem; align-items: center; }
+    </style>
+</head>
+<body>
+<main>
+    <h1>Manage __TB_MODEL__</h1>
+    @if (session('status'))
+        <p role="status">{{ session('status') }}</p>
+    @endif
+    @if ($errors->any())
+        <div role="alert">
+            <h2>Please correct the errors</h2>
+            <ul>
+                @foreach ($errors->all() as $error)
+                    <li>{{ $error }}</li>
+                @endforeach
+            </ul>
+        </div>
+    @endif
+    <section aria-labelledby="create-heading">
+        <h2 id="create-heading">Create record</h2>
+        <form method="POST" action="{{ url('tinybuilder/__TB_SLUG__') }}">
+            @csrf
+            <div class="fields">
+                __TB_CREATE_FIELDS__
+            </div>
+            <button type="submit">Create record</button>
+        </form>
+    </section>
+    <section aria-labelledby="records-heading">
+        <h2 id="records-heading">Your records</h2>
+        @forelse ($items as $item)
+            <article>
+                <h3>Record #{{ $item->getKey() }}</h3>
+                <form method="POST" action="{{ url('tinybuilder/__TB_SLUG__/'.$item->getKey()) }}">
+                    @csrf
+                    @method('PATCH')
+                    <div class="fields">
+                        __TB_UPDATE_FIELDS__
+                    </div>
+                    <button type="submit">Save changes</button>
+                </form>
+                <form method="POST" action="{{ url('tinybuilder/__TB_SLUG__/'.$item->getKey()) }}">
+                    @csrf
+                    @method('DELETE')
+                    <button type="submit">Delete record</button>
+                </form>
+            </article>
+        @empty
+            <p>No records yet.</p>
+        @endforelse
+        <nav aria-label="Pagination">
+            @if ($items->previousPageUrl())
+                <a href="{{ $items->previousPageUrl() }}">Previous</a>
+            @endif
+            <span>Page {{ $items->currentPage() }} of {{ $items->lastPage() }}</span>
+            @if ($items->nextPageUrl())
+                <a href="{{ $items->nextPageUrl() }}">Next</a>
+            @endif
+        </nav>
+    </section>
+</main>
+</body>
+</html>
+"#;
+fn web_view(spec: &Spec) -> String {
+    VIEW.replace("__TB_MODEL__", &spec.model)
+        .replace("__TB_SLUG__", &spec.slug)
+        .replace(
+            "__TB_CREATE_FIELDS__",
+            &spec
+                .fields
+                .iter()
+                .map(|f| form_field(f, false))
+                .collect::<Vec<_>>()
+                .join("\n                "),
+        )
+        .replace(
+            "__TB_UPDATE_FIELDS__",
+            &spec
+                .fields
+                .iter()
+                .map(|f| form_field(f, true))
+                .collect::<Vec<_>>()
+                .join("\n                        "),
+        )
+}
+
 fn artifact(path: String, content: String) -> Artifact {
     Artifact {
         path,
@@ -595,7 +829,7 @@ fn plan(raw: &[u8]) -> Result<Bundle> {
         .map(|f| line_rules(f, true))
         .collect::<Vec<_>>()
         .join("\n");
-    let files = vec![
+    let mut files = vec![
         artifact(
             format!("app/Models/TinyBuilder/{}.php", spec.model),
             MODEL
@@ -630,17 +864,39 @@ fn plan(raw: &[u8]) -> Result<Bundle> {
                 .replace("{{SLUG}}", &spec.slug),
         ),
     ];
+    if spec.web_ui {
+        files[1] = artifact(
+            files[1].path.clone(),
+            with_web_controller(files[1].content.clone(), &spec)?,
+        );
+        files[3] = artifact(
+            files[3].path.clone(),
+            with_web_routes(files[3].content.clone(), &spec)?,
+        );
+        files.push(artifact(
+            format!("resources/views/tinybuilder/{}.blade.php", spec.slug),
+            web_view(&spec),
+        ));
+    }
     let total = files.iter().map(|f| f.bytes).sum::<usize>();
     ensure!(
-        total <= MAX_BUNDLE && files.iter().all(|f| !f.content.contains("{{")),
+        total <= MAX_BUNDLE
+            && files.iter().all(|f| !f.content.contains("__TB_")
+                && (f.path.ends_with(".blade.php") || !f.content.contains("{{"))),
         "bundle limit or unresolved template"
     );
     let registration = format!("require __DIR__.'/tinybuilder/{}.php';", spec.slug);
-    Ok(Bundle{schema:1,kind:"laravel_crud_plan",framework:"Laravel 13, standard bigint users primary key, existing web authentication and CSRF",
+    let web_ui = spec.web_ui;
+    let mut bundle=Bundle{schema:1,kind:"laravel_crud_plan",framework:"Laravel 13, standard bigint users primary key, existing web authentication and CSRF",
         spec,registration,
         preconditions:vec!["Review the bundle before copying any file. No existing app is modified by this tool.","Verify target class, table, migration filename, route fragment and URL prefix are unused.","Existing users table must use the standard Laravel bigint primary key and web guard.","Copy only into the intended Laravel application and append the registration snippet once to routes/web.php; retain normal web middleware and CSRF.","Review migration before running it. User deletion is restricted while owned resources exist. No frontend is generated."],
         test_plan:vec!["Anonymous JSON requests are unauthorized on all endpoints.","Owner can create, read, paginate, partially update and delete.","Validate required fields, lengths, integer range and boolean type.","Nullable optional fields may be omitted or explicitly set null; PATCH does not reset omitted fields.","Ignore forged owner and extra fields; never expose another user's resources.","Verify missing/nonnumeric IDs, database effects and restrictive foreign key; review migration rollback."],
-        files})
+        files};
+    if web_ui {
+        *bundle.preconditions.last_mut().unwrap()="Review migration before running it. User deletion is restricted while owned resources exist. Optional Blade management screen needs the application's session login; no asset compilation.";
+        bundle.test_plan.push("Verify real web form create/edit/delete, validation feedback, escaped values, CSRF fields, redirects and owner-only management listing; JSON contract remains unchanged.");
+    }
+    Ok(bundle)
 }
 fn read_spec(path: &Path) -> Result<Vec<u8>> {
     let file = File::open(path).context("open spec")?;
@@ -834,6 +1090,33 @@ mod tests {
         assert!(go(&v).is_err());
         assert!(plan(&vec![b' '; MAX_SPEC + 1]).is_err());
         assert!(timestamp_ok("2028_02_29_235959"));
+    }
+    #[test]
+    fn optional_web_preserves_original_bundle_and_uses_same_owner_scope() {
+        let mut v = spec();
+        let original = serde_json::to_string(&go(&v).unwrap()).unwrap();
+        v["web_ui"] = json!(false);
+        assert_eq!(serde_json::to_string(&go(&v).unwrap()).unwrap(), original);
+        v["web_ui"] = json!(true);
+        let b = go(&v).unwrap();
+        assert_eq!(b.files.len(), 5);
+        let c = &b.files[1].content;
+        let routes = &b.files[3].content;
+        let view = &b.files[4].content;
+        assert!(c.contains("return response()->json($this->ownedPage($request));"));
+        assert!(c.contains("['items' => $this->ownedPage($request)]"));
+        assert_eq!(c.matches("$this->owned($request, $id)").count(), 3);
+        assert_eq!(c.matches("!$request->expectsJson()").count(), 3);
+        assert!(
+            routes.contains("->name('tinybuilder.lab-notes.manage')")
+                && routes.contains("auth:web")
+        );
+        assert_eq!(view.matches("@csrf").count(), 3);
+        assert!(view.contains("@method('PATCH')") && view.contains("@method('DELETE')"));
+        assert!(view.contains("{{ $item->memo }}") && view.contains("{{ $error }}"));
+        assert!(!view.contains("{!!") && !view.contains("<script") && !view.contains("__TB_"));
+        v["web_ui"] = json!("true");
+        assert!(go(&v).is_err());
     }
     #[test]
     fn emit_never_modifies_existing_output_and_hashes_match() {
