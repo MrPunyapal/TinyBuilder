@@ -1,4 +1,5 @@
 pub mod application;
+pub mod laravel_builder;
 pub mod agent;
 pub mod grounded;
 pub mod workbench;

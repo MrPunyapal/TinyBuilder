@@ -96,3 +96,33 @@ fn doctor_distinguishes_project_only_from_runtime_checks() {
     assert!(!relative.status.success());
     assert!(String::from_utf8_lossy(&relative.stderr).contains("absolute trusted directory"));
 }
+
+#[test]
+fn laravel_plan_preview_and_exclusive_export_require_no_runtime_or_model() {
+    let dir=tempfile::tempdir().unwrap();
+    let spec=dir.path().join("spec.json");
+    let project=dir.path().join("existing-app");
+    fs::create_dir(&project).unwrap();
+    let marker=project.join("keep.php");
+    fs::write(&marker,"unchanged").unwrap();
+    fs::write(&spec,r#"{"schema":1,"model":"CliWidget","table":"cli_widgets","slug":"cli-widgets","migration":"2026_12_23_180005","web_ui":true,"fields":[{"name":"label","kind":"string","nullable":false,"max_length":32}]}"#).unwrap();
+    let output=cli().current_dir(&project).args(["laravel-plan","--spec"]).arg(&spec).output().unwrap();
+    assert!(output.status.success(),"{:?}",output);
+    let plan:serde_json::Value=serde_json::from_slice(&output.stdout).unwrap();
+    assert_eq!(plan["kind"],"laravel_crud_plan");
+    assert_eq!(plan["files"].as_array().unwrap().len(),5);
+    assert_eq!(fs::read_dir(&project).unwrap().count(),1);
+    let bundle=dir.path().join("new-bundle");
+    let run=||cli().current_dir(&project).args(["laravel-plan","--spec"]).arg(&spec).arg("--emit").arg(&bundle).output().unwrap();
+    assert!(run().status.success());
+    let manifest=fs::read(bundle.join("tinybuilder-plan.json")).unwrap();
+    assert_eq!(serde_json::from_slice::<serde_json::Value>(&manifest).unwrap(),plan);
+    assert!(!run().status.success());
+    assert_eq!(fs::read(bundle.join("tinybuilder-plan.json")).unwrap(),manifest);
+    assert_eq!(fs::read_to_string(&marker).unwrap(),"unchanged");
+    assert_eq!(fs::read_dir(&project).unwrap().count(),1);
+    let prohibited=cli().args(["laravel-plan","--spec"]).arg(&spec).arg("--emit").arg(&project).output().unwrap();
+    assert!(!prohibited.status.success());
+    assert_eq!(fs::read_to_string(&marker).unwrap(),"unchanged");
+    assert_eq!(fs::read_dir(&project).unwrap().count(),1);
+}

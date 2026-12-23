@@ -165,6 +165,52 @@ fn smoke(binary: &Path) -> Result<()> {
             "probe.txt:1: tinybuilder-package-smoke-fact",
         ],
     )?;
+    let spec = home.join("laravel-spec.json");
+    fs::write(
+        &spec,
+        r#"{"schema":1,"model":"SmokeNote","table":"smoke_notes","slug":"smoke-notes","migration":"2026_12_23_180006","web_ui":true,"fields":[{"name":"title","kind":"string","nullable":false,"max_length":40}]}"#,
+    )?;
+    let spec_arg = spec.to_str().context("UTF-8 spec path")?;
+    run(
+        &binary,
+        &project,
+        &home,
+        "laravel_preview",
+        &["laravel-plan", "--spec", spec_arg],
+        &["laravel_crud_plan", "SmokeNote", "resources/views/"],
+    )?;
+    let bundle = home.join("new-bundle");
+    run(
+        &binary,
+        &project,
+        &home,
+        "laravel_export",
+        &[
+            "laravel-plan",
+            "--spec",
+            spec_arg,
+            "--emit",
+            bundle.to_str().context("UTF-8 bundle path")?,
+        ],
+        &["Emitted 5 files", "PHP not executed"],
+    )?;
+    let manifest: serde_json::Value =
+        serde_json::from_slice(&fs::read(bundle.join("tinybuilder-plan.json"))?)?;
+    let preview: serde_json::Value =
+        serde_json::from_slice(&fs::read(home.join("laravel_preview.stdout"))?)?;
+    ensure!(manifest == preview, "Laravel bundle differs from preview");
+    let files = manifest["files"].as_array().context("Laravel plan files")?;
+    ensure!(files.len() == 5, "Expected five Laravel files");
+    for artifact in files {
+        let path = artifact["path"].as_str().context("Laravel artifact path")?;
+        let content = artifact["content"]
+            .as_str()
+            .context("Laravel artifact content")?;
+        ensure!(
+            fs::read_to_string(bundle.join(path))? == content,
+            "Laravel bundle content mismatch"
+        );
+    }
     let paths = fs::read_dir(&project)?
         .map(|entry| entry.map(|e| e.path()))
         .collect::<std::io::Result<Vec<_>>>()?;

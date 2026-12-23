@@ -2,8 +2,15 @@
 
 **TinyBuilder is experimental and is not an OS sandbox.**
 
-The current native CLI is read-only. Choose trusted projects, runtimes and
-model files. Synthetic archive checks cannot authorize running external
+The native codebase-assistance commands are read-only. In current experimental
+source, `laravel-plan` accepts a bounded typed resource spec and optionally
+exports fixed-template PHP/Blade files to an exclusively new directory. It
+does not execute PHP, modify an existing application or overwrite an existing
+output directory. Use a trusted output parent; filesystem operations are not
+race-proof. Review the plan and conflicts before copying into an app. A failed
+export may leave a partially populated new directory; do not use it as a
+complete bundle. Previously packaged candidates do not include this command.
+Choose trusted projects, runtimes and model files. Synthetic archive checks cannot authorize running external
 binaries. [Static verification](../tooling/README.md) requires independently
 reviewed identities. The capabilities below describe the archived prototype.
 

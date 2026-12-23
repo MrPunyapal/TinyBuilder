@@ -7,13 +7,18 @@ use tinybuilder::{agent::{self, Options, Protocol}, project::Project, runtime::{
 fn product_version()->&'static str { include_str!("../PRODUCT_VERSION").trim() }
 
 #[derive(Parser)]
-#[command(name="tinybuilder", version=product_version(), about="Experimental read-only local codebase assistant")]
+#[command(name="tinybuilder", version=product_version(), about="Experimental local Laravel bundle planner and read-only codebase assistant")]
 struct Cli {
     #[command(subcommand)]
     command: Option<Command>,
 }
 #[derive(Subcommand)]
 enum Command {
+    /// Preview a structured Laravel CRUD bundle; optional export to a new directory (no model).
+    LaravelPlan {
+        #[arg(long)] spec: PathBuf,
+        #[arg(long)] emit: Option<PathBuf>,
+    },
     /// Open a read-only terminal session without a model.
     Tui {
         #[arg(long, default_value=".")] project: PathBuf,
@@ -273,6 +278,7 @@ fn run() -> Result<()> {
         std::process::exit(error.exit_code());
     });
     match cli.command.unwrap_or(Command::App { project:None,runtime:None,model:None }) {
+        Command::LaravelPlan {spec,emit} => tinybuilder::laravel_builder::execute(&spec,emit.as_deref()),
         Command::Tui {project} => tui::run(&project),
         Command::App {project,runtime,model} => app(project,runtime,model),
         Command::Chat {task:text,project,runtime,model,strict_json,required_read} => {

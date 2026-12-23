@@ -1,6 +1,6 @@
 # TinyBuilder
 
-TinyBuilder is an experimental read-only coding assistant. Inspect, read and
+TinyBuilder is an experimental Laravel bundle planner and read-only coding assistant. Inspect, read and
 search source locally without a model. Optional model-backed questions require
 a separately trusted llama.cpp runtime and an existing GGUF file. The
 standalone preview remains [unqualified](docs/RELEASE_0_1.md).
@@ -23,6 +23,31 @@ requires interactive input and output. Press F1 for help. Use the
 The native CLI does not expose general file mutation, shell commands,
 live MCP, delegation or persistent memory. Select a trusted project.
 Reading source can expose private data. See the [security guide](docs/SECURITY.md).
+
+## Preview a Laravel CRUD bundle (experimental source)
+
+Generate a model, migration, owner-scoped controller, route fragment and
+optional Blade management screen from a bounded JSON resource specification.
+No AI model, Python, subscription or PHP runtime is needed to generate a bundle.
+
+```sh
+rust/target/release/tinybuilder laravel-plan --spec docs/research/evidence/tool-first-laravel-web/project-tasks.json
+rust/target/release/tinybuilder laravel-plan --spec docs/research/evidence/tool-first-laravel-web/project-tasks.json --emit ./new-bundle
+```
+
+The first command previews the complete plan as JSON. The second exports to
+an exclusively new directory with an existing parent. It never overwrites
+an existing output directory or applies changes to an existing app.
+Review the files and `tinybuilder-plan.json`, verify that names/routes are
+unused, then copy the files and append the registration snippet once to
+`routes/web.php` in a trusted Laravel 13 development app. The app must already
+have the standard bigint users table and web authentication; review the
+migration before running it. The optional Blade screen requires no asset build.
+Supported fields are string, text, integer and boolean.
+
+This is deterministic, structured CRUD generation, not natural-language
+app building or general AI coding. The current source feature is experimental
+and is not part of the earlier packaged candidate.
 
 ## Development
 

@@ -4,6 +4,10 @@ on:
     paths:
       - '.github/workflows/tool-first-laravel.yml'
       - 'rust/examples/laravel_tool_builder.rs'
+      - 'rust/src/laravel_builder.rs'
+      - 'rust/src/lib.rs'
+      - 'rust/src/main.rs'
+      - 'rust/tests/release_cli.rs'
       - 'docs/research/evidence/tool-first-laravel/**'
       - 'docs/research/evidence/tool-first-laravel-web/**'
       - 'docs/research/2026-12-23-tool-first-web-fixture.py'
@@ -39,13 +43,13 @@ jobs:
         run: |
           set -euo pipefail
           cargo +1.88.0 fetch --manifest-path rust/Cargo.toml --locked
-          cargo +1.88.0 test --manifest-path rust/Cargo.toml --locked --offline --example laravel_tool_builder
+          cargo +1.88.0 test --manifest-path rust/Cargo.toml --locked --offline --lib laravel_builder::tests
           mkdir "$RUNNER_TEMP/tool-first-bundles"
           for fixture in inventory reading; do
-            cargo +1.88.0 run --manifest-path rust/Cargo.toml --locked --offline --example laravel_tool_builder -- --spec "docs/research/evidence/tool-first-laravel/$fixture.json" --emit "$RUNNER_TEMP/tool-first-bundles/$fixture"
+            cargo +1.88.0 run --manifest-path rust/Cargo.toml --locked --offline --bin tinybuilder -- laravel-plan --spec "docs/research/evidence/tool-first-laravel/$fixture.json" --emit "$RUNNER_TEMP/tool-first-bundles/$fixture"
           done
           python3 docs/research/2026-12-23-tool-first-trusted-fixture.py public-laravel-fixture "$RUNNER_TEMP/tool-first-bundles" docs/research/evidence/tool-first-laravel
-          cargo +1.88.0 run --manifest-path rust/Cargo.toml --locked --offline --example laravel_tool_builder -- --spec docs/research/evidence/tool-first-laravel-web/project-tasks.json --emit "$RUNNER_TEMP/tool-first-bundles/web"
+          cargo +1.88.0 run --manifest-path rust/Cargo.toml --locked --offline --bin tinybuilder -- laravel-plan --spec docs/research/evidence/tool-first-laravel-web/project-tasks.json --emit "$RUNNER_TEMP/tool-first-bundles/web"
           python3 docs/research/2026-12-23-tool-first-web-fixture.py public-laravel-fixture "$RUNNER_TEMP/tool-first-bundles/web" docs/research/evidence/tool-first-laravel-web
       - uses: shivammathur/setup-php@c91f2a269170e088f7ac26baf75b2ed61772ce8a
         with:
