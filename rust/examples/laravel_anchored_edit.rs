@@ -222,8 +222,107 @@ impl<'a> Lab<'a> {
         self.workspace.stage_json(&proposal).map(Some)
     }
 }
-fn main() {
-    println!("Model-free anchored edit adapter. No live entry point.");
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+struct FrozenFile {
+    sha256: String,
+    bytes: usize,
+}
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+struct FrozenTask {
+    id: String,
+    task: String,
+    evidence: Vec<String>,
+    scope: Vec<String>,
+    acceptance_test: String,
+}
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+struct FrozenTasks {
+    schema: u8,
+    adapter: String,
+    repository: String,
+    source_commit: String,
+    source_tree: String,
+    license: String,
+    files: std::collections::BTreeMap<String, FrozenFile>,
+    tasks: Vec<FrozenTask>,
+}
+fn sha(text: &str) -> String {
+    use sha2::{Digest, Sha256};
+    format!("{:x}", Sha256::digest(text.as_bytes()))
+}
+fn preview_frozen(root: &std::path::Path, manifest: &std::path::Path) -> Result<Vec<Value>> {
+    let raw = std::fs::read_to_string(manifest)?;
+    let raw = raw.replace("\r\n", "\n");
+    ensure!(
+        sha(&raw) == "d46669f1a9684450d17fe71935baa5d281269dd8aeb8572cd5833b19ac581079",
+        "frozen manifest drift"
+    );
+    let frozen: FrozenTasks = serde_json::from_str(&raw)?;
+    ensure!(
+        frozen.schema == 1
+            && frozen.adapter == "0d186e3ac41c89779c386442224fa165154d09dd"
+            && frozen.repository == "https://github.com/inertiajs/pingcrm"
+            && frozen.source_commit == "59c77d038f47758417119c28d840025caa9aac6d"
+            && frozen.source_tree == "e74ac14ba457660c8bba82a6fe441fc1e8a0624f"
+            && frozen.license == "MIT",
+        "frozen corpus identity"
+    );
+    let project = Project::new(root)?;
+    for (path, f) in &frozen.files {
+        let r = project.read(path)?;
+        ensure!(
+            !r.truncated && r.path == *path && r.text.len() == f.bytes && sha(&r.text) == f.sha256,
+            "evidence drift"
+        );
+    }
+    let mut rows = vec![];
+    for task in frozen.tasks {
+        ensure!(
+            !task.acceptance_test.is_empty(),
+            "missing acceptance identifier"
+        );
+        let evidence = task
+            .evidence
+            .iter()
+            .map(|p| {
+                ensure!(frozen.files.contains_key(p), "unfrozen evidence");
+                project.read(p)
+            })
+            .collect::<Result<Vec<_>>>()?;
+        let lab = Lab::new(&project, &evidence, &task.scope)?;
+        for anchored in [false, true] {
+            let r = lab.request(&task.task, anchored)?;
+            rows.push(
+                json!({"task":task.id,"arm":if anchored {"anchor"} else {"exact"},
+                    "request":r,"request_sha256":sha(&serde_json::to_string(&r)?),
+                    "source_bytes":evidence.iter().map(|r|r.text.len()).sum::<usize>(),
+                    "anchors":lab.anchors.len()
+                }),
+            );
+        }
+    }
+    ensure!(rows.len() == 8, "unexpected row count");
+    Ok(rows)
+}
+fn main() -> Result<()> {
+    let args: Vec<_> = std::env::args_os().skip(1).collect();
+    if args.is_empty() {
+        println!("Model-free anchored edit adapter. No live entry point.");
+        return Ok(());
+    }
+    ensure!(
+        args.len() == 3 && args[0] == "--preview",
+        "usage: --preview ROOT FROZEN_MANIFEST"
+    );
+    let rows = preview_frozen(
+        std::path::Path::new(&args[1]),
+        std::path::Path::new(&args[2]),
+    )?;
+    println!("{}", serde_json::to_string(&rows)?);
+    Ok(())
 }
 
 #[cfg(test)]
