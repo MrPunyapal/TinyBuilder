@@ -162,7 +162,12 @@ fn artifact(model: usize, server: &str, sha: &str) -> Result<()> {
     ensure!(server == SERVER && sha == MODELS[model].2, "artifact");
     Ok(())
 }
-fn finalize(report: &mut Value) -> Result<String> {
+fn finalize(report: &mut Value) -> Result<Option<String>> {
+    // Never serialize grading text into metrics, even on a failed gate.
+    let review = report
+        .get_mut("completion")
+        .and_then(Value::as_object_mut)
+        .and_then(|m| m.remove("review"));
     ensure!(
         report["outcome"] == "complete"
             && report["accepted"] == true
@@ -172,16 +177,11 @@ fn finalize(report: &mut Value) -> Result<String> {
             && report["cleanup"]["listener_released"] == true,
         "halt"
     );
-    let c = &mut report["completion"];
-    ensure!(c["screened"] == true, "withheld");
-    let review = c
-        .as_object_mut()
-        .and_then(|m| m.remove("review"))
-        .ok_or_else(|| anyhow::anyhow!("missing review"))?;
-    Ok(review
-        .as_str()
-        .ok_or_else(|| anyhow::anyhow!("review"))?
-        .to_owned())
+    match (report["completion"]["screened"].as_bool(), review) {
+        (Some(true), Some(Value::String(text))) => Ok(Some(text)),
+        (Some(false), None) => Ok(None),
+        _ => anyhow::bail!("inconsistent screening"),
+    }
 }
 
 pub fn run(args: &[String]) -> Result<()> {
@@ -255,22 +255,34 @@ pub fn run(args: &[String]) -> Result<()> {
         let _marker = admission::claim(&pins.model, id, record, driver_sha)?;
         driver::run("approved", Some(&pins))
     };
-    let mut report = execute()
+    let report = execute()
         .unwrap_or_else(|_| json!({"accepted":false,"outcome":"admission_or_driver_failure"}));
+    persist_result(root, id, &ticket, metrics, report)
+}
+
+fn persist_result(
+    root: &Path,
+    id: &str,
+    ticket: &str,
+    metrics: File,
+    mut report: Value,
+) -> Result<()> {
     report["kind"] = json!("laravel-pair-v1");
     report["attempt_id"] = json!(id);
     let result = finalize(&mut report);
-    report["review_eligible"] = json!(result.is_ok());
-    // Even a failed final gate must never persist the answer in metrics.
-    if let Some(c) = report["completion"].as_object_mut() {
-        c.remove("review");
-    }
+    report["review_eligible"] = json!(matches!(&result, Ok(Some(_))));
+    report["semantic_status"] = json!(match &result {
+        Ok(Some(_)) => "pending_review",
+        Ok(None) => "withheld_unknown",
+        Err(_) => "not_assessed",
+    });
     persist(metrics, &serde_json::to_vec(&report)?)?;
-    let review = result?;
-    persist(
-        create(&root.join(format!("{id}.private")))?,
-        review.as_bytes(),
-    )?;
+    let private = root.join(format!("{id}.private"));
+    if let Some(review) = result? {
+        persist(create(&private)?, review.as_bytes())?;
+    } else {
+        ensure!(!private.try_exists()?, "unexpected private output");
+    }
     ensure!(
         !super::policy::CANCEL.load(std::sync::atomic::Ordering::SeqCst),
         "cancelled"
@@ -398,6 +410,53 @@ mod tests {
         Ok(())
     }
     #[test]
+    fn withheld_is_complete_only_after_clean_transport_and_cleanup() -> Result<()> {
+        let tmp = tempfile::tempdir()?;
+        let root = tmp.path();
+        let ticket = proof("prior", "record", "driver");
+        let metrics = root.join("prior.json");
+        let receipt = root.join("prior.done");
+        let private = root.join("prior.private");
+        let withheld = "The queue is configurable";
+        let good = json!({"accepted":true,"outcome":"complete","joined":true,
+            "cleanup":{"closed":true,"remaining":0,"listener_released":true},
+            "completion":contract::tests::withheld_completion(withheld)?});
+        persist_result(root, "prior", &ticket, create(&metrics)?, good.clone())?;
+        let saved = contract::decode(&std::fs::read(&metrics)?)?;
+        assert_eq!(saved["semantic_status"], "withheld_unknown");
+        assert_eq!(saved["review_eligible"], false);
+        assert_eq!(saved["completion"]["finish"], "length");
+        assert_eq!(saved["completion"]["format_valid"], false);
+        assert!(!saved.to_string().contains(withheld));
+        assert!(saved["completion"].get("review").is_none());
+        assert!(!private.exists());
+        // The next invocation checks this exact proof. Reusing the cell fails.
+        drop(require_file(&receipt, &ticket)?);
+        assert!(create(&metrics).is_err());
+
+        for (field, value) in [
+            ("/outcome", json!("resource_stop")),
+            ("/outcome", json!("response_rejected")),
+            ("/accepted", json!(false)),
+            ("/joined", json!(false)),
+            ("/cleanup/closed", json!(false)),
+            ("/cleanup/remaining", json!(1)),
+            ("/cleanup/listener_released", json!(false)),
+            ("/completion/screened", Value::Null),
+            ("/completion/screened", json!(true)),
+        ] {
+            let dir = tempfile::tempdir()?;
+            let path = dir.path();
+            let mut bad = good.clone();
+            *bad.pointer_mut(field).unwrap() = value;
+            let file = create(&path.join("test.json"))?;
+            assert!(persist_result(path, "test", &ticket, file, bad).is_err());
+            assert!(!path.join("test.done").exists() && !path.join("test.private").exists());
+        }
+        Ok(())
+    }
+
+    #[test]
     fn review_requires_verified_cleanup() -> Result<()> {
         let good = json!({"outcome":"complete","accepted":true,"joined":true,"cleanup":{"closed":true,"remaining":0,"listener_released":true},"completion":{"screened":true,"review":"500 rows"}});
         for field in [
@@ -414,7 +473,7 @@ mod tests {
             assert!(finalize(&mut bad).is_err());
         }
         let mut out = good;
-        assert_eq!(finalize(&mut out)?, "500 rows");
+        assert_eq!(finalize(&mut out)?.as_deref(), Some("500 rows"));
         assert!(!out.to_string().contains("500 rows"));
         Ok(())
     }

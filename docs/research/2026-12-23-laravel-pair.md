@@ -262,8 +262,9 @@ Only after independent source review and separate authority for preparation:
   exclusive metrics, verifies pinned inputs and minimum 6 GiB available,
   then claims the model-side marker before starting the supervised server.
   Each prior receipt must match its own ID and the same build and record.
-  Only a successful final gate and durable private output permit a new
-  `.done`. A missing or partial file, cancellation, failed observation or
+  A new `.done` requires a successful final gate, durable metrics and,
+  for reviewable answers only, durable private text. A missing required
+  file, partial write, cancellation, failed observation or
   unverified cleanup stops the operator even if a receipt exists. Preserve
   evidence. Record failures before metrics creation in the external ledger.
 * `<id>.json` is private operational evidence. Supervisor acceptance means
@@ -274,6 +275,10 @@ Only after independent source review and separate authority for preparation:
   synthetic-task content for blinded review. Never provide IDs, metrics
   or arm order to the grader. Do not echo, publish or interpret text as actions.
   The conservative word and punctuation allowlist can withhold harmless prose,
-  including multiline responses. A screening failure discards the text,
-  blocks continuation and leaves semantics unknown. A safe malformed answer
-  can still be graded independently. No raw HTTP envelope is retained.
+  including multiline responses. When screening withholds text, record
+  `withheld_unknown` and `review_eligible=false`, with no private answer file.
+  Do not score this as semantic success or failure. With valid transport,
+  accounting and cleanup the cell is spent and its receipt allows the next
+  independently approved cell. Missing or inconsistent screening state still
+  halts the campaign. A safe malformed answer can be graded independently.
+  No raw HTTP envelope is retained.

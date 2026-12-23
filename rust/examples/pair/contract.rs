@@ -165,7 +165,7 @@ pub fn completion(v: &Value, alias: &str, build: &str, n: u64) -> Result<Value> 
 }
 
 #[cfg(test)]
-mod tests {
+pub(super) mod tests {
     use super::*;
     use crate::baseline;
     #[test]
@@ -253,6 +253,15 @@ mod tests {
         v["timings"]["predicted_ms"] = json!((c - 1) * 4);
         v
     }
+    #[cfg(windows)]
+    pub(crate) fn withheld_completion(text: &str) -> Result<Value> {
+        let input = prepare(0, &baseline()?[0])?;
+        let n = input.pins.ids.len() as u64;
+        let mut response = mock(text, n, OUTPUT);
+        response["choices"][0]["finish_reason"] = json!("length");
+        input.completion(&decode(&serde_json::to_vec(&response)?)?, ALIAS, BUILD, n)
+    }
+
     #[test]
     fn transport_does_not_score_semantics() -> Result<()> {
         let input = prepare(0, &baseline()?[0])?;
@@ -302,6 +311,7 @@ mod tests {
         assert!(check(&bad).is_err());
         assert!(check(&mock(&"A".repeat(1025), n, 12)).is_err());
         for sensitive in [
+            "The queue is configurable",
             "Bearer SECRET",
             "x@y.test",
             "C:\\Users\\owner",
