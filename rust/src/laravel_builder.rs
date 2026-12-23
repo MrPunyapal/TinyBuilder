@@ -1095,6 +1095,11 @@ fn intent_plan(raw: &[u8], migration: &str) -> Result<Bundle> {
     plan(&serde_json::to_vec(&spec)?)
 }
 
+/// Canonical spec from a bounded completion. Does not emit or execute files.
+pub fn validate_intent_completion(raw: &[u8], migration: &str) -> Result<serde_json::Value> {
+    Ok(serde_json::to_value(intent_plan(raw, migration)?.spec)?)
+}
+
 /// Prepare an inert chat request, or validate one externally supplied completion.
 /// A successful response produces a review-only plan. The prompt is not
 /// semantically verified by validation, and the response is not authenticated.
@@ -1102,9 +1107,9 @@ pub fn execute_intent(prompt: &str, migration: &str, response: Option<&Path>) ->
     let request = intent_request(prompt, migration)?;
     if let Some(response) = response {
         let bytes = read_bounded(response, MAX_COMPLETION)?;
-        let bundle = intent_plan(&bytes, migration)?;
+        let spec = validate_intent_completion(&bytes, migration)?;
         // Spec only: explicitly separate preview/approval from generation.
-        println!("{}", serde_json::to_string_pretty(&bundle.spec)?);
+        println!("{}", serde_json::to_string_pretty(&spec)?);
     } else {
         println!("{}", serde_json::to_string_pretty(&request)?);
     }
