@@ -1,0 +1,67 @@
+{
+  "schema": 1,
+  "repository": "MrPunyapal/basic-crud",
+  "commit": "a1ee55cfbcad94c2ac83071fdd5b9649e36aad4b",
+  "tree": "aeba1fe01610e7ea158e9a6edd9b39342ed4a5dd",
+  "source_archive_sha256": "49f90d9707dbdc7cad4bde1257be285a61707a108d6748de2a88d9cf3d3a7720",
+  "budget": {
+    "max_files": 4,
+    "max_source_bytes": 8192,
+    "whole_files_only": true
+  },
+  "arms": [
+    "flat-lexical",
+    "production",
+    "normalized-lab"
+  ],
+  "tasks": [
+    {
+      "id": "api-create",
+      "question": "Trace an authenticated API request that creates a post all the way through input rules and database writing."
+    },
+    {
+      "id": "slug-update",
+      "question": "How does updating a post reuse the creation validation rules while allowing its existing slug and an omitted image?"
+    },
+    {
+      "id": "feature-toggle",
+      "question": "Where does the web feature button's PATCH endpoint toggle a post between featured and not featured, and what integer values do those states use?"
+    },
+    {
+      "id": "locale",
+      "question": "Trace the language switcher's cookie from the web endpoint until Laravel applies that locale to subsequent web requests, including middleware registration."
+    },
+    {
+      "id": "image-storage",
+      "question": "Where are uploaded post images stored and how are their stored paths turned into URLs when reading a post?"
+    },
+    {
+      "id": "url-upload",
+      "question": "How does a submitted image URL get converted into an uploaded file before request validation, and what happens if the remote HTTP request fails?"
+    },
+    {
+      "id": "sort-filter",
+      "question": "Where are the allowed post sort columns defined, and how does filtering fall back to newest-first when the sort column is invalid?"
+    },
+    {
+      "id": "query-restore",
+      "question": "After changing a post, how is the previous list query restored to its redirect, and where are previous query parameters saved?"
+    },
+    {
+      "id": "soft-delete",
+      "question": "Trace the web deletion handler to the database action and show why the post uses soft deletion rather than a hard delete."
+    },
+    {
+      "id": "category",
+      "question": "Where do the post's category relationship and database foreign-key constraint live?"
+    },
+    {
+      "id": "rtl",
+      "question": "Where does the app decide Arabic is right-to-left, and how is that direction applied to the shared page layout?"
+    },
+    {
+      "id": "api-list",
+      "question": "How are API post list responses paginated and how does title search constrain the results?"
+    }
+  ]
+}
