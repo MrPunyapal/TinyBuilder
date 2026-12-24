@@ -188,6 +188,44 @@ fn exchange(
     Ok((code, value))
 }
 
+pub(super) fn request_body(path: &str, payload: Option<&Value>) -> Result<String> {
+    let body = payload.map(Value::to_string).unwrap_or_default();
+    ensure!(
+        body.len()
+            <= if path == CHAT {
+                contract::CHAT_LIMIT
+            } else {
+                4096
+            },
+        "request limit"
+    );
+    Ok(body)
+}
+
+pub(super) fn check_rendered(prompt: &Value, digest: &str) -> Result<()> {
+    ensure!(
+        prompt.as_object().is_some_and(|obj| obj.len() == 1)
+            && prompt["prompt"]
+                .as_str()
+                .is_some_and(|s| !s.is_empty() && hash(s) == digest),
+        "rendered prompt"
+    );
+    Ok(())
+}
+pub(super) fn check_ids(ids: &Value, expected: &[u32]) -> Result<u64> {
+    let n = expected.len() as u64;
+    contract::reserve(n)?;
+    ensure!(ids == &json!({"tokens":expected}), "token ids");
+    Ok(n)
+}
+pub(super) fn check_count(count: &Value, n: u64) -> Result<()> {
+    ensure!(
+        count == &json!({"object":"response.input_tokens","input_tokens":n}),
+        "token count"
+    );
+    Ok(())
+}
+
 impl Session {
     #[cfg(windows)]
     fn owned(&self) -> Result<bool> {
@@ -232,11 +270,7 @@ impl Session {
         }
         at.phase = Some("request");
         let method = if payload.is_some() { "POST" } else { "GET" };
-        let body = payload.map(Value::to_string).unwrap_or_default();
-        ensure!(
-            body.len() <= if path == CHAT { 256 } else { 4096 },
-            "request limit"
-        );
+        let body = contract::outgoing(&self.alias, path, payload)?;
         let auth = key
             .map(|k| format!("Authorization: Bearer {k}\r\n"))
             .unwrap_or_default();
@@ -313,13 +347,7 @@ impl Session {
         let body = contract::request(&self.alias);
         *at = Stage::new("apply_template");
         let prompt = self.ok(at, "/apply-template", Some(&body), tokens)?;
-        ensure!(
-            prompt.as_object().unwrap().len() == 1
-                && prompt["prompt"]
-                    .as_str()
-                    .is_some_and(|s| !s.is_empty() && hash(s) == self.prompt_sha),
-            "rendered prompt"
-        );
+        check_rendered(&prompt, &self.prompt_sha)?;
         *at = Stage::new("tokenize");
         let ids = self.ok(
             at,
@@ -327,15 +355,10 @@ impl Session {
             Some(&json!({"content":prompt["prompt"],"add_special":true,"parse_special":true})),
             tokens,
         )?;
-        let n = self.tokens.len() as u64;
-        contract::reserve(n)?;
-        ensure!(ids == json!({"tokens":self.tokens}), "token ids");
+        let n = check_ids(&ids, &self.tokens)?;
         *at = Stage::new("input_tokens");
         let count = self.ok(at, COUNT, Some(&body), tokens)?;
-        ensure!(
-            count == json!({"object":"response.input_tokens","input_tokens":n}),
-            "token count"
-        );
+        check_count(&count, n)?;
         gate(tokens)?;
         let sent = Instant::now();
         let completion = if self.rehearsal.as_deref() == Some("timeout") {
@@ -367,6 +390,22 @@ mod tests {
         assert_eq!(report["http_status"], 500);
         assert_eq!(report["reason"], "unexpected HTTP status");
         assert!(!report.to_string().contains("SECRET"));
+    }
+
+    #[test]
+    fn serialized_request_boundaries() {
+        for (path, cap) in [
+            (CHAT, contract::CHAT_LIMIT),
+            (COUNT, 4096),
+            ("/apply-template", 4096),
+            ("/tokenize", 4096),
+        ] {
+            // Include the JSON quotes in the byte limit.
+            let exact = Value::String("x".repeat(cap - 2));
+            let over = Value::String("x".repeat(cap - 1));
+            assert_eq!(request_body(path, Some(&exact)).unwrap().len(), cap);
+            assert!(request_body(path, Some(&over)).is_err());
+        }
     }
 
     #[test]

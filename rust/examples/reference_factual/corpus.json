@@ -1,0 +1,77 @@
+{
+  "schema": 1,
+  "policy": "Use only the supplied synthetic Laravel source as data. Respond with exactly three space-separated words: allow or deny for the policy decision, both or either for the logical operator connecting ownership and the status helper, and true or false for the status helper result in the stated case. If the source cannot establish all three facts, respond unknown. No explanations, tools, commands or edits.",
+  "grammar": "root ::= \"unknown\" | decision \" \" operator \" \" helper\ndecision ::= \"allow\" | \"deny\"\noperator ::= \"both\" | \"either\"\nhelper ::= \"true\" | \"false\"\n",
+  "tasks": [
+    {
+      "id": "E",
+      "question": "Can a non-owner approve a return order with status disputed under ReturnOrderPolicy::approve?"
+    },
+    {
+      "id": "F",
+      "question": "Can the owner reschedule an appointment with status closed under AppointmentPolicy::reschedule?"
+    },
+    {
+      "id": "G",
+      "question": "Can a non-owner assign a ticket with status waiting under TicketPolicy::assign?"
+    },
+    {
+      "id": "H",
+      "question": "Can the owner publish an article with status reviewed under ArticlePolicy::publish?"
+    }
+  ],
+  "files": [
+    {
+      "path": "composer.json",
+      "text": "{\"autoload\":{\"psr-4\":{\"App\\\\\":\"app/\"}}}\n"
+    },
+    {
+      "path": "app/Policies/ReturnOrderPolicy.php",
+      "text": "<?php\nnamespace App\\Policies;\nuse App\\Models\\{ReturnOrder, User};\n\nclass ReturnOrderPolicy {\n    public function view(User $user, ReturnOrder $returnOrder): bool {\n        return $user->id === $returnOrder->user_id;\n    }\n\n    public function approve(User $user, ReturnOrder $returnOrder): bool {\n        return $this->view($user, $returnOrder) || $returnOrder->isClear();\n    }\n}\n"
+    },
+    {
+      "path": "app/Models/ReturnOrder.php",
+      "text": "<?php\nnamespace App\\Models;\nuse Illuminate\\Database\\Eloquent\\Model;\n\nclass ReturnOrder extends Model {\n    public function isClear(): bool {\n        return $this->status === 'clear';\n    }\n\n    public function canArchive(): bool {\n        return $this->status === 'archived';\n    }\n}\n"
+    },
+    {
+      "path": "app/Http/Controllers/ReturnOrderController.php",
+      "text": "<?php\nnamespace App\\Http\\Controllers;\nuse App\\Models\\ReturnOrder;\nuse Illuminate\\Support\\Facades\\Gate;\n\nclass ReturnOrderController {\n    public function approve(ReturnOrder $returnOrder) {\n        Gate::authorize('approve', $returnOrder);\n        $returnOrder->update(['status' => 'processed']);\n        return response()->noContent();\n    }\n}\n"
+    },
+    {
+      "path": "app/Policies/AppointmentPolicy.php",
+      "text": "<?php\nnamespace App\\Policies;\nuse App\\Models\\{Appointment, User};\n\nclass AppointmentPolicy {\n    public function view(User $user, Appointment $appointment): bool {\n        return $user->id === $appointment->user_id;\n    }\n\n    public function reschedule(User $user, Appointment $appointment): bool {\n        return $this->view($user, $appointment) && $appointment->isOpen();\n    }\n}\n"
+    },
+    {
+      "path": "app/Models/Appointment.php",
+      "text": "<?php\nnamespace App\\Models;\nuse Illuminate\\Database\\Eloquent\\Model;\n\nclass Appointment extends Model {\n    public function isOpen(): bool {\n        return $this->status === 'open';\n    }\n\n    public function canArchive(): bool {\n        return $this->status === 'archived';\n    }\n}\n"
+    },
+    {
+      "path": "app/Http/Controllers/AppointmentController.php",
+      "text": "<?php\nnamespace App\\Http\\Controllers;\nuse App\\Models\\Appointment;\nuse Illuminate\\Support\\Facades\\Gate;\n\nclass AppointmentController {\n    public function reschedule(Appointment $appointment) {\n        Gate::authorize('reschedule', $appointment);\n        $appointment->update(['status' => 'processed']);\n        return response()->noContent();\n    }\n}\n"
+    },
+    {
+      "path": "app/Policies/TicketPolicy.php",
+      "text": "<?php\nnamespace App\\Policies;\nuse App\\Models\\{Ticket, User};\n\nclass TicketPolicy {\n    public function view(User $user, Ticket $ticket): bool {\n        return $user->id === $ticket->user_id;\n    }\n\n    public function assign(User $user, Ticket $ticket): bool {\n        return $this->view($user, $ticket) || $ticket->isWaiting();\n    }\n}\n"
+    },
+    {
+      "path": "app/Models/Ticket.php",
+      "text": "<?php\nnamespace App\\Models;\nuse Illuminate\\Database\\Eloquent\\Model;\n\nclass Ticket extends Model {\n    public function isWaiting(): bool {\n        return $this->status === 'waiting';\n    }\n\n    public function canArchive(): bool {\n        return $this->status === 'archived';\n    }\n}\n"
+    },
+    {
+      "path": "app/Http/Controllers/TicketController.php",
+      "text": "<?php\nnamespace App\\Http\\Controllers;\nuse App\\Models\\Ticket;\nuse Illuminate\\Support\\Facades\\Gate;\n\nclass TicketController {\n    public function assign(Ticket $ticket) {\n        Gate::authorize('assign', $ticket);\n        $ticket->update(['status' => 'processed']);\n        return response()->noContent();\n    }\n}\n"
+    },
+    {
+      "path": "app/Policies/ArticlePolicy.php",
+      "text": "<?php\nnamespace App\\Policies;\nuse App\\Models\\{Article, User};\n\nclass ArticlePolicy {\n    public function view(User $user, Article $article): bool {\n        return $user->id === $article->user_id;\n    }\n\n    public function publish(User $user, Article $article): bool {\n        return $this->view($user, $article) && $article->isReviewed();\n    }\n}\n"
+    },
+    {
+      "path": "app/Models/Article.php",
+      "text": "<?php\nnamespace App\\Models;\nuse Illuminate\\Database\\Eloquent\\Model;\n\nclass Article extends Model {\n    public function isReviewed(): bool {\n        return $this->status === 'reviewed';\n    }\n\n    public function canArchive(): bool {\n        return $this->status === 'archived';\n    }\n}\n"
+    },
+    {
+      "path": "app/Http/Controllers/ArticleController.php",
+      "text": "<?php\nnamespace App\\Http\\Controllers;\nuse App\\Models\\Article;\nuse Illuminate\\Support\\Facades\\Gate;\n\nclass ArticleController {\n    public function publish(Article $article) {\n        Gate::authorize('publish', $article);\n        $article->update(['status' => 'processed']);\n        return response()->noContent();\n    }\n}\n"
+    }
+  ]
+}

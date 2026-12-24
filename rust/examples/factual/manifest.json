@@ -1,0 +1,54 @@
+[
+  {
+    "task": "C",
+    "arm": "lexical",
+    "paths": [
+      "app/Policies/BookingPolicy.php",
+      "app/Http/Controllers/BookingController.php"
+    ],
+    "source_bytes": 745,
+    "source_sha256": "961331a2ca3f5915a04ea6756aee53c58bdec67b8ca6e1bb01fb4d8730edfc70",
+    "user_sha256": "cad11d4cd20241f948eb2cd2655266405108b61255306d82b806a22ce7a6063f",
+    "rendered_sha256": "9b0ef4e2e50860f53a29f01f4efa2b622301da77bed36e38cbc6a87032f8a994",
+    "retrieval_neutral": true
+  },
+  {
+    "task": "C",
+    "arm": "tinybuilder",
+    "paths": [
+      "app/Policies/BookingPolicy.php",
+      "app/Http/Controllers/BookingController.php"
+    ],
+    "source_bytes": 745,
+    "source_sha256": "961331a2ca3f5915a04ea6756aee53c58bdec67b8ca6e1bb01fb4d8730edfc70",
+    "user_sha256": "cad11d4cd20241f948eb2cd2655266405108b61255306d82b806a22ce7a6063f",
+    "rendered_sha256": "9b0ef4e2e50860f53a29f01f4efa2b622301da77bed36e38cbc6a87032f8a994",
+    "retrieval_neutral": true
+  },
+  {
+    "task": "D",
+    "arm": "lexical",
+    "paths": [
+      "app/Policies/ParcelPolicy.php",
+      "app/Http/Controllers/ParcelController.php"
+    ],
+    "source_bytes": 806,
+    "source_sha256": "ffdbb50a1ad0fcec96c1d9b9fe09b14ce609f9a091cb2145a07c4024c7030fcb",
+    "user_sha256": "2b1e5fa28a6f198701fdf62be92dec8dc38c635250fdce4b3624581d88e79c6e",
+    "rendered_sha256": "e9e41f3786b2d0a2a707599484bd99ffae25c27c16a28f46cab99487aa095e76",
+    "retrieval_neutral": true
+  },
+  {
+    "task": "D",
+    "arm": "tinybuilder",
+    "paths": [
+      "app/Policies/ParcelPolicy.php",
+      "app/Http/Controllers/ParcelController.php"
+    ],
+    "source_bytes": 806,
+    "source_sha256": "ffdbb50a1ad0fcec96c1d9b9fe09b14ce609f9a091cb2145a07c4024c7030fcb",
+    "user_sha256": "2b1e5fa28a6f198701fdf62be92dec8dc38c635250fdce4b3624581d88e79c6e",
+    "rendered_sha256": "e9e41f3786b2d0a2a707599484bd99ffae25c27c16a28f46cab99487aa095e76",
+    "retrieval_neutral": true
+  }
+]

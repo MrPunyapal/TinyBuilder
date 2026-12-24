@@ -7,9 +7,15 @@ use serde::{
 use serde_json::{json, Map, Value};
 use std::fmt;
 
+pub const CHAT_LIMIT: usize = 256;
 pub const CONTEXT: u64 = 4096;
 pub const RESERVE: u64 = 16;
 pub const LIMIT: usize = 2 * 1024 * 1024;
+
+// Historical smoke and development cases keep their existing wire limits.
+pub fn outgoing(_: &str, path: &str, payload: Option<&Value>) -> Result<String> {
+    super::wire::request_body(path, payload)
+}
 
 pub fn request(alias: &str) -> Value {
     json!({"model":alias,"messages":[{"role":"user","content":"Reply with exactly OK."}],
@@ -112,7 +118,28 @@ fn rate(v: &Value, key: &str, expected: f64) -> Result<()> {
 }
 
 pub fn completion(v: &Value, alias: &str, build: &str, prompt: u64) -> Result<Value> {
+    exact_completion(v, alias, build, prompt, "OK")
+}
+
+pub(super) fn exact_completion(
+    v: &Value,
+    alias: &str,
+    build: &str,
+    prompt: u64,
+    expected: &str,
+) -> Result<Value> {
     reserve(prompt)?;
+    identity(v, alias, build)?;
+    ensure!(
+        v["choices"]
+            == json!([{"index":0,"finish_reason":"stop",
+        "message":{"role":"assistant","content":expected}}]),
+        "unexpected choice"
+    );
+    accounting(v, prompt, RESERVE)
+}
+
+pub(super) fn identity(v: &Value, alias: &str, build: &str) -> Result<()> {
     fields(
         v,
         &[
@@ -142,12 +169,10 @@ pub fn completion(v: &Value, alias: &str, build: &str, prompt: u64) -> Result<Va
         "completion identity"
     );
     ensure!(v["system_fingerprint"] == build, "completion fingerprint");
-    ensure!(
-        v["choices"]
-            == json!([{"index":0,"finish_reason":"stop",
-        "message":{"role":"assistant","content":"OK"}}]),
-        "unexpected choice"
-    );
+    Ok(())
+}
+
+pub(super) fn accounting(v: &Value, prompt: u64, ceiling: u64) -> Result<Value> {
     let u = &v["usage"];
     fields(
         u,
@@ -161,7 +186,7 @@ pub fn completion(v: &Value, alias: &str, build: &str, prompt: u64) -> Result<Va
     .context("usage fields")?;
     let c = u["completion_tokens"].as_u64().unwrap_or_default();
     ensure!(
-        (1..=RESERVE).contains(&c)
+        (1..=ceiling).contains(&c)
             && u["prompt_tokens"].as_u64() == Some(prompt)
             && u["total_tokens"].as_u64() == Some(prompt + c)
             && u["prompt_tokens_details"] == json!({"cached_tokens":0}),
@@ -214,6 +239,11 @@ pub fn synthetic(alias: &str) -> Value {
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn historical_chat_cap() {
+        assert_eq!(CHAT_LIMIT, 256);
+    }
+
     #[test]
     fn reject_ambiguous_json() {
         for s in [

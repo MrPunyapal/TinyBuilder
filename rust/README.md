@@ -25,7 +25,7 @@ The CI-generated lock is committed and builds require it. Full dependency securi
 The [terminal interface](../docs/NATIVE_TUI.md) opens only with the explicit `tui` command. It runs offline without a model. Press F1 for commands or Ctrl+C to quit when idle.
 
 Use tinybuilder.exe on Windows. The app defaults to native tools; /strict is
-explicit session consent to experimental constrained JSON. The product CLI has no write/create/exec options. The original write-capable CLI is retained as a development-only agent_lab example and must not be distributed. /read requests an AI-assisted read with a required file and one-time strict JSON consent. /cat is deterministic display and never counts as model qualification.
+explicit session consent to experimental constrained JSON. The product CLI has no arbitrary project-file mutation or command-execution options. Its experimental `laravel-plan` command previews a typed Laravel CRUD bundle, with an explicit export to a new directory only. The original write-capable CLI is retained as a development-only agent_lab example and must not be distributed. /read requests an AI-assisted read with a required file and one-time strict JSON consent. /cat is deterministic display and never counts as model qualification.
 
 ## Implementation inventory (includes lab-only library capabilities)
 

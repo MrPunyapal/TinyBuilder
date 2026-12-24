@@ -1,0 +1,116 @@
+{
+  "schema": 1,
+  "scope": "Separate evaluator only. Operator-authored after candidate freeze on external MIT Laravel application, before any retrieval. Not an independent human benchmark.",
+  "score": "Positive tasks complete iff all required whole files delivered exact. All positives recorded including impossible caps. Negative controls have empty oracle; report whether retrieval packed zero source, do not count as completed positive tasks or assert model abstention. Compare same final four-file/8192 byte cap. No app execution or semantic score.",
+  "tasks": [
+    {
+      "id": "contact-search",
+      "required": [
+        "app/Http/Controllers/ContactsController.php",
+        "app/Models/Account.php",
+        "app/Models/Contact.php"
+      ],
+      "rationale": "Index scopes account contacts, eager loads org, Contact filter orWhereHas organization, paginate and withQueryString."
+    },
+    {
+      "id": "restore-contact",
+      "required": [
+        "app/Http/Controllers/ContactsController.php",
+        "app/Models/Contact.php"
+      ],
+      "rationale": "Controller restore calls restore; Contact SoftDeletes and resolveRouteBinding withTrashed."
+    },
+    {
+      "id": "tenant-validation",
+      "required": [
+        "app/Http/Controllers/ContactsController.php",
+        "app/Models/Account.php"
+      ],
+      "rationale": "Store creates account contacts and organization exists rule account ID, Account hasMany Contact."
+    },
+    {
+      "id": "organization-contacts",
+      "required": [
+        "app/Http/Controllers/OrganizationsController.php",
+        "app/Models/Organization.php",
+        "app/Models/Contact.php"
+      ],
+      "rationale": "edit -> contacts()->orderByName; Organization hasMany Contact, Contact scope order last and first."
+    },
+    {
+      "id": "demo-user",
+      "required": [
+        "app/Http/Controllers/UsersController.php",
+        "app/Models/User.php"
+      ],
+      "rationale": "Update checks demo environment and isDemoUser; User mutator Hash::needsRehash."
+    },
+    {
+      "id": "user-role-filter",
+      "required": [
+        "app/Http/Controllers/UsersController.php",
+        "app/Models/User.php"
+      ],
+      "rationale": "Controller passes search role trashed filters; User scopes whereRole and onlyTrashed."
+    },
+    {
+      "id": "login-limit",
+      "required": [
+        "routes/web.php",
+        "app/Http/Controllers/Auth/AuthenticatedSessionController.php",
+        "app/Http/Requests/Auth/LoginRequest.php"
+      ],
+      "rationale": "POST login guest route, store authenticate/regenerate; request limiter 5 and lowercase email/IP."
+    },
+    {
+      "id": "logout",
+      "required": [
+        "routes/web.php",
+        "app/Http/Controllers/Auth/AuthenticatedSessionController.php"
+      ],
+      "rationale": "DELETE logout route; logout web, invalidate and regenerateToken."
+    },
+    {
+      "id": "image-response",
+      "required": [
+        "app/Http/Controllers/UsersController.php",
+        "routes/web.php",
+        "app/Http/Controllers/ImagesController.php"
+      ],
+      "rationale": "User photo store and URL image, route /img/{path}, Glide server filesystem source/cache."
+    },
+    {
+      "id": "inertia-shared",
+      "required": [
+        "app/Http/Middleware/HandleInertiaRequests.php",
+        "bootstrap/app.php"
+      ],
+      "rationale": "Inertia share auth and flash closure, bootstrap middleware web."
+    },
+    {
+      "id": "contact-schema",
+      "required": [
+        "database/migrations/2020_01_01_000006_create_contacts_table.php",
+        "app/Models/Contact.php"
+      ],
+      "rationale": "Schema organization_id nullable and softDeletes; Contact belongsTo Organization."
+    },
+    {
+      "id": "contact-tests",
+      "required": [
+        "tests/Feature/ContactsTest.php"
+      ],
+      "rationale": "test_can_search_for_contacts asserts component, search filter and contacts.data 1."
+    },
+    {
+      "id": "no-stripe",
+      "required": [],
+      "rationale": "No matching app, routes or migration source for Stripe/webhook; absent source control only."
+    },
+    {
+      "id": "no-totp",
+      "required": [],
+      "rationale": "No matching application route or source for TOTP/two-factor/recovery code; absent source control only."
+    }
+  ]
+}

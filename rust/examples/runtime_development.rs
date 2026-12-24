@@ -1,5 +1,8 @@
 //! Windows x64, fixed-input private development only. No fixture or strict launch mode.
 #[cfg(windows)]
+#[path = "smoke/development.rs"]
+mod admission;
+#[cfg(windows)]
 #[path = "smoke/contract.rs"]
 mod contract;
 #[cfg(windows)]
@@ -29,16 +32,12 @@ mod wire;
 
 #[cfg(windows)]
 mod development {
+    use super::admission::{claim, loader};
     use super::{contract, driver, identity, windows};
     use anyhow::{ensure, Result};
     use serde::Deserialize;
     use serde_json::{json, Value};
-    use std::{
-        fs::{File, OpenOptions},
-        io::Write,
-        os::windows::fs::OpenOptionsExt,
-        path::Path,
-    };
+    use std::path::Path;
 
     const IDS: [u32; 34] = [
         151644, 8948, 198, 2610, 525, 1207, 16948, 11, 3465, 553, 54364, 14817, 13, 1446, 525, 264,
@@ -96,43 +95,6 @@ mod development {
             identity::validate_identity(r, source)?,
             EFFECTIVE_B12658_TEMPLATE,
         ))
-    }
-
-    fn loader(root: &Path) -> Result<()> {
-        use std::os::windows::ffi::OsStringExt;
-        #[link(name = "kernel32")]
-        extern "system" {
-            fn GetSystemDirectoryW(path: *mut u16, size: u32) -> u32;
-        }
-        let mut buf = [0u16; 32768];
-        let n = unsafe { GetSystemDirectoryW(buf.as_mut_ptr(), buf.len() as u32) } as usize;
-        ensure!(n > 0 && n < buf.len(), "system directory");
-        let actual = std::ffi::OsString::from_wide(&buf[..n]);
-        let expected = root.join("System32");
-        ensure!(
-            expected.as_os_str().eq_ignore_ascii_case(&actual),
-            "unexpected loader path"
-        );
-        identity::plain(&expected)?;
-        ensure!(
-            expected.canonicalize()? == Path::new(&actual).canonicalize()?,
-            "loader identity"
-        );
-        Ok(())
-    }
-
-    // A copied record or driver still uses the same bound model directory.
-    // Consume before spawning and never remove the marker, even on failure.
-    fn claim(model: &Path, id: &str, record: &str, driver: &str) -> Result<File> {
-        let path = model.with_file_name(format!("tinybuilder-development-{id}.used"));
-        let mut marker = OpenOptions::new()
-            .create_new(true)
-            .write(true)
-            .share_mode(0)
-            .open(path)?;
-        writeln!(marker, "{id} {record} {driver}")?;
-        marker.sync_all()?;
-        Ok(marker)
     }
 
     pub fn run(args: &[String]) -> Result<Value> {

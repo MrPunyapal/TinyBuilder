@@ -1,4 +1,17 @@
 mod tui;
+// Reuse the reviewed Windows process supervision and file/artifact checks.
+// The historical examples and compile-pinned pilot remain unchanged.
+#[cfg(windows)] #[allow(dead_code)] #[path="../examples/smoke/development.rs"] mod admission;
+#[cfg(windows)] #[path="laravel_local_contract.rs"] mod contract;
+#[cfg(windows)] #[allow(dead_code)] #[path="../examples/smoke/diagnostic.rs"] mod diagnostic;
+#[cfg(windows)] #[allow(dead_code)] #[path="../examples/smoke/driver.rs"] mod driver;
+#[cfg(windows)] #[allow(dead_code)] #[path="../examples/smoke/fixture.rs"] mod fixture;
+#[cfg(windows)] #[allow(dead_code)] #[path="../examples/smoke/identity.rs"] mod identity;
+#[cfg(windows)] mod laravel_local;
+#[cfg(windows)] #[allow(dead_code)] #[path="../examples/smoke/policy.rs"] mod policy;
+#[cfg(windows)] #[allow(dead_code)] #[path="../examples/smoke/contract.rs"] mod smoke;
+#[cfg(windows)] #[allow(dead_code)] #[path="../examples/smoke/windows.rs"] mod windows;
+#[cfg(windows)] #[path="laravel_local_wire.rs"] mod wire;
 use anyhow::{ensure, Context, Result};
 use clap::{Parser, Subcommand};
 use std::{io::{self, Write}, path::PathBuf};
@@ -7,13 +20,38 @@ use tinybuilder::{agent::{self, Options, Protocol}, project::Project, runtime::{
 fn product_version()->&'static str { include_str!("../PRODUCT_VERSION").trim() }
 
 #[derive(Parser)]
-#[command(name="tinybuilder", version=product_version(), about="Experimental read-only local codebase assistant")]
+#[command(name="tinybuilder", version=product_version(), about="Experimental local Laravel bundle planner and read-only codebase assistant")]
 struct Cli {
     #[command(subcommand)]
     command: Option<Command>,
 }
 #[derive(Subcommand)]
 enum Command {
+    /// Enter and review one owner-scoped Laravel CRUD resource without JSON or a model.
+    LaravelGuide {
+        /// Offer export after review to a new directory with an existing parent.
+        #[arg(long)] emit: Option<PathBuf>,
+    },
+    /// Preview a structured Laravel CRUD bundle; optional export to a new directory (no model).
+    LaravelPlan {
+        #[arg(long)] spec: PathBuf,
+        #[arg(long)] emit: Option<PathBuf>,
+    },
+    /// Prepare a Laravel intent request or validate an imported response; no model is launched.
+    LaravelIntent {
+        #[arg(long)] prompt: String,
+        #[arg(long)] migration: String,
+        #[arg(long)] response: Option<PathBuf>,
+    },
+    /// Propose a Laravel CRUD spec with the verified existing local CPU profile (Windows).
+    LaravelBuild {
+        #[arg(long)] prompt: String,
+        #[arg(long)] migration: Option<String>,
+        #[arg(long)] runtime: Option<PathBuf>,
+        #[arg(long)] model: Option<PathBuf>,
+        #[arg(long)] confirm_local: bool,
+        #[arg(long)] emit: Option<PathBuf>,
+    },
     /// Open a read-only terminal session without a model.
     Tui {
         #[arg(long, default_value=".")] project: PathBuf,
@@ -273,6 +311,48 @@ fn run() -> Result<()> {
         std::process::exit(error.exit_code());
     });
     match cli.command.unwrap_or(Command::App { project:None,runtime:None,model:None }) {
+        Command::LaravelGuide {emit} => {
+            #[cfg(windows)]
+            let timestamp = Some(laravel_local::utc_migration_timestamp());
+            #[cfg(not(windows))]
+            let timestamp = None;
+            tinybuilder::laravel_builder::guide::run(emit.as_deref(),timestamp)
+        },
+        Command::LaravelPlan {spec,emit} => tinybuilder::laravel_builder::execute(&spec,emit.as_deref()),
+        Command::LaravelIntent {prompt,migration,response} => tinybuilder::laravel_builder::execute_intent(&prompt,&migration,response.as_deref()),
+        Command::LaravelBuild {prompt,migration,runtime,model,confirm_local,emit} => {
+            #[cfg(windows)] {
+                if let Some(path) = &emit {
+                    ensure!(!path.try_exists()? && path.file_name().is_some(), "Output directory must not already exist");
+                }
+                ensure!(confirm_local,"Use --confirm-local to explicitly permit the pinned local CPU runtime. It is not an OS sandbox.");
+                let home=std::env::current_exe()?.parent().context("Executable directory unavailable")?.to_owned();
+                let runtime=runtime.unwrap_or_else(||home.join("runtime"));
+                let model=model.unwrap_or_else(||home.join("models").join("1.5b.gguf"));
+                let migration=migration.unwrap_or_else(laravel_local::utc_migration_timestamp);
+                let spec=laravel_local::run(&prompt,&migration,&runtime,&model,confirm_local)?;
+                let review=serde_json::to_string_pretty(&spec)?;
+                if let Some(path) = emit {
+                    // Review intent before exporting. No automatic application.
+                    eprintln!("Review the model's proposed resource specification against your request:
+{review}");
+                    eprint!("Export bundle to the new directory? Type yes: ");
+                    io::stderr().flush()?;
+                    tinybuilder::laravel_builder::guide::confirm_local_export(
+                        &mut io::stdin().lock(), &policy::CANCEL,
+                    )?;
+                    tinybuilder::laravel_builder::export_reviewed_spec(&spec,&path)?;
+                    println!("Bundle exported to a new directory; PHP not started. Review files before integration.");
+                } else {
+                    println!("{review}");
+                }
+                Ok(())
+            }
+            #[cfg(not(windows))] {
+                let _=(prompt,migration,runtime,model,confirm_local,emit);
+                anyhow::bail!("This local model profile is Windows-only; use laravel-intent and laravel-plan for model-free review and export")
+            }
+        },
         Command::Tui {project} => tui::run(&project),
         Command::App {project,runtime,model} => app(project,runtime,model),
         Command::Chat {task:text,project,runtime,model,strict_json,required_read} => {

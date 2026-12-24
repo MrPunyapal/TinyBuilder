@@ -2,8 +2,32 @@
 
 **TinyBuilder is experimental and is not an OS sandbox.**
 
-The current native CLI is read-only. Choose trusted projects, runtimes and
-model files. Synthetic archive checks cannot authorize running external
+The native codebase-assistance commands are read-only. In current experimental
+source, `laravel-plan` accepts a bounded typed resource spec and optionally
+exports fixed-template PHP/Blade files to an exclusively new directory. It
+does not execute PHP, modify an existing application or overwrite an existing
+output directory. Use a trusted output parent; filesystem operations are not
+race-proof. Review the plan and conflicts before copying into an app. A failed
+export may leave a partially populated new directory; do not use it as a
+complete bundle. Previously packaged candidates do not include this command.
+`laravel-intent` prepares an inert, bounded request and imports a completion
+from a regular file. It does not start a runtime or send data. The completion
+is untrusted and its origin/semantic correspondence to the prompt are not
+verified. A strict structural check rejects incomplete or non-text messages
+and unsafe resource specs; the developer must review the resulting spec
+before separately exporting a bundle. Never include secrets in prompts.
+The experimental Windows `laravel-build` entry point accepts only the
+explicit reviewed CPU executable and GGUF hashes, non-elevated local paths,
+and one bounded request with explicit consent. A suspended child is attached
+to the Windows Job Object before resuming. The pinned chat template and
+locally rendered prompt must agree with the server; the server token vector
+and count must agree and fit the budget. For arbitrary prompts there is no
+independent precomputed token vector. No app content is sent and no tools
+are offered. Cleanup must be verified before returning a canonical spec,
+and a separate explicit review confirmation precedes any new-directory
+export. It is not an OS sandbox, cross-host qualification or protection
+from same-user hostile filesystem changes.
+Choose trusted projects, runtimes and model files. Synthetic archive checks cannot authorize running external
 binaries. [Static verification](../tooling/README.md) requires independently
 reviewed identities. The capabilities below describe the archived prototype.
 

@@ -1,0 +1,68 @@
+{
+  "schema": 1,
+  "repository": "MrPunyapal/livewire-chat-app",
+  "commit": "92572230f7d5ea3a2ff8d9f9e4fa3ba45bacf352",
+  "tree": "8874e9a92a3968aeb4404eb94da99fd31f65704b",
+  "source_archive_sha256": "58317017e76563fc7f2acbcfa8bf729028f264aeccc9540f22196a300b0ce45b",
+  "budget": {
+    "max_files": 4,
+    "max_source_bytes": 8192,
+    "whole_files_only": true
+  },
+  "arms": [
+    "flat-lexical",
+    "production",
+    "normalized-lab",
+    "budgeted-normalized"
+  ],
+  "tasks": [
+    {
+      "id": "create-message",
+      "question": "Trace sending a new message through the broadcast event, private channel and authorization for subscribing to that room."
+    },
+    {
+      "id": "edit-message",
+      "question": "Where is a message edit restricted to its original author and how is the updated message broadcast?"
+    },
+    {
+      "id": "delete-message",
+      "question": "Trace deleting a message, removing its favorites and recording the deletion timestamp in its persisted schema."
+    },
+    {
+      "id": "favorite-toggle",
+      "question": "Where does marking a message as a favorite toggle the user relationship and prevent duplicate favorite records in the database?"
+    },
+    {
+      "id": "favorite-filter",
+      "question": "Where does the chat list apply the favorites-only filter for the current user, and what is the filter's actual enum value?"
+    },
+    {
+      "id": "create-room",
+      "question": "How does room creation make the creator a member as well as the chosen users, and which relationship and table store memberships?"
+    },
+    {
+      "id": "room-search",
+      "question": "How does the rooms list combine name search, membership filtering and loading more rows?"
+    },
+    {
+      "id": "profile-permission",
+      "question": "Where is opening a room profile authorized for owners or members and where is that authorization rule registered?"
+    },
+    {
+      "id": "profile-image",
+      "question": "How is a room image upload validated, substituted for the old image and stored, and what is displayed when there is no stored image?"
+    },
+    {
+      "id": "add-members",
+      "question": "How are added members validated, attached without detaching existing members and excluded from the selectable list afterwards?"
+    },
+    {
+      "id": "message-reply",
+      "question": "Trace a reply from selecting the parent message to saving its parent link and refreshing that parent when edited."
+    },
+    {
+      "id": "chat-entry",
+      "question": "Which route requires a verified signed-in account for the chats screen and which component renders its page?"
+    }
+  ]
+}

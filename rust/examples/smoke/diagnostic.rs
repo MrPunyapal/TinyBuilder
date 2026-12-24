@@ -135,6 +135,21 @@ pub fn reason(err: &Error) -> &'static str {
     }
 }
 
+/// Optional Laravel rejection detail. Only fixed categories, no peer values.
+#[derive(Debug, serde::Serialize)]
+pub(super) struct RejectedChoice {
+    pub count: Option<u16>,
+    pub shape: &'static str,
+    pub finish: &'static str,
+    pub content: &'static str,
+}
+
+impl std::fmt::Display for RejectedChoice {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str("choice diagnostics")
+    }
+}
+
 pub fn failure(err: &Error) -> Value {
     let at = err.downcast_ref::<Stage>();
     let io = err.downcast_ref::<std::io::Error>();
@@ -146,6 +161,9 @@ pub fn failure(err: &Error) -> Value {
         "runtime_error": at.and_then(|s| s.runtime_error),
         "os_code": io.and_then(|e| e.raw_os_error()),
     });
+    if let Some(summary) = err.downcast_ref::<RejectedChoice>() {
+        detail["choice"] = json!(summary);
+    }
     if let Some((bytes, digest)) = at.and_then(|s| s.template.as_ref()) {
         detail["template_bytes"] = json!(bytes);
         detail["template_sha256"] = json!(format!("{digest:x}"));

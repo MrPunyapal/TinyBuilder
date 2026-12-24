@@ -1,0 +1,112 @@
+{
+  "schema": 1,
+  "scope": "Evaluator only. Authored based on exact public app source inspection before running retrieval. Not an independent external review.",
+  "score": "Required full file coverage only. Complete iff all required files delivered exact and whole. Neutral arms are same task/corpus, capped at 4 files and 8192 bytes including paths/separators. Record every task, budget-impossible if total of required full files exceeds 8192, no exclusions, no model inference. No causal or semantic correctness claim.",
+  "tasks": [
+    {
+      "id": "api-create",
+      "required": [
+        "routes/api.php",
+        "app/Http/Controllers/Api/PostController.php",
+        "app/Http/Requests/StorePostRequest.php",
+        "app/Actions/Posts/CreatePostAction.php"
+      ],
+      "rationale": "Sanctum group, api store, validation, Post::query()->create."
+    },
+    {
+      "id": "slug-update",
+      "required": [
+        "app/Http/Requests/StorePostRequest.php",
+        "app/Http/Requests/UpdatePostRequest.php"
+      ],
+      "rationale": "Update inherits store rules, excludes current ID for slug uniqueness, makes image nullable."
+    },
+    {
+      "id": "feature-toggle",
+      "required": [
+        "routes/web.php",
+        "app/Http/Controllers/FeaturedPostController.php",
+        "app/Actions/Posts/TogglePostFeatureAction.php",
+        "app/Enums/FeaturedStatus.php"
+      ],
+      "rationale": "Patch route, controller/action, enum 0 and 1."
+    },
+    {
+      "id": "locale",
+      "required": [
+        "routes/web.php",
+        "app/Http/Controllers/LocaleController.php",
+        "app/Http/Middleware/SetLocale.php",
+        "bootstrap/app.php"
+      ],
+      "rationale": "Set-locale route, forever cookie, middleware guarded locale and bootstrap web append."
+    },
+    {
+      "id": "image-storage",
+      "required": [
+        "app/Models/Post.php"
+      ],
+      "rationale": "Image attribute stores UploadedFile in posts on public disk and resolves non-URL strings using Storage::disk('public')->url."
+    },
+    {
+      "id": "url-upload",
+      "required": [
+        "app/Http/Requests/StorePostRequest.php",
+        "app/Http/Requests/UpdatePostRequest.php",
+        "app/Traits/HasFileFromUrl.php",
+        "app/Support/FileUploaderFromUrl.php"
+      ],
+      "rationale": "Both form requests invoke the trait, which resolves URLs if no file, HTTP failure returns null."
+    },
+    {
+      "id": "sort-filter",
+      "required": [
+        "app/Builders/PostBuilder.php",
+        "app/Enums/PostSortColumnsEnum.php"
+      ],
+      "rationale": "Builder validates against enum, sorting direction, latest fallback."
+    },
+    {
+      "id": "query-restore",
+      "required": [
+        "app/Http/Controllers/PostController.php",
+        "app/Support/QueryResolver.php"
+      ],
+      "rationale": "Post actions redirect with previous query; QueryResolver saves route-specific session query and returns it."
+    },
+    {
+      "id": "soft-delete",
+      "required": [
+        "app/Http/Controllers/PostController.php",
+        "app/Actions/Posts/DeletePostAction.php",
+        "app/Models/Post.php",
+        "database/migrations/2023_12_05_085426_create_posts_table.php"
+      ],
+      "rationale": "Web destroy invokes action; action delete; model SoftDeletes; schema softDeletes."
+    },
+    {
+      "id": "category",
+      "required": [
+        "app/Models/Post.php",
+        "database/migrations/2023_12_12_134928_change_category_to_category_id_in_posts_table.php"
+      ],
+      "rationale": "BelongsTo relationship and category_id foreign key migration."
+    },
+    {
+      "id": "rtl",
+      "required": [
+        "app/Support/Settings.php",
+        "resources/views/components/layout.blade.php"
+      ],
+      "rationale": "Settings::isRtl and getDirection; body dir attribute."
+    },
+    {
+      "id": "api-list",
+      "required": [
+        "app/Http/Controllers/Api/PostController.php",
+        "app/Builders/PostBuilder.php"
+      ],
+      "rationale": "API index uses paginate(10), preserves query, builder filters title with whereLike."
+    }
+  ]
+}

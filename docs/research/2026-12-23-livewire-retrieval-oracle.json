@@ -1,0 +1,111 @@
+{
+  "schema": 1,
+  "scope": "External evaluator only. Source-inspected real Livewire Laravel app authored by operator after candidate source freeze and before any retrieval. Same owner, different app; no independent human evaluator.",
+  "score": "Complete files only; identical final packer cap 4 files and 8192 UTF-8 bytes; all 12 tasks scored including any impossible budget. Same lexical and normalized paths as real basic-crud diagnostic, candidate only differs in admitting up to 32 ranked paths while satisfying final cap. Score joint full file coverage, count lost necessary files vs normalized, no semantic or causal claim.",
+  "tasks": [
+    {
+      "id": "create-message",
+      "required": [
+        "app/Livewire/Chats/Save.php",
+        "app/Events/ChatCreated.php",
+        "routes/channels.php",
+        "app/Models/User.php"
+      ],
+      "rationale": "save validates membership, creates chat and broadcasts ChatCreated; event private chats.roomId; channel verifies user rooms relation."
+    },
+    {
+      "id": "edit-message",
+      "required": [
+        "app/Livewire/Chats/Save.php",
+        "app/Events/ChatUpdated.php"
+      ],
+      "rationale": "Room scoped findOrFail, deny if owner id differs, updates message; event broadcasts chat-updated."
+    },
+    {
+      "id": "delete-message",
+      "required": [
+        "app/Livewire/Chats/Show.php",
+        "app/Models/Chat.php",
+        "database/migrations/2025_04_29_155057_add_deleted_at_column_to_chats_table.php"
+      ],
+      "rationale": "Show checks owner, detach via Chat relation, touch deleted_at; model cast and migration."
+    },
+    {
+      "id": "favorite-toggle",
+      "required": [
+        "app/Livewire/Chats/Show.php",
+        "app/Models/Chat.php",
+        "database/migrations/2025_06_01_152552_create_chat_user_favourites_table.php"
+      ],
+      "rationale": "Toggle on favoriteUsers relation with auth ID, pivot relation and unique chat/user index."
+    },
+    {
+      "id": "favorite-filter",
+      "required": [
+        "app/Livewire/Chats/Index.php",
+        "app/Enums/ChatFilterEnum.php"
+      ],
+      "rationale": "Favorites case has value favorites, whereHas favoriteUsers user ID in query."
+    },
+    {
+      "id": "create-room",
+      "required": [
+        "app/Livewire/Rooms/Create.php",
+        "app/Models/Room.php",
+        "database/migrations/2024_09_01_122615_create_members_table.php"
+      ],
+      "rationale": "Creates owner record, appends owner to validated members and attaches through Room users relation to members table."
+    },
+    {
+      "id": "room-search",
+      "required": [
+        "app/Livewire/Rooms/Index.php",
+        "app/Models/Room.php"
+      ],
+      "rationale": "Index name query, users membership filter, limit offset 10 and load-more; users relation members."
+    },
+    {
+      "id": "profile-permission",
+      "required": [
+        "app/Livewire/Rooms/RoomProfile.php",
+        "app/Providers/AppServiceProvider.php"
+      ],
+      "rationale": "RoomProfile mount invokes show-roomProfile gate; provider defines owner or membership."
+    },
+    {
+      "id": "profile-image",
+      "required": [
+        "app/Livewire/Rooms/RoomProfile.php",
+        "app/Models/Room.php",
+        "database/migrations/2026_09_04_112235_add_image_column_to_rooms_table.php"
+      ],
+      "rationale": "RoomProfile validates 2MB and mime, deletes old image, stores public path; Room accessor falls back to user profile; nullable schema."
+    },
+    {
+      "id": "add-members",
+      "required": [
+        "app/Livewire/Rooms/AddMembers.php",
+        "app/Models/Room.php"
+      ],
+      "rationale": "Rules min1 existing user IDs; syncWithoutDetaching and list exclude members/owner; Room users relation."
+    },
+    {
+      "id": "message-reply",
+      "required": [
+        "app/Livewire/Chats/Show.php",
+        "app/Livewire/Chats/Save.php",
+        "app/Models/Chat.php"
+      ],
+      "rationale": "Show dispatch reply event and listener for parent; Save parent_id creation; Chat parent relation."
+    },
+    {
+      "id": "chat-entry",
+      "required": [
+        "routes/web.php",
+        "app/Livewire/Pages/Chats.php",
+        "resources/views/livewire/pages/chats.blade.php"
+      ],
+      "rationale": "Auth verified routes Livewire Chats; component returns its Blade page."
+    }
+  ]
+}

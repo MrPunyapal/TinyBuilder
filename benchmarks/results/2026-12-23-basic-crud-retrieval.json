@@ -1,0 +1,1197 @@
+{
+  "inventory_count": 161,
+  "repo_commit": "a1ee55cfbcad94c2ac83071fdd5b9649e36aad4b",
+  "rows": [
+    {
+      "arm": "flat-lexical",
+      "elapsed_us": [
+        3777906,
+        52665,
+        54210
+      ],
+      "packed": {
+        "error": false,
+        "files": [
+          {
+            "bytes": 7884,
+            "path": "config/session.php",
+            "sha256": "bebe6b097afed67c8e1663145f401c6d0a921ad7a9c956f2207737b790ef3dc8"
+          }
+        ],
+        "incomplete": true,
+        "ranked": [
+          "config/session.php",
+          "app/Http/Requests/UpdatePostRequest.php",
+          "config/app.php",
+          "config/auth.php"
+        ],
+        "source_bytes": 7902,
+        "source_sha256": "f4d01d1d9c17e6fde280d0ed5f4d045a61a003430ca144098430b3f9ed636990"
+      },
+      "task": "api-create"
+    },
+    {
+      "arm": "production",
+      "elapsed_us": [
+        34300,
+        30662,
+        33226
+      ],
+      "packed": {
+        "error": false,
+        "files": [
+          {
+            "bytes": 1433,
+            "path": "app/Http/Requests/StorePostRequest.php",
+            "sha256": "9d10198f06c35e1d1ab7f9defddbf54ac08df28801cab8db6b5c7be69346d332"
+          },
+          {
+            "bytes": 1262,
+            "path": "app/Http/Requests/UpdatePostRequest.php",
+            "sha256": "5ee2ca7681a36e595b5ec0aee648d0efc4413301642668e3bd8c084e211a8997"
+          },
+          {
+            "bytes": 1335,
+            "path": "database/seeders/DatabaseSeeder.php",
+            "sha256": "677c5fa8170c69bc80402699efd84a418c9a387fee82a59447ce9f5c27e62277"
+          }
+        ],
+        "incomplete": true,
+        "ranked": [
+          "app/Http/Requests/StorePostRequest.php",
+          "app/Http/Requests/UpdatePostRequest.php",
+          "config/database.php",
+          "database/seeders/DatabaseSeeder.php"
+        ],
+        "source_bytes": 4146,
+        "source_sha256": "44146ee8e1047e2fdcdb9dc48b8fe7b4ae1883a535727e293445933fdd3a985b"
+      },
+      "task": "api-create"
+    },
+    {
+      "arm": "normalized-lab",
+      "elapsed_us": [
+        65233,
+        56464,
+        64615
+      ],
+      "packed": {
+        "error": false,
+        "files": [
+          {
+            "bytes": 1433,
+            "path": "app/Http/Requests/StorePostRequest.php",
+            "sha256": "9d10198f06c35e1d1ab7f9defddbf54ac08df28801cab8db6b5c7be69346d332"
+          },
+          {
+            "bytes": 1262,
+            "path": "app/Http/Requests/UpdatePostRequest.php",
+            "sha256": "5ee2ca7681a36e595b5ec0aee648d0efc4413301642668e3bd8c084e211a8997"
+          },
+          {
+            "bytes": 1094,
+            "path": "database/migrations/2023_12_05_085426_create_posts_table.php",
+            "sha256": "6fde6f1713ec7bb169ee6c0822aec728adb4816ddfa7b542179ca03f37242960"
+          }
+        ],
+        "incomplete": true,
+        "ranked": [
+          "composer.lock",
+          "app/Http/Requests/StorePostRequest.php",
+          "app/Http/Requests/UpdatePostRequest.php",
+          "database/migrations/2023_12_05_085426_create_posts_table.php"
+        ],
+        "source_bytes": 3930,
+        "source_sha256": "698814f0b3ea321c86c0887863bc2eefccc9cc01959ea2d9b39990e37fcef4c0"
+      },
+      "task": "api-create"
+    },
+    {
+      "arm": "flat-lexical",
+      "elapsed_us": [
+        57018,
+        56808,
+        56823
+      ],
+      "packed": {
+        "error": false,
+        "files": [
+          {
+            "bytes": 1262,
+            "path": "app/Http/Requests/UpdatePostRequest.php",
+            "sha256": "5ee2ca7681a36e595b5ec0aee648d0efc4413301642668e3bd8c084e211a8997"
+          },
+          {
+            "bytes": 1433,
+            "path": "app/Http/Requests/StorePostRequest.php",
+            "sha256": "9d10198f06c35e1d1ab7f9defddbf54ac08df28801cab8db6b5c7be69346d332"
+          },
+          {
+            "bytes": 1362,
+            "path": "database/factories/PostFactory.php",
+            "sha256": "b572168043a5736ec5b37d965d467bbf3b35b9e9e5eaa8be9170f3bcfdc878d6"
+          }
+        ],
+        "incomplete": true,
+        "ranked": [
+          "app/Http/Requests/UpdatePostRequest.php",
+          "app/Http/Requests/StorePostRequest.php",
+          "config/session.php",
+          "database/factories/PostFactory.php"
+        ],
+        "source_bytes": 4172,
+        "source_sha256": "9b887108194637659913db1ca1daf0119810d1baaf88a7a0b1892a8fb2706a2f"
+      },
+      "task": "slug-update"
+    },
+    {
+      "arm": "production",
+      "elapsed_us": [
+        37557,
+        38398,
+        36885
+      ],
+      "packed": {
+        "error": false,
+        "files": [],
+        "incomplete": true,
+        "ranked": [
+          "composer.lock",
+          "lang/ar/validation.php",
+          "lang/en/validation.php",
+          "lang/fr/validation.php"
+        ],
+        "source_bytes": 0,
+        "source_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "task": "slug-update"
+    },
+    {
+      "arm": "normalized-lab",
+      "elapsed_us": [
+        67965,
+        67238,
+        65422
+      ],
+      "packed": {
+        "error": false,
+        "files": [
+          {
+            "bytes": 1433,
+            "path": "app/Http/Requests/StorePostRequest.php",
+            "sha256": "9d10198f06c35e1d1ab7f9defddbf54ac08df28801cab8db6b5c7be69346d332"
+          },
+          {
+            "bytes": 1262,
+            "path": "app/Http/Requests/UpdatePostRequest.php",
+            "sha256": "5ee2ca7681a36e595b5ec0aee648d0efc4413301642668e3bd8c084e211a8997"
+          },
+          {
+            "bytes": 3295,
+            "path": "app/Models/Post.php",
+            "sha256": "0e124a03e144fd93938b62b9edf70cf24d38e1df7b57be23fd003354e4540a06"
+          }
+        ],
+        "incomplete": true,
+        "ranked": [
+          "app/Http/Requests/StorePostRequest.php",
+          "app/Http/Requests/UpdatePostRequest.php",
+          "composer.lock",
+          "app/Models/Post.php"
+        ],
+        "source_bytes": 6090,
+        "source_sha256": "d73a3ffa078a16f907aeaacce4d4dc87323d78c7b7e36d5c63b8b79a6b23cc4b"
+      },
+      "task": "slug-update"
+    },
+    {
+      "arm": "flat-lexical",
+      "elapsed_us": [
+        57138,
+        57892,
+        55102
+      ],
+      "packed": {
+        "error": false,
+        "files": [
+          {
+            "bytes": 7884,
+            "path": "config/session.php",
+            "sha256": "bebe6b097afed67c8e1663145f401c6d0a921ad7a9c956f2207737b790ef3dc8"
+          }
+        ],
+        "incomplete": true,
+        "ranked": [
+          "config/session.php",
+          "routes/web.php",
+          "lang/ar.json",
+          "lang/en.json"
+        ],
+        "source_bytes": 7902,
+        "source_sha256": "f4d01d1d9c17e6fde280d0ed5f4d045a61a003430ca144098430b3f9ed636990"
+      },
+      "task": "feature-toggle"
+    },
+    {
+      "arm": "production",
+      "elapsed_us": [
+        30813,
+        32511,
+        30384
+      ],
+      "packed": {
+        "error": false,
+        "files": [
+          {
+            "bytes": 577,
+            "path": "app/Http/Controllers/FeaturedPostController.php",
+            "sha256": "9b4977204db17f46132af4863dc5688e88bcdf6dc6d22ec3cfb941a967a70789"
+          },
+          {
+            "bytes": 1145,
+            "path": "tests/Feature/Http/Controllers/FeaturedPostControllerTest.php",
+            "sha256": "da48e74c2555d60075417fd00ac67a9e082b1c1b377e75b7550181a570a4c72e"
+          },
+          {
+            "bytes": 1362,
+            "path": "app/Enums/FeaturedStatus.php",
+            "sha256": "119b26b64bb24071cfc3669c4bddb9ee6c2a1e442a9967e7a53671c5753454f6"
+          },
+          {
+            "bytes": 2609,
+            "path": "tests/Unit/Enums/FeaturedStatusTest.php",
+            "sha256": "1af940bf35f471c4722f462add64b535e64645d1f08d6ea4e78d3530bc3d7397"
+          }
+        ],
+        "incomplete": true,
+        "ranked": [
+          "app/Http/Controllers/FeaturedPostController.php",
+          "tests/Feature/Http/Controllers/FeaturedPostControllerTest.php",
+          "app/Enums/FeaturedStatus.php",
+          "tests/Unit/Enums/FeaturedStatusTest.php"
+        ],
+        "source_bytes": 5874,
+        "source_sha256": "9499e629a4db20a2f756b44785400adb2de7ad209eff68c0ca98ac86a8c2a774"
+      },
+      "task": "feature-toggle"
+    },
+    {
+      "arm": "normalized-lab",
+      "elapsed_us": [
+        58581,
+        63876,
+        63614
+      ],
+      "packed": {
+        "error": false,
+        "files": [
+          {
+            "bytes": 423,
+            "path": "app/Actions/Posts/TogglePostFeatureAction.php",
+            "sha256": "1dbd1d5eaffd0c248f81d910ae6311f75e2b0e461adb83d771dc88a200faf917"
+          },
+          {
+            "bytes": 577,
+            "path": "app/Http/Controllers/FeaturedPostController.php",
+            "sha256": "9b4977204db17f46132af4863dc5688e88bcdf6dc6d22ec3cfb941a967a70789"
+          },
+          {
+            "bytes": 1145,
+            "path": "tests/Feature/Http/Controllers/FeaturedPostControllerTest.php",
+            "sha256": "da48e74c2555d60075417fd00ac67a9e082b1c1b377e75b7550181a570a4c72e"
+          },
+          {
+            "bytes": 726,
+            "path": "tests/Unit/Actions/TogglePostFeatureActionTest.php",
+            "sha256": "5ac129b6b40a0c8e5e45a41e2038532088ff71caea085513301a9ddd70d865c6"
+          }
+        ],
+        "incomplete": true,
+        "ranked": [
+          "app/Actions/Posts/TogglePostFeatureAction.php",
+          "app/Http/Controllers/FeaturedPostController.php",
+          "tests/Feature/Http/Controllers/FeaturedPostControllerTest.php",
+          "tests/Unit/Actions/TogglePostFeatureActionTest.php"
+        ],
+        "source_bytes": 3080,
+        "source_sha256": "2e4cd92f08d81b65b9eaaf249a5777a6581383233244bad2f03d2b0db5686dff"
+      },
+      "task": "feature-toggle"
+    },
+    {
+      "arm": "flat-lexical",
+      "elapsed_us": [
+        60048,
+        55595,
+        54555
+      ],
+      "packed": {
+        "error": false,
+        "files": [
+          {
+            "bytes": 3105,
+            "path": "config/sanctum.php",
+            "sha256": "9e101b39c1e5341165cb60fb1dbdf7dd85b5427d51da8b9be6d8e32faab264bc"
+          },
+          {
+            "bytes": 1259,
+            "path": "resources/js/bootstrap.js",
+            "sha256": "e4c3223aaa145dabdad21fc8a25aae3893dfe29860a6df07d5cc047a2b2a9999"
+          }
+        ],
+        "incomplete": true,
+        "ranked": [
+          "config/sanctum.php",
+          "config/session.php",
+          "resources/js/bootstrap.js",
+          "config/auth.php"
+        ],
+        "source_bytes": 4409,
+        "source_sha256": "3d6994cc1224c11dfd97dee31254d90c17fd29dce88ee65215609b6bd9543f5a"
+      },
+      "task": "locale"
+    },
+    {
+      "arm": "production",
+      "elapsed_us": [
+        39506,
+        37013,
+        37015
+      ],
+      "packed": {
+        "error": false,
+        "files": [
+          {
+            "bytes": 596,
+            "path": "app/Http/Middleware/SetLocale.php",
+            "sha256": "bfc503e9ddae393347b4e4ebcc9d635f3875c59126e8636d1f04ff5e7cf7683f"
+          },
+          {
+            "bytes": 680,
+            "path": "bootstrap/app.php",
+            "sha256": "f629f67b05abb1510e92d8aa22ff760632d5371c192cd7b04aa20f0f6561990d"
+          },
+          {
+            "bytes": 4065,
+            "path": "config/auth.php",
+            "sha256": "b44b6017be8aefcac7ba95dac5630b4363e298a9a6c46e88adbbfb193a2e538e"
+          }
+        ],
+        "incomplete": true,
+        "ranked": [
+          "app/Http/Middleware/SetLocale.php",
+          "bootstrap/app.php",
+          "composer.lock",
+          "config/auth.php"
+        ],
+        "source_bytes": 5410,
+        "source_sha256": "751be75d407f29376d2069d0abb75c3dcf3dbe034926c2c751ee2392dfd18ada"
+      },
+      "task": "locale"
+    },
+    {
+      "arm": "normalized-lab",
+      "elapsed_us": [
+        63584,
+        62975,
+        68626
+      ],
+      "packed": {
+        "error": false,
+        "files": [
+          {
+            "bytes": 3105,
+            "path": "config/sanctum.php",
+            "sha256": "9e101b39c1e5341165cb60fb1dbdf7dd85b5427d51da8b9be6d8e32faab264bc"
+          },
+          {
+            "bytes": 596,
+            "path": "app/Http/Middleware/SetLocale.php",
+            "sha256": "bfc503e9ddae393347b4e4ebcc9d635f3875c59126e8636d1f04ff5e7cf7683f"
+          },
+          {
+            "bytes": 338,
+            "path": "app/Http/Controllers/LocaleController.php",
+            "sha256": "7bbc7dd413ad8cbbe99fbeb7f021c87956aafa5997c0fa546daae942f7b39060"
+          }
+        ],
+        "incomplete": true,
+        "ranked": [
+          "composer.lock",
+          "config/sanctum.php",
+          "app/Http/Middleware/SetLocale.php",
+          "app/Http/Controllers/LocaleController.php"
+        ],
+        "source_bytes": 4135,
+        "source_sha256": "50d22ccb4480f4eca210d0937b55e475b41323a4021bef78d1ffd93eebc65536"
+      },
+      "task": "locale"
+    },
+    {
+      "arm": "flat-lexical",
+      "elapsed_us": [
+        55189,
+        55250,
+        57069
+      ],
+      "packed": {
+        "error": false,
+        "files": [
+          {
+            "bytes": 7884,
+            "path": "config/session.php",
+            "sha256": "bebe6b097afed67c8e1663145f401c6d0a921ad7a9c956f2207737b790ef3dc8"
+          }
+        ],
+        "incomplete": true,
+        "ranked": [
+          "config/session.php",
+          "config/app.php",
+          "config/queue.php",
+          "config/auth.php"
+        ],
+        "source_bytes": 7902,
+        "source_sha256": "f4d01d1d9c17e6fde280d0ed5f4d045a61a003430ca144098430b3f9ed636990"
+      },
+      "task": "image-storage"
+    },
+    {
+      "arm": "production",
+      "elapsed_us": [
+        38620,
+        39896,
+        37642
+      ],
+      "packed": {
+        "error": false,
+        "files": [],
+        "incomplete": true,
+        "ranked": [
+          "composer.lock",
+          "lang/ar/validation.php",
+          "lang/en/validation.php",
+          "lang/fr/validation.php"
+        ],
+        "source_bytes": 0,
+        "source_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "task": "image-storage"
+    },
+    {
+      "arm": "normalized-lab",
+      "elapsed_us": [
+        63027,
+        66322,
+        64114
+      ],
+      "packed": {
+        "error": false,
+        "files": [
+          {
+            "bytes": 3295,
+            "path": "app/Models/Post.php",
+            "sha256": "0e124a03e144fd93938b62b9edf70cf24d38e1df7b57be23fd003354e4540a06"
+          },
+          {
+            "bytes": 2838,
+            "path": "resources/views/components/image-field.blade.php",
+            "sha256": "228f461e6c39a541ee96fccdeb21350d0cb3269990573922cf55c1cbf42c4a89"
+          }
+        ],
+        "incomplete": true,
+        "ranked": [
+          "app/Models/Post.php",
+          "tests/Feature/Http/Controllers/PostControllerTest.php",
+          "composer.lock",
+          "resources/views/components/image-field.blade.php"
+        ],
+        "source_bytes": 6202,
+        "source_sha256": "463bd853b4f5cae344b0b9c576e8da026d8659ca09135dee2d6923684210f6c8"
+      },
+      "task": "image-storage"
+    },
+    {
+      "arm": "flat-lexical",
+      "elapsed_us": [
+        57820,
+        57047,
+        55252
+      ],
+      "packed": {
+        "error": false,
+        "files": [
+          {
+            "bytes": 7884,
+            "path": "config/session.php",
+            "sha256": "bebe6b097afed67c8e1663145f401c6d0a921ad7a9c956f2207737b790ef3dc8"
+          }
+        ],
+        "incomplete": true,
+        "ranked": [
+          "config/session.php",
+          "lang/en/validation.php",
+          "lang/ar.json",
+          "lang/en.json"
+        ],
+        "source_bytes": 7902,
+        "source_sha256": "f4d01d1d9c17e6fde280d0ed5f4d045a61a003430ca144098430b3f9ed636990"
+      },
+      "task": "url-upload"
+    },
+    {
+      "arm": "production",
+      "elapsed_us": [
+        31685,
+        30517,
+        31535
+      ],
+      "packed": {
+        "error": false,
+        "files": [],
+        "incomplete": true,
+        "ranked": [
+          "lang/ar/validation.php",
+          "lang/en/validation.php",
+          "lang/fr/validation.php",
+          "lang/gu/validation.php"
+        ],
+        "source_bytes": 0,
+        "source_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "task": "url-upload"
+    },
+    {
+      "arm": "normalized-lab",
+      "elapsed_us": [
+        56325,
+        57685,
+        63609
+      ],
+      "packed": {
+        "error": false,
+        "files": [
+          {
+            "bytes": 1009,
+            "path": "tests/Unit/Support/FileUploaderFromUrlTest.php",
+            "sha256": "5f7873c900f90055a9982f59d09d5d3061127c93b42b0ac23da3d8131caf5d91"
+          },
+          {
+            "bytes": 1433,
+            "path": "app/Http/Requests/StorePostRequest.php",
+            "sha256": "9d10198f06c35e1d1ab7f9defddbf54ac08df28801cab8db6b5c7be69346d332"
+          },
+          {
+            "bytes": 1262,
+            "path": "app/Http/Requests/UpdatePostRequest.php",
+            "sha256": "5ee2ca7681a36e595b5ec0aee648d0efc4413301642668e3bd8c084e211a8997"
+          },
+          {
+            "bytes": 734,
+            "path": "app/Support/FileUploaderFromUrl.php",
+            "sha256": "dcd01b82df3310093aba0c87c23e5ec5c72ffdef73c0865f2fa21d15d9e2f0cb"
+          }
+        ],
+        "incomplete": true,
+        "ranked": [
+          "tests/Unit/Support/FileUploaderFromUrlTest.php",
+          "app/Http/Requests/StorePostRequest.php",
+          "app/Http/Requests/UpdatePostRequest.php",
+          "app/Support/FileUploaderFromUrl.php"
+        ],
+        "source_bytes": 4602,
+        "source_sha256": "5cd879d02db8fe7495bf53d2d9adc2f03e285e938e40345b89a0f314ca818633"
+      },
+      "task": "url-upload"
+    },
+    {
+      "arm": "flat-lexical",
+      "elapsed_us": [
+        57717,
+        54414,
+        53217
+      ],
+      "packed": {
+        "error": false,
+        "files": [
+          {
+            "bytes": 7884,
+            "path": "config/session.php",
+            "sha256": "bebe6b097afed67c8e1663145f401c6d0a921ad7a9c956f2207737b790ef3dc8"
+          }
+        ],
+        "incomplete": true,
+        "ranked": [
+          "config/session.php",
+          "lang/en/validation.php",
+          "config/app.php",
+          "config/insights.php"
+        ],
+        "source_bytes": 7902,
+        "source_sha256": "f4d01d1d9c17e6fde280d0ed5f4d045a61a003430ca144098430b3f9ed636990"
+      },
+      "task": "sort-filter"
+    },
+    {
+      "arm": "production",
+      "elapsed_us": [
+        35419,
+        30328,
+        31652
+      ],
+      "packed": {
+        "error": false,
+        "files": [
+          {
+            "bytes": 350,
+            "path": "app/Enums/PostSortColumnsEnum.php",
+            "sha256": "772903e645bb40f0c81152ae4cfbe532d515ba687682dee1da6d057a54c967d3"
+          },
+          {
+            "bytes": 5603,
+            "path": "config/insights.php",
+            "sha256": "f3058ed988813a6d27d39150b638a342fa581e00da96b5ecc82399186fd6d34e"
+          }
+        ],
+        "incomplete": true,
+        "ranked": [
+          "app/Enums/PostSortColumnsEnum.php",
+          "config/insights.php",
+          "config/session.php",
+          "public/theme/js/tom-select.complete.min.js"
+        ],
+        "source_bytes": 6007,
+        "source_sha256": "c014e131d5727774f8baeb0038a3107ebaf0b9b78d11dc435e2faedc606b8396"
+      },
+      "task": "sort-filter"
+    },
+    {
+      "arm": "normalized-lab",
+      "elapsed_us": [
+        62534,
+        58418,
+        66659
+      ],
+      "packed": {
+        "error": false,
+        "files": [
+          {
+            "bytes": 350,
+            "path": "app/Enums/PostSortColumnsEnum.php",
+            "sha256": "772903e645bb40f0c81152ae4cfbe532d515ba687682dee1da6d057a54c967d3"
+          },
+          {
+            "bytes": 2648,
+            "path": "tests/Unit/Builders/PostBuilderTest.php",
+            "sha256": "d86f12f491708ab79c44f261c5183ae7b8679691e8d96acb51fdf3e7d56803c3"
+          },
+          {
+            "bytes": 1618,
+            "path": "app/Builders/PostBuilder.php",
+            "sha256": "85e8890baeb1d7ae0703c0ad4bc5d16b10e61d216c015a70a1817f4f5218eb1b"
+          }
+        ],
+        "incomplete": true,
+        "ranked": [
+          "app/Enums/PostSortColumnsEnum.php",
+          "tests/Unit/Builders/PostBuilderTest.php",
+          "app/Builders/PostBuilder.php",
+          "public/theme/js/tom-select.complete.min.js"
+        ],
+        "source_bytes": 4720,
+        "source_sha256": "b911d85590db2273ca8e1cb14158a9b482700e0cd9ebfbf54b36e8a3c4681458"
+      },
+      "task": "sort-filter"
+    },
+    {
+      "arm": "flat-lexical",
+      "elapsed_us": [
+        55364,
+        54193,
+        54630
+      ],
+      "packed": {
+        "error": false,
+        "files": [
+          {
+            "bytes": 6401,
+            "path": "tests/Feature/Http/Controllers/PostControllerTest.php",
+            "sha256": "d7433e9764a54f9466cc1a0ad12446628d7028424f990d1ee2026e1ee6bf8f6d"
+          }
+        ],
+        "incomplete": true,
+        "ranked": [
+          "tests/Feature/Http/Controllers/PostControllerTest.php",
+          "config/app.php",
+          "config/queue.php",
+          "config/session.php"
+        ],
+        "source_bytes": 6454,
+        "source_sha256": "92cccc5d8d940e4fbca86d9f9c33d420e8b69fd6c6a71640ff67853983903032"
+      },
+      "task": "query-restore"
+    },
+    {
+      "arm": "production",
+      "elapsed_us": [
+        40542,
+        35845,
+        36696
+      ],
+      "packed": {
+        "error": false,
+        "files": [
+          {
+            "bytes": 6401,
+            "path": "tests/Feature/Http/Controllers/PostControllerTest.php",
+            "sha256": "d7433e9764a54f9466cc1a0ad12446628d7028424f990d1ee2026e1ee6bf8f6d"
+          }
+        ],
+        "incomplete": true,
+        "ranked": [
+          "tests/Feature/Http/Controllers/PostControllerTest.php",
+          "app/Support/QueryResolver.php",
+          "composer.lock",
+          "config/app.php"
+        ],
+        "source_bytes": 6454,
+        "source_sha256": "92cccc5d8d940e4fbca86d9f9c33d420e8b69fd6c6a71640ff67853983903032"
+      },
+      "task": "query-restore"
+    },
+    {
+      "arm": "normalized-lab",
+      "elapsed_us": [
+        62300,
+        66410,
+        56937
+      ],
+      "packed": {
+        "error": false,
+        "files": [
+          {
+            "bytes": 2972,
+            "path": "app/Http/Controllers/PostController.php",
+            "sha256": "ff526669cd50790899438f615ee0f819746dd3e04d4e6fb2acef61985547fdff"
+          },
+          {
+            "bytes": 2305,
+            "path": "app/Support/QueryResolver.php",
+            "sha256": "0932518fad99eafddf30a9d125ca10d3f1c846ebde24f9da9b754300c6e088af"
+          }
+        ],
+        "incomplete": true,
+        "ranked": [
+          "app/Http/Controllers/PostController.php",
+          "tests/Feature/Http/Controllers/PostControllerTest.php",
+          "public/theme/js/trix.umd.min.js",
+          "app/Support/QueryResolver.php"
+        ],
+        "source_bytes": 5347,
+        "source_sha256": "aa32b4b73c945efdd87a6040c23b80b47659f65d0d6f74192530d5b6b19aba37"
+      },
+      "task": "query-restore"
+    },
+    {
+      "arm": "flat-lexical",
+      "elapsed_us": [
+        55637,
+        57392,
+        57702
+      ],
+      "packed": {
+        "error": false,
+        "files": [
+          {
+            "bytes": 8002,
+            "path": "lang/en.json",
+            "sha256": "3cf81828f7811fd7ea4515d2839d25927e9224f39f4e6958d088bbb0b9ed342a"
+          }
+        ],
+        "incomplete": true,
+        "ranked": [
+          "lang/ar.json",
+          "lang/en.json",
+          "lang/fr.json",
+          "lang/gu.json"
+        ],
+        "source_bytes": 8015,
+        "source_sha256": "8d69e432f56d1e9e4460746c38a2d6fe3a2846830d9f3981619d9d1ab9b093e3"
+      },
+      "task": "soft-delete"
+    },
+    {
+      "arm": "production",
+      "elapsed_us": [
+        36887,
+        36594,
+        36375
+      ],
+      "packed": {
+        "error": false,
+        "files": [
+          {
+            "bytes": 6128,
+            "path": "config/database.php",
+            "sha256": "c4d2d8a2b552d1fe278001d38eb422a40ed330b087239a23415d3f0778a890f0"
+          },
+          {
+            "bytes": 1335,
+            "path": "database/seeders/DatabaseSeeder.php",
+            "sha256": "677c5fa8170c69bc80402699efd84a418c9a387fee82a59447ce9f5c27e62277"
+          }
+        ],
+        "incomplete": true,
+        "ranked": [
+          "composer.lock",
+          "config/database.php",
+          "database/seeders/DatabaseSeeder.php",
+          "lang/ar/actions.php"
+        ],
+        "source_bytes": 7519,
+        "source_sha256": "8dd4690fa98eab76ff433f784844f8afd63338f17139f1840034cdf36d6ba050"
+      },
+      "task": "soft-delete"
+    },
+    {
+      "arm": "normalized-lab",
+      "elapsed_us": [
+        62817,
+        54543,
+        59907
+      ],
+      "packed": {
+        "error": false,
+        "files": [
+          {
+            "bytes": 306,
+            "path": "tests/Unit/Actions/DeletePostActionTest.php",
+            "sha256": "8fe7d1c5144e498436467cc21552bc6cc3421e5bc776ed2cd36f4708ee26e6eb"
+          },
+          {
+            "bytes": 215,
+            "path": "app/Actions/Posts/DeletePostAction.php",
+            "sha256": "c58c7bc1cc1247c084122e8c998a44322f9c34a845689849df86367349bd9793"
+          },
+          {
+            "bytes": 5212,
+            "path": "tests/Feature/Http/Controllers/Api/PostControllerTest.php",
+            "sha256": "7489ee1cfa34786060f925df21f84c03079566f8412d66033a57596637e6a6e9"
+          },
+          {
+            "bytes": 314,
+            "path": "app/Actions/Posts/CreatePostAction.php",
+            "sha256": "fdfad47c684221fa9946de52ab610ae3ece457e6ffd127b1e1d93d0cc792fadb"
+          }
+        ],
+        "incomplete": true,
+        "ranked": [
+          "tests/Unit/Actions/DeletePostActionTest.php",
+          "app/Actions/Posts/DeletePostAction.php",
+          "tests/Feature/Http/Controllers/Api/PostControllerTest.php",
+          "app/Actions/Posts/CreatePostAction.php"
+        ],
+        "source_bytes": 6229,
+        "source_sha256": "28141c71594527af5d388be37eeaff6e71883f6749b8bc33e4f3e811ef937506"
+      },
+      "task": "soft-delete"
+    },
+    {
+      "arm": "flat-lexical",
+      "elapsed_us": [
+        59664,
+        54498,
+        54415
+      ],
+      "packed": {
+        "error": false,
+        "files": [
+          {
+            "bytes": 4319,
+            "path": "config/app.php",
+            "sha256": "ae868b5f60b5133cec2f1f682f865e9cc2e7612c79c28dc34d06b3f628fa294a"
+          },
+          {
+            "bytes": 3295,
+            "path": "app/Models/Post.php",
+            "sha256": "0e124a03e144fd93938b62b9edf70cf24d38e1df7b57be23fd003354e4540a06"
+          }
+        ],
+        "incomplete": true,
+        "ranked": [
+          "config/app.php",
+          "config/queue.php",
+          "resources/views/posts/index.blade.php",
+          "app/Models/Post.php"
+        ],
+        "source_bytes": 7649,
+        "source_sha256": "ad2fb1b1fecc3dcd4283d628240d69f0b8a2087453f23a7b699dde203c8bbd79"
+      },
+      "task": "category"
+    },
+    {
+      "arm": "production",
+      "elapsed_us": [
+        34522,
+        32529,
+        32313
+      ],
+      "packed": {
+        "error": false,
+        "files": [
+          {
+            "bytes": 1076,
+            "path": "database/migrations/2023_12_12_134928_change_category_to_category_id_in_posts_table.php",
+            "sha256": "10f5be7a06fcd268af2b65339f410d2a16748de2c6f0b06b3e7449dd5bd659db"
+          },
+          {
+            "bytes": 6128,
+            "path": "config/database.php",
+            "sha256": "c4d2d8a2b552d1fe278001d38eb422a40ed330b087239a23415d3f0778a890f0"
+          },
+          {
+            "bytes": 501,
+            "path": "database/factories/CategoryFactory.php",
+            "sha256": "00f5a2d7a182657a6889f76461566e90929c6e70625b50a91c457be870179973"
+          }
+        ],
+        "incomplete": true,
+        "ranked": [
+          "database/migrations/2023_12_12_134928_change_category_to_category_id_in_posts_table.php",
+          "config/database.php",
+          "database/factories/CategoryFactory.php",
+          "database/factories/PostFactory.php"
+        ],
+        "source_bytes": 7853,
+        "source_sha256": "933a38731a5ad3329298e9365ba692910e0996f1762bd501f6230c6590772523"
+      },
+      "task": "category"
+    },
+    {
+      "arm": "normalized-lab",
+      "elapsed_us": [
+        67584,
+        61048,
+        55544
+      ],
+      "packed": {
+        "error": false,
+        "files": [
+          {
+            "bytes": 1076,
+            "path": "database/migrations/2023_12_12_134928_change_category_to_category_id_in_posts_table.php",
+            "sha256": "10f5be7a06fcd268af2b65339f410d2a16748de2c6f0b06b3e7449dd5bd659db"
+          },
+          {
+            "bytes": 1335,
+            "path": "database/seeders/DatabaseSeeder.php",
+            "sha256": "677c5fa8170c69bc80402699efd84a418c9a387fee82a59447ce9f5c27e62277"
+          },
+          {
+            "bytes": 974,
+            "path": "app/Models/Category.php",
+            "sha256": "7fcab41adc59cdd0d1e4defb9d5a515a816cfc3db9af4f64690fcc7b6874ee94"
+          }
+        ],
+        "incomplete": true,
+        "ranked": [
+          "database/migrations/2023_12_12_134928_change_category_to_category_id_in_posts_table.php",
+          "database/seeders/DatabaseSeeder.php",
+          "config/database.php",
+          "app/Models/Category.php"
+        ],
+        "source_bytes": 3534,
+        "source_sha256": "a5ec771df937242cef5a4f869babb6473a23552fe1116fd836cd1388bdf833d6"
+      },
+      "task": "category"
+    },
+    {
+      "arm": "flat-lexical",
+      "elapsed_us": [
+        55740,
+        55108,
+        52247
+      ],
+      "packed": {
+        "error": false,
+        "files": [
+          {
+            "bytes": 4319,
+            "path": "config/app.php",
+            "sha256": "ae868b5f60b5133cec2f1f682f865e9cc2e7612c79c28dc34d06b3f628fa294a"
+          }
+        ],
+        "incomplete": true,
+        "ranked": [
+          "config/app.php",
+          "config/session.php",
+          "config/auth.php",
+          "config/queue.php"
+        ],
+        "source_bytes": 4333,
+        "source_sha256": "276cdd1d54fec841556dd473c9ad4f1d1ba983c8f98c23372ffacf2803fac649"
+      },
+      "task": "rtl"
+    },
+    {
+      "arm": "production",
+      "elapsed_us": [
+        31017,
+        34730,
+        30428
+      ],
+      "packed": {
+        "error": false,
+        "files": [
+          {
+            "bytes": 999,
+            "path": "tests/Unit/Support/SettingsTest.php",
+            "sha256": "b5bcc30cd7815efd0cb0ba08c8cb543dfc8eb5eaab12014862dfd4f60c52721a"
+          },
+          {
+            "bytes": 1618,
+            "path": "app/Builders/PostBuilder.php",
+            "sha256": "85e8890baeb1d7ae0703c0ad4bc5d16b10e61d216c015a70a1817f4f5218eb1b"
+          },
+          {
+            "bytes": 2305,
+            "path": "app/Support/QueryResolver.php",
+            "sha256": "0932518fad99eafddf30a9d125ca10d3f1c846ebde24f9da9b754300c6e088af"
+          },
+          {
+            "bytes": 999,
+            "path": "app/Support/Settings.php",
+            "sha256": "a030eae257531a09ec4cf22f1fc6954ca9c70f3a10c432fc36605ffaa4a9465e"
+          }
+        ],
+        "incomplete": true,
+        "ranked": [
+          "tests/Unit/Support/SettingsTest.php",
+          "app/Builders/PostBuilder.php",
+          "app/Support/QueryResolver.php",
+          "app/Support/Settings.php"
+        ],
+        "source_bytes": 6043,
+        "source_sha256": "5326e5c53ac9a6cfa612b67aba0174d680587e740381baf5005b17535fb09186"
+      },
+      "task": "rtl"
+    },
+    {
+      "arm": "normalized-lab",
+      "elapsed_us": [
+        64819,
+        57916,
+        66073
+      ],
+      "packed": {
+        "error": false,
+        "files": [
+          {
+            "bytes": 4876,
+            "path": "resources/views/components/layout.blade.php",
+            "sha256": "a6e11146d8d849138ecf54dd0889c3a181eeff6f92cd705eed7240cd9effd4e0"
+          }
+        ],
+        "incomplete": true,
+        "ranked": [
+          "resources/views/components/layout.blade.php",
+          "config/app.php",
+          "public/theme/js/trix.umd.min.js",
+          "resources/views/posts/index.blade.php"
+        ],
+        "source_bytes": 4919,
+        "source_sha256": "b71665f4694a01a61c486e9e5f9c61a67bdeace7e59952a021d3a11c556935c1"
+      },
+      "task": "rtl"
+    },
+    {
+      "arm": "flat-lexical",
+      "elapsed_us": [
+        54000,
+        55417,
+        56093
+      ],
+      "packed": {
+        "error": false,
+        "files": [
+          {
+            "bytes": 5212,
+            "path": "tests/Feature/Http/Controllers/Api/PostControllerTest.php",
+            "sha256": "7489ee1cfa34786060f925df21f84c03079566f8412d66033a57596637e6a6e9"
+          }
+        ],
+        "incomplete": true,
+        "ranked": [
+          "resources/views/posts/index.blade.php",
+          "tests/Feature/Http/Controllers/Api/PostControllerTest.php",
+          "tests/Feature/Http/Controllers/PostControllerTest.php",
+          "config/insights.php"
+        ],
+        "source_bytes": 5269,
+        "source_sha256": "db5cbfc4ffca17033a83bf7b8aa5d0b56879d6770f504e5aac43c860429b5797"
+      },
+      "task": "api-list"
+    },
+    {
+      "arm": "production",
+      "elapsed_us": [
+        37090,
+        36358,
+        36524
+      ],
+      "packed": {
+        "error": false,
+        "files": [
+          {
+            "bytes": 6128,
+            "path": "config/database.php",
+            "sha256": "c4d2d8a2b552d1fe278001d38eb422a40ed330b087239a23415d3f0778a890f0"
+          }
+        ],
+        "incomplete": true,
+        "ranked": [
+          "composer.lock",
+          "config/database.php",
+          "lang/ar.json",
+          "lang/en.json"
+        ],
+        "source_bytes": 6147,
+        "source_sha256": "e34fed421b5ed6251b6c50977e70be4cc9f1bc009569f3161e0747ae74631dea"
+      },
+      "task": "api-list"
+    },
+    {
+      "arm": "normalized-lab",
+      "elapsed_us": [
+        53451,
+        54320,
+        66259
+      ],
+      "packed": {
+        "error": false,
+        "files": [
+          {
+            "bytes": 5212,
+            "path": "tests/Feature/Http/Controllers/Api/PostControllerTest.php",
+            "sha256": "7489ee1cfa34786060f925df21f84c03079566f8412d66033a57596637e6a6e9"
+          },
+          {
+            "bytes": 1594,
+            "path": "app/Http/Controllers/Api/PostController.php",
+            "sha256": "9a772fe015df26e2c174e2d2991a0b2e2e9aa8f990957bc486b8207ce7f34498"
+          }
+        ],
+        "incomplete": true,
+        "ranked": [
+          "tests/Feature/Http/Controllers/Api/PostControllerTest.php",
+          "app/Http/Controllers/Api/PostController.php",
+          "app/Http/Controllers/PostController.php",
+          "database/factories/PostFactory.php"
+        ],
+        "source_bytes": 6908,
+        "source_sha256": "ab2c3d8288ce1abfa54669ce86a7506db8b8ce587fa90537d2f7499073021e5b"
+      },
+      "task": "api-list"
+    }
+  ],
+  "schema": 1
+}

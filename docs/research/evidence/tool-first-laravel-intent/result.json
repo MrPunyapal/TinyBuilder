@@ -1,0 +1,89 @@
+{
+  "schema": 1,
+  "kind": "one_shot_tool_first_laravel_intent_observation",
+  "source": "0a3b9aed1f4aa1f3a59e3f9e12004f97cb6d2072",
+  "attempt_id": "ca140dff57923287f9d6a9aaf8902431",
+  "driver_sha256": "69b4183a66e0d9df448ed6451be90c721eaba93ededd36386df9e6818b9abea0",
+  "record_sha256": "07f391383f7867aba138c47a0d68ee9e4714ab6100dbfc8f28f2b34c9afae1ee",
+  "runtime_sha256": "3bfdc76d25ce2a4a26327a14879616a8b07355fb45fcb9a892303535550a0a10",
+  "model_sha256": "29d8c98fa6b098e200069bfb88b9508dc3e85586d20cba59f8dda9a808165104",
+  "request_sha256": "007addbd353c696f9483184a8f4bd1ff7ac6c6f2c99e9d4d0b3118aaa38cc9ba",
+  "prompt_sha256": "3ad411babf5568f8a328251e0e6ab78ffc05c5f69d3101b983e98578f9fef485",
+  "authorized_attempts": 1,
+  "consumed_attempts": 1,
+  "finish": "stop",
+  "proposal_status": "admitted_inert",
+  "proposal_sha256": "d8853363daf37caf3f8d6d151aeda41ef581e6971f85f2488fa9917b136b2548",
+  "proposal_bytes": 407,
+  "semantic_status": "exact",
+  "grade": {
+    "actual_fields": 4,
+    "exact": true,
+    "identity_exact": true,
+    "required_fields": 4,
+    "required_fields_exact": 4
+  },
+  "elapsed_ms": 9762,
+  "ready_ms": 1380,
+  "request_ms": 8179,
+  "cleanup_ms": 178,
+  "usage": {
+    "completion_tokens": 177,
+    "prompt_tokens": 404,
+    "prompt_tokens_details": {
+      "cached_tokens": 0
+    },
+    "total_tokens": 581
+  },
+  "timings": {
+    "cache_n": 0,
+    "predicted_ms": 6278.416,
+    "predicted_n": 177,
+    "predicted_per_second": 28.03254833703278,
+    "predicted_per_token_ms": 35.67281818181818,
+    "prompt_ms": 1872.966,
+    "prompt_n": 404,
+    "prompt_per_second": 215.7006587412692,
+    "prompt_per_token_ms": 4.636054455445544
+  },
+  "peak_tree_ws_bytes": 1883004928,
+  "min_available_bytes": 4656844800,
+  "clean_process_tree": true,
+  "remaining_processes": 0,
+  "listener_released": true,
+  "deadline_exceeded": false,
+  "actual_bundle_sha256": "f4c4cab9464058c83bc054845713444719322085a6f081f38af8becf1483c2ee",
+  "oracle_bundle_sha256": "f4c4cab9464058c83bc054845713444719322085a6f081f38af8becf1483c2ee",
+  "files": [
+    {
+      "path": "app/Models/TinyBuilder/ChoreItem.php",
+      "bytes": 494,
+      "sha256": "789f255e21905599b5827181fcca3c431bdf9f1e6cbbe28bdeb0356b26e09caa"
+    },
+    {
+      "path": "app/Http/Controllers/TinyBuilder/ChoreItemController.php",
+      "bytes": 3378,
+      "sha256": "6e42e150805f1502f0ab1794ce70f66132d725c7c32db18fb9d7cbca41da032f"
+    },
+    {
+      "path": "database/migrations/2026_12_23_180007_create_chore_items_table.php",
+      "bytes": 782,
+      "sha256": "1ebcabfe32ca3c308ecf1a2ee2c0b187082db502d580ba9a0d242ec23d3f8c07"
+    },
+    {
+      "path": "routes/tinybuilder/chore-items.php",
+      "bytes": 710,
+      "sha256": "1daa4aa51a6dc8f2163a7f0e8ce6a0121f2ba9a0f901035d892d79efe9e0b32f"
+    },
+    {
+      "path": "resources/views/tinybuilder/chore-items.blade.php",
+      "bytes": 5162,
+      "sha256": "aa35cff7b1ae2ac78ed5a68bd177485a118a9c85a911b7f020af9e791aa1dab4"
+    }
+  ],
+  "byte_identical_files": 5,
+  "php_executed": false,
+  "model_qualified": false,
+  "runtime_qualified": false,
+  "general_coding_qualified": false
+}

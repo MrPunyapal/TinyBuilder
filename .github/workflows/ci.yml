@@ -21,7 +21,7 @@ jobs:
           set -euo pipefail
           source_dir="$RUNNER_TEMP/native-source"
           mkdir "$source_dir"
-          git archive HEAD rust tooling LICENSE acceptance/llama-b12359-* docs/CANDIDATE_QUICKSTART.md docs/research/evidence benchmarks/contained_php_probe.php | tar -x -C "$source_dir"
+          git archive HEAD rust tooling LICENSE acceptance/llama-b12359-* docs/CANDIDATE_QUICKSTART.md docs/research/evidence docs/research/2026-12-23-reference-factual-oracle.json benchmarks/contained_php_probe.php | tar -x -C "$source_dir"
           cd "$source_dir"
           if find . \( -name '*.py' -o -name '*.pyc' -o -name '*.whl' -o -name '*.gguf' -o -name '*.safetensors' -o -name '.env*' -o -name '*.sqlite*' -o -name '*.pem' -o -name '*.p12' -o -name '.venv' -o -name '__pycache__' -o -name 'node_modules' \) -print -quit | grep -q .; then
             echo "Unexpected source payload"

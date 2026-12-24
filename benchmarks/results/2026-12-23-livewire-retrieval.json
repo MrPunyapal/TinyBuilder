@@ -1,0 +1,1881 @@
+{
+  "inventory_count": 189,
+  "repo_commit": "92572230f7d5ea3a2ff8d9f9e4fa3ba45bacf352",
+  "rows": [
+    {
+      "arm": "flat-lexical",
+      "considered": null,
+      "elapsed_us": [
+        4747868,
+        62556,
+        61388,
+        62547
+      ],
+      "packed": {
+        "error": false,
+        "files": [
+          {
+            "bytes": 3968,
+            "path": "app/Livewire/Chats/Save.php",
+            "sha256": "a16b088dd2588eb066bd1035982e5f6204fd1466d6ef349e9d50f09c1dd479a6"
+          },
+          {
+            "bytes": 3657,
+            "path": "config/mail.php",
+            "sha256": "9e13b4fef803c10ce9b2fb6c72e3d35d6048dda1dc3d9080844adb66678fbb79"
+          },
+          {
+            "bytes": 471,
+            "path": "resources/js/app.js",
+            "sha256": "ac8a51e5f17077274fec40fbaba6156b3012948cb18f0171edf52efc01cb6c71"
+          }
+        ],
+        "incomplete": true,
+        "ranked": [
+          "app/Livewire/Chats/Save.php",
+          "config/mail.php",
+          "config/logging.php",
+          "resources/js/app.js"
+        ],
+        "source_bytes": 8161,
+        "source_sha256": "91e7207e450e2f7eaf4d72308f027701614743eba52db5122d237bd5c76ce9e4"
+      },
+      "skipped": null,
+      "task": "create-message"
+    },
+    {
+      "arm": "production",
+      "considered": null,
+      "elapsed_us": [
+        41602,
+        37719,
+        35067,
+        35533
+      ],
+      "packed": {
+        "error": false,
+        "files": [
+          {
+            "bytes": 2708,
+            "path": "config/broadcasting.php",
+            "sha256": "b4367f60e4255936569cfb48cf5cf9b03abfe94cab9a09e0e3c46db5acbcf278"
+          },
+          {
+            "bytes": 471,
+            "path": "resources/js/app.js",
+            "sha256": "ac8a51e5f17077274fec40fbaba6156b3012948cb18f0171edf52efc01cb6c71"
+          },
+          {
+            "bytes": 374,
+            "path": "resources/js/bootstrap.js",
+            "sha256": "934361770444b01d287c2986d5ac700ee424031bd53ab5685a7a2bfec755a25f"
+          },
+          {
+            "bytes": 393,
+            "path": "routes/channels.php",
+            "sha256": "81fb549732a83027a0623084d5bffe91b21d330f5eda9a99d35306e656c39bfc"
+          }
+        ],
+        "incomplete": true,
+        "ranked": [
+          "config/broadcasting.php",
+          "resources/js/app.js",
+          "resources/js/bootstrap.js",
+          "routes/channels.php"
+        ],
+        "source_bytes": 4038,
+        "source_sha256": "2c131c5f3a43c35c9da3423bb7c5e68afc3bd874fec29178331ae66d2d180509"
+      },
+      "skipped": null,
+      "task": "create-message"
+    },
+    {
+      "arm": "normalized-lab",
+      "considered": null,
+      "elapsed_us": [
+        67443,
+        73490,
+        64780,
+        69311
+      ],
+      "packed": {
+        "error": false,
+        "files": [
+          {
+            "bytes": 944,
+            "path": "app/Events/ChatCreated.php",
+            "sha256": "3f5d2aa2f9871baa561b9fb8027cb704fb5d314718f0a7db5fcdcb2afeeeac8c"
+          },
+          {
+            "bytes": 944,
+            "path": "app/Events/ChatUpdated.php",
+            "sha256": "acca87daaf6d5699a5f2fbf02f25b6fe4056eede6549e2d49d936e13c75f3be8"
+          },
+          {
+            "bytes": 3968,
+            "path": "app/Livewire/Chats/Save.php",
+            "sha256": "a16b088dd2588eb066bd1035982e5f6204fd1466d6ef349e9d50f09c1dd479a6"
+          }
+        ],
+        "incomplete": true,
+        "ranked": [
+          "composer.lock",
+          "app/Events/ChatCreated.php",
+          "app/Events/ChatUpdated.php",
+          "app/Livewire/Chats/Save.php"
+        ],
+        "source_bytes": 5939,
+        "source_sha256": "9a0e4d2964403135e4da1810bcf015260d412671e7aaa289249b1a2d00aa234f"
+      },
+      "skipped": null,
+      "task": "create-message"
+    },
+    {
+      "arm": "budgeted-normalized",
+      "considered": 5,
+      "elapsed_us": [
+        66358,
+        61243,
+        60667,
+        60664
+      ],
+      "packed": {
+        "error": false,
+        "files": [
+          {
+            "bytes": 944,
+            "path": "app/Events/ChatCreated.php",
+            "sha256": "3f5d2aa2f9871baa561b9fb8027cb704fb5d314718f0a7db5fcdcb2afeeeac8c"
+          },
+          {
+            "bytes": 944,
+            "path": "app/Events/ChatUpdated.php",
+            "sha256": "acca87daaf6d5699a5f2fbf02f25b6fe4056eede6549e2d49d936e13c75f3be8"
+          },
+          {
+            "bytes": 3968,
+            "path": "app/Livewire/Chats/Save.php",
+            "sha256": "a16b088dd2588eb066bd1035982e5f6204fd1466d6ef349e9d50f09c1dd479a6"
+          },
+          {
+            "bytes": 1917,
+            "path": "app/Livewire/Chats/Show.php",
+            "sha256": "0a34eee9a3e306b948119157d256df42d3d47d5c3c7200b7cdfbfd83bbe4d195"
+          }
+        ],
+        "incomplete": true,
+        "ranked": [
+          "app/Events/ChatCreated.php",
+          "app/Events/ChatUpdated.php",
+          "app/Livewire/Chats/Save.php",
+          "app/Livewire/Chats/Show.php"
+        ],
+        "source_bytes": 7885,
+        "source_sha256": "a4066e36740b93b359e64a58b1d5464d3e29d08286177ae4165f3044d21bce5f"
+      },
+      "skipped": 1,
+      "task": "create-message"
+    },
+    {
+      "arm": "flat-lexical",
+      "considered": null,
+      "elapsed_us": [
+        68436,
+        66584,
+        63428,
+        67114
+      ],
+      "packed": {
+        "error": false,
+        "files": [
+          {
+            "bytes": 3968,
+            "path": "app/Livewire/Chats/Save.php",
+            "sha256": "a16b088dd2588eb066bd1035982e5f6204fd1466d6ef349e9d50f09c1dd479a6"
+          }
+        ],
+        "incomplete": true,
+        "ranked": [
+          "tests/Unit/Livewire/Chats/ShowTest.php",
+          "app/Livewire/Chats/Save.php",
+          "config/queue.php",
+          "tests/Unit/Livewire/Chats/SaveTest.php"
+        ],
+        "source_bytes": 3995,
+        "source_sha256": "93328fab4783acf1874d1875004753bf665052db5c9f19a26f696eea084b7af6"
+      },
+      "skipped": null,
+      "task": "edit-message"
+    },
+    {
+      "arm": "production",
+      "considered": null,
+      "elapsed_us": [
+        40247,
+        41728,
+        40056,
+        42168
+      ],
+      "packed": {
+        "error": false,
+        "files": [
+          {
+            "bytes": 2708,
+            "path": "config/broadcasting.php",
+            "sha256": "b4367f60e4255936569cfb48cf5cf9b03abfe94cab9a09e0e3c46db5acbcf278"
+          },
+          {
+            "bytes": 3968,
+            "path": "app/Livewire/Chats/Save.php",
+            "sha256": "a16b088dd2588eb066bd1035982e5f6204fd1466d6ef349e9d50f09c1dd479a6"
+          }
+        ],
+        "incomplete": true,
+        "ranked": [
+          "config/broadcasting.php",
+          "app/Livewire/Chats/Save.php",
+          "app/Livewire/Chats/Show.php",
+          "composer.lock"
+        ],
+        "source_bytes": 6728,
+        "source_sha256": "eafade6ca2e53bfc61834bbf7316e6739fe0405058cbdd229dc76e0c491c4bd4"
+      },
+      "skipped": null,
+      "task": "edit-message"
+    },
+    {
+      "arm": "normalized-lab",
+      "considered": null,
+      "elapsed_us": [
+        62672,
+        54360,
+        59076,
+        54894
+      ],
+      "packed": {
+        "error": false,
+        "files": [
+          {
+            "bytes": 944,
+            "path": "app/Events/ChatUpdated.php",
+            "sha256": "acca87daaf6d5699a5f2fbf02f25b6fe4056eede6549e2d49d936e13c75f3be8"
+          },
+          {
+            "bytes": 898,
+            "path": "tests/Unit/Events/ChatUpdatedTest.php",
+            "sha256": "e58dd9cebab12d9e721ae4423b26eb8f2fb81495b669d5059785948f3695d40d"
+          },
+          {
+            "bytes": 3968,
+            "path": "app/Livewire/Chats/Save.php",
+            "sha256": "a16b088dd2588eb066bd1035982e5f6204fd1466d6ef349e9d50f09c1dd479a6"
+          },
+          {
+            "bytes": 1917,
+            "path": "app/Livewire/Chats/Show.php",
+            "sha256": "0a34eee9a3e306b948119157d256df42d3d47d5c3c7200b7cdfbfd83bbe4d195"
+          }
+        ],
+        "incomplete": true,
+        "ranked": [
+          "app/Events/ChatUpdated.php",
+          "tests/Unit/Events/ChatUpdatedTest.php",
+          "app/Livewire/Chats/Save.php",
+          "app/Livewire/Chats/Show.php"
+        ],
+        "source_bytes": 7850,
+        "source_sha256": "216a05b4645b7a0d67903851e93fb0360991fcb867e6d793b7ed23c848cdd4c3"
+      },
+      "skipped": null,
+      "task": "edit-message"
+    },
+    {
+      "arm": "budgeted-normalized",
+      "considered": 4,
+      "elapsed_us": [
+        64109,
+        59940,
+        67370,
+        58925
+      ],
+      "packed": {
+        "error": false,
+        "files": [
+          {
+            "bytes": 944,
+            "path": "app/Events/ChatUpdated.php",
+            "sha256": "acca87daaf6d5699a5f2fbf02f25b6fe4056eede6549e2d49d936e13c75f3be8"
+          },
+          {
+            "bytes": 898,
+            "path": "tests/Unit/Events/ChatUpdatedTest.php",
+            "sha256": "e58dd9cebab12d9e721ae4423b26eb8f2fb81495b669d5059785948f3695d40d"
+          },
+          {
+            "bytes": 3968,
+            "path": "app/Livewire/Chats/Save.php",
+            "sha256": "a16b088dd2588eb066bd1035982e5f6204fd1466d6ef349e9d50f09c1dd479a6"
+          },
+          {
+            "bytes": 1917,
+            "path": "app/Livewire/Chats/Show.php",
+            "sha256": "0a34eee9a3e306b948119157d256df42d3d47d5c3c7200b7cdfbfd83bbe4d195"
+          }
+        ],
+        "incomplete": true,
+        "ranked": [
+          "app/Events/ChatUpdated.php",
+          "tests/Unit/Events/ChatUpdatedTest.php",
+          "app/Livewire/Chats/Save.php",
+          "app/Livewire/Chats/Show.php"
+        ],
+        "source_bytes": 7850,
+        "source_sha256": "216a05b4645b7a0d67903851e93fb0360991fcb867e6d793b7ed23c848cdd4c3"
+      },
+      "skipped": 0,
+      "task": "edit-message"
+    },
+    {
+      "arm": "flat-lexical",
+      "considered": null,
+      "elapsed_us": [
+        69089,
+        64253,
+        63185,
+        63803
+      ],
+      "packed": {
+        "error": false,
+        "files": [
+          {
+            "bytes": 1687,
+            "path": "resources/views/pages/settings/delete-user-modal.blade.php",
+            "sha256": "86336744826c0ad4106f252ecf043fc8d3a9cef1e810909e061d3e5922f53ac1"
+          },
+          {
+            "bytes": 5317,
+            "path": "config/fortify.php",
+            "sha256": "22e74bde41839ee29e709fb0b00e63770d51e5d17f350376ac67d73360d9ae44"
+          }
+        ],
+        "incomplete": true,
+        "ranked": [
+          "resources/views/pages/settings/delete-user-modal.blade.php",
+          "tests/Unit/Livewire/Chats/ShowTest.php",
+          "config/fortify.php",
+          "config/logging.php"
+        ],
+        "source_bytes": 7082,
+        "source_sha256": "292117c7de61cdad1973f9ac287effa72dbc53d4eac0e88f269ff34ddb9a75bf"
+      },
+      "skipped": null,
+      "task": "delete-message"
+    },
+    {
+      "arm": "production",
+      "considered": null,
+      "elapsed_us": [
+        38587,
+        39768,
+        36461,
+        34853
+      ],
+      "packed": {
+        "error": false,
+        "files": [
+          {
+            "bytes": 164,
+            "path": "app/Enums/ChatFilterEnum.php",
+            "sha256": "b7a7a6e7741a1d049156be3118e1008e9464e86d3ca1e4e98294d2f881480ed0"
+          },
+          {
+            "bytes": 1517,
+            "path": "database/migrations/0001_01_01_000000_create_users_table.php",
+            "sha256": "b984044d9eb78972aa3ed8079d643aa648ea6e91b80d7a5fa6429464a83f0e2b"
+          },
+          {
+            "bytes": 1857,
+            "path": "database/migrations/0001_01_01_000002_create_jobs_table.php",
+            "sha256": "bc61e17b52b172896a8ec7a7b4ce8ac404c95e88a1b7feaa7ed7f39c452d4474"
+          },
+          {
+            "bytes": 716,
+            "path": "database/migrations/2024_09_01_114347_create_rooms_table.php",
+            "sha256": "cf6207ec802ef21ceb62aea8d1c362b5ee91590b13924fcb33c2a2816fa12d40"
+          }
+        ],
+        "incomplete": true,
+        "ranked": [
+          "app/Enums/ChatFilterEnum.php",
+          "database/migrations/0001_01_01_000000_create_users_table.php",
+          "database/migrations/0001_01_01_000002_create_jobs_table.php",
+          "database/migrations/2024_09_01_114347_create_rooms_table.php"
+        ],
+        "source_bytes": 4467,
+        "source_sha256": "9d3ae7c886b0c1a8071c4eeab35ed4b81aa124f4c1614c5d0c07911dc95006b8"
+      },
+      "skipped": null,
+      "task": "delete-message"
+    },
+    {
+      "arm": "normalized-lab",
+      "considered": null,
+      "elapsed_us": [
+        57293,
+        65757,
+        64257,
+        58863
+      ],
+      "packed": {
+        "error": false,
+        "files": [
+          {
+            "bytes": 662,
+            "path": "database/migrations/2025_04_29_155057_add_deleted_at_column_to_chats_table.php",
+            "sha256": "41cf817f4255b8cc296a2a5326e60f72f72ea9d05d7612072bbaf5c2705ea17b"
+          },
+          {
+            "bytes": 1917,
+            "path": "app/Livewire/Chats/Show.php",
+            "sha256": "0a34eee9a3e306b948119157d256df42d3d47d5c3c7200b7cdfbfd83bbe4d195"
+          }
+        ],
+        "incomplete": true,
+        "ranked": [
+          "database/migrations/2025_04_29_155057_add_deleted_at_column_to_chats_table.php",
+          "resources/views/livewire/chats/show.blade.php",
+          "tests/Unit/Livewire/Chats/ShowTest.php",
+          "app/Livewire/Chats/Show.php"
+        ],
+        "source_bytes": 2686,
+        "source_sha256": "8dba84c457619f9c64df9bbfb0730e9483272a5cafd5ae1f7c3750bb063d2dd1"
+      },
+      "skipped": null,
+      "task": "delete-message"
+    },
+    {
+      "arm": "budgeted-normalized",
+      "considered": 7,
+      "elapsed_us": [
+        68164,
+        57953,
+        57365,
+        56501
+      ],
+      "packed": {
+        "error": false,
+        "files": [
+          {
+            "bytes": 662,
+            "path": "database/migrations/2025_04_29_155057_add_deleted_at_column_to_chats_table.php",
+            "sha256": "41cf817f4255b8cc296a2a5326e60f72f72ea9d05d7612072bbaf5c2705ea17b"
+          },
+          {
+            "bytes": 1917,
+            "path": "app/Livewire/Chats/Show.php",
+            "sha256": "0a34eee9a3e306b948119157d256df42d3d47d5c3c7200b7cdfbfd83bbe4d195"
+          },
+          {
+            "bytes": 1972,
+            "path": "app/Models/Chat.php",
+            "sha256": "af3ef8bbf93226c7a0d360beeb5e8441a45babe1c8730e681f8e497784dc0f3b"
+          },
+          {
+            "bytes": 825,
+            "path": "database/migrations/2024_09_01_132337_create_chats_table.php",
+            "sha256": "b48a71715bfa866545b89d869aed9a9be0d41c64d4fc03f8d0a66202b6f5e0f1"
+          }
+        ],
+        "incomplete": true,
+        "ranked": [
+          "database/migrations/2025_04_29_155057_add_deleted_at_column_to_chats_table.php",
+          "app/Livewire/Chats/Show.php",
+          "app/Models/Chat.php",
+          "database/migrations/2024_09_01_132337_create_chats_table.php"
+        ],
+        "source_bytes": 5566,
+        "source_sha256": "74463c497263788ad08ead5a3c2c8c17bd60d1bf50d93a49524631b70fbe2c4f"
+      },
+      "skipped": 3,
+      "task": "delete-message"
+    },
+    {
+      "arm": "flat-lexical",
+      "considered": null,
+      "elapsed_us": [
+        63871,
+        68108,
+        66974,
+        61713
+      ],
+      "packed": {
+        "error": false,
+        "files": [
+          {
+            "bytes": 7139,
+            "path": "tests/Unit/Livewire/Chats/IndexTest.php",
+            "sha256": "6bc40bc660c3a067c9aabf531a5be43d781fac384a71dc06fbc3745a0f85f95a"
+          }
+        ],
+        "incomplete": true,
+        "ranked": [
+          "tests/Unit/Livewire/Chats/ShowTest.php",
+          "config/session.php",
+          "tests/Unit/Livewire/Chats/IndexTest.php",
+          "tests/Unit/Livewire/Rooms/RoomProfileTest.php"
+        ],
+        "source_bytes": 7178,
+        "source_sha256": "25e695d5f0e5ad7d2e4c2125f391f390a23ea96b7ced52d22f4ca62238731156"
+      },
+      "skipped": null,
+      "task": "favorite-toggle"
+    },
+    {
+      "arm": "production",
+      "considered": null,
+      "elapsed_us": [
+        35241,
+        36415,
+        38879,
+        37921
+      ],
+      "packed": {
+        "error": false,
+        "files": [
+          {
+            "bytes": 7008,
+            "path": "config/database.php",
+            "sha256": "180f274ee2d6d052d2b02fdd383a322a64506c0f002274131f52f5dfe3654fb8"
+          },
+          {
+            "bytes": 782,
+            "path": "database/migrations/2025_06_01_152552_create_chat_user_favourites_table.php",
+            "sha256": "a9bf3a383306ab381db1d8dea17f806066cf7435f99fe6aebe9bce7c54988840"
+          }
+        ],
+        "incomplete": true,
+        "ranked": [
+          "config/database.php",
+          "database/migrations/2025_06_01_152552_create_chat_user_favourites_table.php",
+          "database/seeders/DatabaseSeeder.php",
+          "database/factories/ChatFactory.php"
+        ],
+        "source_bytes": 7886,
+        "source_sha256": "d054213c3414d57eb7de9c8ec5100d89ef927220e3d12671a58978d806709c58"
+      },
+      "skipped": null,
+      "task": "favorite-toggle"
+    },
+    {
+      "arm": "normalized-lab",
+      "considered": null,
+      "elapsed_us": [
+        57051,
+        62602,
+        59952,
+        66384
+      ],
+      "packed": {
+        "error": false,
+        "files": [
+          {
+            "bytes": 7139,
+            "path": "tests/Unit/Livewire/Chats/IndexTest.php",
+            "sha256": "6bc40bc660c3a067c9aabf531a5be43d781fac384a71dc06fbc3745a0f85f95a"
+          },
+          {
+            "bytes": 782,
+            "path": "database/migrations/2025_06_01_152552_create_chat_user_favourites_table.php",
+            "sha256": "a9bf3a383306ab381db1d8dea17f806066cf7435f99fe6aebe9bce7c54988840"
+          }
+        ],
+        "incomplete": true,
+        "ranked": [
+          "tests/Unit/Livewire/Chats/IndexTest.php",
+          "tests/Unit/Livewire/Chats/ShowTest.php",
+          "app/Models/Chat.php",
+          "database/migrations/2025_06_01_152552_create_chat_user_favourites_table.php"
+        ],
+        "source_bytes": 8037,
+        "source_sha256": "2f2ad852d2917774afb53bd62dcff2101609d9f751e62d8f6ea5ff6a434e80ee"
+      },
+      "skipped": null,
+      "task": "favorite-toggle"
+    },
+    {
+      "arm": "budgeted-normalized",
+      "considered": 32,
+      "elapsed_us": [
+        61228,
+        57514,
+        68360,
+        63551
+      ],
+      "packed": {
+        "error": false,
+        "files": [
+          {
+            "bytes": 7139,
+            "path": "tests/Unit/Livewire/Chats/IndexTest.php",
+            "sha256": "6bc40bc660c3a067c9aabf531a5be43d781fac384a71dc06fbc3745a0f85f95a"
+          },
+          {
+            "bytes": 782,
+            "path": "database/migrations/2025_06_01_152552_create_chat_user_favourites_table.php",
+            "sha256": "a9bf3a383306ab381db1d8dea17f806066cf7435f99fe6aebe9bce7c54988840"
+          }
+        ],
+        "incomplete": true,
+        "ranked": [
+          "tests/Unit/Livewire/Chats/IndexTest.php",
+          "database/migrations/2025_06_01_152552_create_chat_user_favourites_table.php"
+        ],
+        "source_bytes": 8037,
+        "source_sha256": "2f2ad852d2917774afb53bd62dcff2101609d9f751e62d8f6ea5ff6a434e80ee"
+      },
+      "skipped": 30,
+      "task": "favorite-toggle"
+    },
+    {
+      "arm": "flat-lexical",
+      "considered": null,
+      "elapsed_us": [
+        64299,
+        63326,
+        62295,
+        62837
+      ],
+      "packed": {
+        "error": false,
+        "files": [
+          {
+            "bytes": 7139,
+            "path": "tests/Unit/Livewire/Chats/IndexTest.php",
+            "sha256": "6bc40bc660c3a067c9aabf531a5be43d781fac384a71dc06fbc3745a0f85f95a"
+          }
+        ],
+        "incomplete": true,
+        "ranked": [
+          "tests/Unit/Livewire/Chats/IndexTest.php",
+          "config/fortify.php",
+          "config/session.php",
+          "resources/views/livewire/chats/index.blade.php"
+        ],
+        "source_bytes": 7178,
+        "source_sha256": "25e695d5f0e5ad7d2e4c2125f391f390a23ea96b7ced52d22f4ca62238731156"
+      },
+      "skipped": null,
+      "task": "favorite-filter"
+    },
+    {
+      "arm": "production",
+      "considered": null,
+      "elapsed_us": [
+        35591,
+        36277,
+        35885,
+        34613
+      ],
+      "packed": {
+        "error": false,
+        "files": [
+          {
+            "bytes": 164,
+            "path": "app/Enums/ChatFilterEnum.php",
+            "sha256": "b7a7a6e7741a1d049156be3118e1008e9464e86d3ca1e4e98294d2f881480ed0"
+          },
+          {
+            "bytes": 4078,
+            "path": "composer.json",
+            "sha256": "209b0120baf58cae561a429bb3b3e677530e1c6ff66dbbb105dc90164d8f5ca0"
+          }
+        ],
+        "incomplete": true,
+        "ranked": [
+          "app/Enums/ChatFilterEnum.php",
+          "resources/views/livewire/chats/index.blade.php",
+          "composer.json",
+          "config/app.php"
+        ],
+        "source_bytes": 4285,
+        "source_sha256": "05e3b0d313acf9c9338fe96cb8f7a72405817f1c96f758b25b7150c4741a10bb"
+      },
+      "skipped": null,
+      "task": "favorite-filter"
+    },
+    {
+      "arm": "normalized-lab",
+      "considered": null,
+      "elapsed_us": [
+        63797,
+        64075,
+        57241,
+        63356
+      ],
+      "packed": {
+        "error": false,
+        "files": [
+          {
+            "bytes": 164,
+            "path": "app/Enums/ChatFilterEnum.php",
+            "sha256": "b7a7a6e7741a1d049156be3118e1008e9464e86d3ca1e4e98294d2f881480ed0"
+          },
+          {
+            "bytes": 7139,
+            "path": "tests/Unit/Livewire/Chats/IndexTest.php",
+            "sha256": "6bc40bc660c3a067c9aabf531a5be43d781fac384a71dc06fbc3745a0f85f95a"
+          }
+        ],
+        "incomplete": true,
+        "ranked": [
+          "app/Enums/ChatFilterEnum.php",
+          "tests/Unit/Livewire/Chats/IndexTest.php",
+          "app/Livewire/Chats/Index.php",
+          "resources/views/livewire/chats/index.blade.php"
+        ],
+        "source_bytes": 7372,
+        "source_sha256": "4b7da9098ecbb087cd208411fa826556cf0e9bba9617e2294938b32e8e3926bf"
+      },
+      "skipped": null,
+      "task": "favorite-filter"
+    },
+    {
+      "arm": "budgeted-normalized",
+      "considered": 32,
+      "elapsed_us": [
+        64674,
+        65855,
+        67935,
+        67598
+      ],
+      "packed": {
+        "error": false,
+        "files": [
+          {
+            "bytes": 164,
+            "path": "app/Enums/ChatFilterEnum.php",
+            "sha256": "b7a7a6e7741a1d049156be3118e1008e9464e86d3ca1e4e98294d2f881480ed0"
+          },
+          {
+            "bytes": 7139,
+            "path": "tests/Unit/Livewire/Chats/IndexTest.php",
+            "sha256": "6bc40bc660c3a067c9aabf531a5be43d781fac384a71dc06fbc3745a0f85f95a"
+          },
+          {
+            "bytes": 595,
+            "path": "database/factories/ChatFactory.php",
+            "sha256": "a06f0d05f52c7fab3eedaadbfcdb9d8412ac6cc6aecbab28323817c73d81862c"
+          }
+        ],
+        "incomplete": true,
+        "ranked": [
+          "app/Enums/ChatFilterEnum.php",
+          "tests/Unit/Livewire/Chats/IndexTest.php",
+          "database/factories/ChatFactory.php"
+        ],
+        "source_bytes": 8003,
+        "source_sha256": "2c5b7cc6592da428b926d10bfa68235c25c8a8b528ee0706a211ba95963399d0"
+      },
+      "skipped": 29,
+      "task": "favorite-filter"
+    },
+    {
+      "arm": "flat-lexical",
+      "considered": null,
+      "elapsed_us": [
+        60885,
+        64807,
+        62831,
+        61800
+      ],
+      "packed": {
+        "error": false,
+        "files": [
+          {
+            "bytes": 4066,
+            "path": "config/auth.php",
+            "sha256": "4c3c04aea0426b878bafe2e873a1d16b1df56be4d8e2060d9e16367bb8b0b059"
+          }
+        ],
+        "incomplete": true,
+        "ranked": [
+          "config/session.php",
+          "config/auth.php",
+          "config/queue.php",
+          "tests/Unit/Livewire/Chats/IndexTest.php"
+        ],
+        "source_bytes": 4081,
+        "source_sha256": "435fda602febdac061dd7a04ffd9970d223d21cb5ba17936e347415e568a9618"
+      },
+      "skipped": null,
+      "task": "create-room"
+    },
+    {
+      "arm": "production",
+      "considered": null,
+      "elapsed_us": [
+        38501,
+        41131,
+        44434,
+        42310
+      ],
+      "packed": {
+        "error": false,
+        "files": [
+          {
+            "bytes": 1709,
+            "path": "tests/Feature/AddMembersTest.php",
+            "sha256": "953908a8da3228fd415e3c05f6ebaada8981e5843f3ae9b0bf79d04e856b1276"
+          },
+          {
+            "bytes": 1839,
+            "path": "tests/Feature/ChatsTest.php",
+            "sha256": "a27c3b57a5ec805260d03b07853145ee32234662506e32016d158433cbc5be42"
+          }
+        ],
+        "incomplete": true,
+        "ranked": [
+          "composer.lock",
+          "tests/Feature/AddMembersTest.php",
+          "tests/Feature/ChatsTest.php",
+          "tests/Unit/Livewire/Chats/IndexTest.php"
+        ],
+        "source_bytes": 3609,
+        "source_sha256": "7678b23c2202cf3005a58cc850b3ebbd3b0e51efc6f3dc96defdaed67a4b786e"
+      },
+      "skipped": null,
+      "task": "create-room"
+    },
+    {
+      "arm": "normalized-lab",
+      "considered": null,
+      "elapsed_us": [
+        62356,
+        63856,
+        57563,
+        66599
+      ],
+      "packed": {
+        "error": false,
+        "files": [
+          {
+            "bytes": 1517,
+            "path": "database/migrations/0001_01_01_000000_create_users_table.php",
+            "sha256": "b984044d9eb78972aa3ed8079d643aa648ea6e91b80d7a5fa6429464a83f0e2b"
+          },
+          {
+            "bytes": 991,
+            "path": "database/migrations/2025_08_14_170933_add_two_factor_columns_to_users_table.php",
+            "sha256": "e75624c9154f8c7c950faf7d9ddf2fd8a365a1d51ab07fa91b2c1c862e79eac7"
+          },
+          {
+            "bytes": 699,
+            "path": "database/migrations/2024_09_01_122615_create_members_table.php",
+            "sha256": "225814eca377b6efe484f3df3ccb28589eb5220a1ec4222f0034d41ab0c4508b"
+          },
+          {
+            "bytes": 2550,
+            "path": "app/Livewire/Rooms/RoomProfile.php",
+            "sha256": "66d53b0a8cc2fd6ae6464df7a9e74cc1187f8566298c704111ce317792c50437"
+          }
+        ],
+        "incomplete": true,
+        "ranked": [
+          "database/migrations/0001_01_01_000000_create_users_table.php",
+          "database/migrations/2025_08_14_170933_add_two_factor_columns_to_users_table.php",
+          "database/migrations/2024_09_01_122615_create_members_table.php",
+          "app/Livewire/Rooms/RoomProfile.php"
+        ],
+        "source_bytes": 5998,
+        "source_sha256": "a199e36189d2da85d51014fb6b03561a7def614f004c89a53ac6e5db85739b60"
+      },
+      "skipped": null,
+      "task": "create-room"
+    },
+    {
+      "arm": "budgeted-normalized",
+      "considered": 4,
+      "elapsed_us": [
+        61879,
+        62940,
+        66294,
+        59952
+      ],
+      "packed": {
+        "error": false,
+        "files": [
+          {
+            "bytes": 1517,
+            "path": "database/migrations/0001_01_01_000000_create_users_table.php",
+            "sha256": "b984044d9eb78972aa3ed8079d643aa648ea6e91b80d7a5fa6429464a83f0e2b"
+          },
+          {
+            "bytes": 991,
+            "path": "database/migrations/2025_08_14_170933_add_two_factor_columns_to_users_table.php",
+            "sha256": "e75624c9154f8c7c950faf7d9ddf2fd8a365a1d51ab07fa91b2c1c862e79eac7"
+          },
+          {
+            "bytes": 699,
+            "path": "database/migrations/2024_09_01_122615_create_members_table.php",
+            "sha256": "225814eca377b6efe484f3df3ccb28589eb5220a1ec4222f0034d41ab0c4508b"
+          },
+          {
+            "bytes": 2550,
+            "path": "app/Livewire/Rooms/RoomProfile.php",
+            "sha256": "66d53b0a8cc2fd6ae6464df7a9e74cc1187f8566298c704111ce317792c50437"
+          }
+        ],
+        "incomplete": true,
+        "ranked": [
+          "database/migrations/0001_01_01_000000_create_users_table.php",
+          "database/migrations/2025_08_14_170933_add_two_factor_columns_to_users_table.php",
+          "database/migrations/2024_09_01_122615_create_members_table.php",
+          "app/Livewire/Rooms/RoomProfile.php"
+        ],
+        "source_bytes": 5998,
+        "source_sha256": "a199e36189d2da85d51014fb6b03561a7def614f004c89a53ac6e5db85739b60"
+      },
+      "skipped": 0,
+      "task": "create-room"
+    },
+    {
+      "arm": "flat-lexical",
+      "considered": null,
+      "elapsed_us": [
+        67313,
+        64815,
+        63924,
+        63385
+      ],
+      "packed": {
+        "error": false,
+        "files": [
+          {
+            "bytes": 6558,
+            "path": "resources/views/livewire/rooms/index.blade.php",
+            "sha256": "1c0f53b2bd51015f7d7038b8ebf01da2f0f5a90d8b86da7810eeb476bcf1ac6f"
+          }
+        ],
+        "incomplete": true,
+        "ranked": [
+          "resources/views/livewire/rooms/index.blade.php",
+          "tests/Unit/Livewire/Rooms/IndexTest.php",
+          "app/Livewire/Rooms/Index.php",
+          "config/queue.php"
+        ],
+        "source_bytes": 6604,
+        "source_sha256": "aa6b83d4b665c8e6df23e403ba3ce5ef872e49ab1e11d48dadadd84c51414846"
+      },
+      "skipped": null,
+      "task": "room-search"
+    },
+    {
+      "arm": "production",
+      "considered": null,
+      "elapsed_us": [
+        37088,
+        39702,
+        37488,
+        36235
+      ],
+      "packed": {
+        "error": false,
+        "files": [
+          {
+            "bytes": 4486,
+            "path": "resources/views/pages/settings/two-factor/recovery-codes.blade.php",
+            "sha256": "c6744b81a452d32a9d1051602c7e693d936deb74218e0ef1d398c47c5dbbc6b5"
+          },
+          {
+            "bytes": 3202,
+            "path": "README.md",
+            "sha256": "0420685f6ac1c1b1cc57c26da554cdb6ea6fc621cc2752ac25aede043990fead"
+          }
+        ],
+        "incomplete": true,
+        "ranked": [
+          "resources/views/livewire/rooms/room-profile.blade.php",
+          "resources/views/pages/settings/two-factor-setup-modal.blade.php",
+          "resources/views/pages/settings/two-factor/recovery-codes.blade.php",
+          "README.md"
+        ],
+        "source_bytes": 7765,
+        "source_sha256": "0629b989ec79f116e5220c3c16d519788a747777969ac7cb35f2c9159d29ede5"
+      },
+      "skipped": null,
+      "task": "room-search"
+    },
+    {
+      "arm": "normalized-lab",
+      "considered": null,
+      "elapsed_us": [
+        54158,
+        62775,
+        58421,
+        61936
+      ],
+      "packed": {
+        "error": false,
+        "files": [
+          {
+            "bytes": 1700,
+            "path": "app/Livewire/Rooms/Index.php",
+            "sha256": "71df60d0b4c439402b7a7790a5e99506ad23bf0071c3d8bd51538968bd540678"
+          },
+          {
+            "bytes": 716,
+            "path": "database/migrations/2024_09_01_114347_create_rooms_table.php",
+            "sha256": "cf6207ec802ef21ceb62aea8d1c362b5ee91590b13924fcb33c2a2816fa12d40"
+          },
+          {
+            "bytes": 643,
+            "path": "database/migrations/2026_09_04_112235_add_image_column_to_rooms_table.php",
+            "sha256": "5a3c94cb32ba4c13f0365dc30dcf8856bf824358a8813e5b85578e247ccd6e5e"
+          }
+        ],
+        "incomplete": true,
+        "ranked": [
+          "resources/views/livewire/rooms/room-profile.blade.php",
+          "app/Livewire/Rooms/Index.php",
+          "database/migrations/2024_09_01_114347_create_rooms_table.php",
+          "database/migrations/2026_09_04_112235_add_image_column_to_rooms_table.php"
+        ],
+        "source_bytes": 3224,
+        "source_sha256": "039c691b524a04b8c0af3e5a592443846370d3ac6b4ef4a0d23b149697fa2507"
+      },
+      "skipped": null,
+      "task": "room-search"
+    },
+    {
+      "arm": "budgeted-normalized",
+      "considered": 7,
+      "elapsed_us": [
+        65413,
+        66559,
+        60644,
+        57595
+      ],
+      "packed": {
+        "error": false,
+        "files": [
+          {
+            "bytes": 1700,
+            "path": "app/Livewire/Rooms/Index.php",
+            "sha256": "71df60d0b4c439402b7a7790a5e99506ad23bf0071c3d8bd51538968bd540678"
+          },
+          {
+            "bytes": 716,
+            "path": "database/migrations/2024_09_01_114347_create_rooms_table.php",
+            "sha256": "cf6207ec802ef21ceb62aea8d1c362b5ee91590b13924fcb33c2a2816fa12d40"
+          },
+          {
+            "bytes": 643,
+            "path": "database/migrations/2026_09_04_112235_add_image_column_to_rooms_table.php",
+            "sha256": "5a3c94cb32ba4c13f0365dc30dcf8856bf824358a8813e5b85578e247ccd6e5e"
+          },
+          {
+            "bytes": 2689,
+            "path": "tests/Unit/Livewire/Rooms/IndexTest.php",
+            "sha256": "a26f87ad9506e8b5a5618dd1b6505db269d9b586330bea0db72e38634c3b37b9"
+          }
+        ],
+        "incomplete": true,
+        "ranked": [
+          "app/Livewire/Rooms/Index.php",
+          "database/migrations/2024_09_01_114347_create_rooms_table.php",
+          "database/migrations/2026_09_04_112235_add_image_column_to_rooms_table.php",
+          "tests/Unit/Livewire/Rooms/IndexTest.php"
+        ],
+        "source_bytes": 5954,
+        "source_sha256": "b71c97d51681ca6a26e393c3d08a554a97e0d96598f222adb1b9998104142627"
+      },
+      "skipped": 3,
+      "task": "room-search"
+    },
+    {
+      "arm": "flat-lexical",
+      "considered": null,
+      "elapsed_us": [
+        66174,
+        62302,
+        60358,
+        62597
+      ],
+      "packed": {
+        "error": false,
+        "files": [
+          {
+            "bytes": 1904,
+            "path": "app/Models/Room.php",
+            "sha256": "e12c9ef5754275e367ed9b86315940cebdfe3de079b1a9d48e076dafcf8fc1d6"
+          },
+          {
+            "bytes": 2145,
+            "path": "app/Models/User.php",
+            "sha256": "884f57f3b5d50f19fb5cd8ee39b956bfb9b2e301843d8f26a8a373c316e4592a"
+          },
+          {
+            "bytes": 2550,
+            "path": "app/Livewire/Rooms/RoomProfile.php",
+            "sha256": "66d53b0a8cc2fd6ae6464df7a9e74cc1187f8566298c704111ce317792c50437"
+          }
+        ],
+        "incomplete": true,
+        "ranked": [
+          "app/Models/Room.php",
+          "app/Models/User.php",
+          "tests/Unit/Livewire/Rooms/RoomProfileTest.php",
+          "app/Livewire/Rooms/RoomProfile.php"
+        ],
+        "source_bytes": 6675,
+        "source_sha256": "bf03bc0195be8b1982a09a1f0b3fb7602b03aa7e3af2d01f30dc9e649a7f6c16"
+      },
+      "skipped": null,
+      "task": "profile-permission"
+    },
+    {
+      "arm": "production",
+      "considered": null,
+      "elapsed_us": [
+        37706,
+        34018,
+        33281,
+        36175
+      ],
+      "packed": {
+        "error": false,
+        "files": [
+          {
+            "bytes": 1672,
+            "path": "app/Livewire/Rooms/AddMembers.php",
+            "sha256": "a0eec6618c92d4aa3afe47cff31c663645af723b04685e6702bbf6a95f78d938"
+          },
+          {
+            "bytes": 699,
+            "path": "database/migrations/2024_09_01_122615_create_members_table.php",
+            "sha256": "225814eca377b6efe484f3df3ccb28589eb5220a1ec4222f0034d41ab0c4508b"
+          },
+          {
+            "bytes": 935,
+            "path": "resources/views/livewire/rooms/add-members.blade.php",
+            "sha256": "ad6afcf6afb1acefbd90ea1bc1d1fb9c38cf4385082a8f6a7a95cb7e1e5209dc"
+          },
+          {
+            "bytes": 1709,
+            "path": "tests/Feature/AddMembersTest.php",
+            "sha256": "953908a8da3228fd415e3c05f6ebaada8981e5843f3ae9b0bf79d04e856b1276"
+          }
+        ],
+        "incomplete": true,
+        "ranked": [
+          "app/Livewire/Rooms/AddMembers.php",
+          "database/migrations/2024_09_01_122615_create_members_table.php",
+          "resources/views/livewire/rooms/add-members.blade.php",
+          "tests/Feature/AddMembersTest.php"
+        ],
+        "source_bytes": 5200,
+        "source_sha256": "f94954ef1b2e9a6373ac6e50a4f2524501e8fbb4fa42801f6fb6041b89d4a2ab"
+      },
+      "skipped": null,
+      "task": "profile-permission"
+    },
+    {
+      "arm": "normalized-lab",
+      "considered": null,
+      "elapsed_us": [
+        65723,
+        58687,
+        57295,
+        52241
+      ],
+      "packed": {
+        "error": false,
+        "files": [
+          {
+            "bytes": 2550,
+            "path": "app/Livewire/Rooms/RoomProfile.php",
+            "sha256": "66d53b0a8cc2fd6ae6464df7a9e74cc1187f8566298c704111ce317792c50437"
+          },
+          {
+            "bytes": 1672,
+            "path": "app/Livewire/Rooms/AddMembers.php",
+            "sha256": "a0eec6618c92d4aa3afe47cff31c663645af723b04685e6702bbf6a95f78d938"
+          }
+        ],
+        "incomplete": true,
+        "ranked": [
+          "app/Livewire/Rooms/RoomProfile.php",
+          "app/Livewire/Rooms/AddMembers.php",
+          "resources/views/livewire/rooms/room-profile.blade.php",
+          "tests/Unit/Livewire/Rooms/RoomProfileTest.php"
+        ],
+        "source_bytes": 4291,
+        "source_sha256": "7fac2e1cfbcb61e09e8d170cdc302b6e2a299a168512ee374c50c75ab5081a7d"
+      },
+      "skipped": null,
+      "task": "profile-permission"
+    },
+    {
+      "arm": "budgeted-normalized",
+      "considered": 6,
+      "elapsed_us": [
+        56324,
+        60653,
+        54201,
+        61000
+      ],
+      "packed": {
+        "error": false,
+        "files": [
+          {
+            "bytes": 2550,
+            "path": "app/Livewire/Rooms/RoomProfile.php",
+            "sha256": "66d53b0a8cc2fd6ae6464df7a9e74cc1187f8566298c704111ce317792c50437"
+          },
+          {
+            "bytes": 1672,
+            "path": "app/Livewire/Rooms/AddMembers.php",
+            "sha256": "a0eec6618c92d4aa3afe47cff31c663645af723b04685e6702bbf6a95f78d938"
+          },
+          {
+            "bytes": 699,
+            "path": "database/migrations/2024_09_01_122615_create_members_table.php",
+            "sha256": "225814eca377b6efe484f3df3ccb28589eb5220a1ec4222f0034d41ab0c4508b"
+          },
+          {
+            "bytes": 1709,
+            "path": "tests/Feature/AddMembersTest.php",
+            "sha256": "953908a8da3228fd415e3c05f6ebaada8981e5843f3ae9b0bf79d04e856b1276"
+          }
+        ],
+        "incomplete": true,
+        "ranked": [
+          "app/Livewire/Rooms/RoomProfile.php",
+          "app/Livewire/Rooms/AddMembers.php",
+          "database/migrations/2024_09_01_122615_create_members_table.php",
+          "tests/Feature/AddMembersTest.php"
+        ],
+        "source_bytes": 6797,
+        "source_sha256": "c4228ae84434be0e4cbb138f3de24fb6f89b0adaf33bd785e9891d199e36d5ef"
+      },
+      "skipped": 2,
+      "task": "profile-permission"
+    },
+    {
+      "arm": "flat-lexical",
+      "considered": null,
+      "elapsed_us": [
+        67374,
+        64001,
+        63043,
+        64169
+      ],
+      "packed": {
+        "error": false,
+        "files": [
+          {
+            "bytes": 7139,
+            "path": "tests/Unit/Livewire/Chats/IndexTest.php",
+            "sha256": "6bc40bc660c3a067c9aabf531a5be43d781fac384a71dc06fbc3745a0f85f95a"
+          }
+        ],
+        "incomplete": true,
+        "ranked": [
+          "config/session.php",
+          "tests/Unit/Livewire/Chats/IndexTest.php",
+          "tests/Unit/Livewire/Rooms/RoomProfileTest.php",
+          "config/app.php"
+        ],
+        "source_bytes": 7178,
+        "source_sha256": "25e695d5f0e5ad7d2e4c2125f391f390a23ea96b7ced52d22f4ca62238731156"
+      },
+      "skipped": null,
+      "task": "profile-image"
+    },
+    {
+      "arm": "production",
+      "considered": null,
+      "elapsed_us": [
+        35959,
+        34188,
+        35730,
+        37773
+      ],
+      "packed": {
+        "error": false,
+        "files": [
+          {
+            "bytes": 1456,
+            "path": "app/Livewire/Rooms/Create.php",
+            "sha256": "f07254cd386756142bfb3ddbeb0a6890dfcb76a9c98fd673d7c4f1b59a522477"
+          },
+          {
+            "bytes": 4299,
+            "path": "config/app.php",
+            "sha256": "26e0b8bafbf7b33bff6cb14ccb76905329c998e50cb2a208f37b1a6cfabc2e24"
+          }
+        ],
+        "incomplete": true,
+        "ranked": [
+          "app/Livewire/Rooms/Create.php",
+          "config/app.php",
+          "config/cache.php",
+          "config/queue.php"
+        ],
+        "source_bytes": 5800,
+        "source_sha256": "52b6dee8d45d7ac0e0c0d7769ea34a4c17ce1eeae0bda3356d12ca460bc4fcd5"
+      },
+      "skipped": null,
+      "task": "profile-image"
+    },
+    {
+      "arm": "normalized-lab",
+      "considered": null,
+      "elapsed_us": [
+        53347,
+        63422,
+        54701,
+        62869
+      ],
+      "packed": {
+        "error": false,
+        "files": [
+          {
+            "bytes": 643,
+            "path": "database/migrations/2026_09_04_112235_add_image_column_to_rooms_table.php",
+            "sha256": "5a3c94cb32ba4c13f0365dc30dcf8856bf824358a8813e5b85578e247ccd6e5e"
+          },
+          {
+            "bytes": 4815,
+            "path": "tests/Unit/Livewire/Rooms/RoomProfileTest.php",
+            "sha256": "1937a601828e67d29590b7d56bd0dee7c63259b7495e26797ff5e6ff7457a1bd"
+          },
+          {
+            "bytes": 2550,
+            "path": "app/Livewire/Rooms/RoomProfile.php",
+            "sha256": "66d53b0a8cc2fd6ae6464df7a9e74cc1187f8566298c704111ce317792c50437"
+          }
+        ],
+        "incomplete": true,
+        "ranked": [
+          "database/migrations/2026_09_04_112235_add_image_column_to_rooms_table.php",
+          "tests/Unit/Livewire/Rooms/RoomProfileTest.php",
+          "app/Livewire/Rooms/RoomProfile.php",
+          "resources/views/livewire/rooms/room-profile.blade.php"
+        ],
+        "source_bytes": 8164,
+        "source_sha256": "53bbb62a66d5b8df2fec300eb560ff442aa0707efda1295539864e67559147bc"
+      },
+      "skipped": null,
+      "task": "profile-image"
+    },
+    {
+      "arm": "budgeted-normalized",
+      "considered": 32,
+      "elapsed_us": [
+        68665,
+        65144,
+        62569,
+        68446
+      ],
+      "packed": {
+        "error": false,
+        "files": [
+          {
+            "bytes": 643,
+            "path": "database/migrations/2026_09_04_112235_add_image_column_to_rooms_table.php",
+            "sha256": "5a3c94cb32ba4c13f0365dc30dcf8856bf824358a8813e5b85578e247ccd6e5e"
+          },
+          {
+            "bytes": 4815,
+            "path": "tests/Unit/Livewire/Rooms/RoomProfileTest.php",
+            "sha256": "1937a601828e67d29590b7d56bd0dee7c63259b7495e26797ff5e6ff7457a1bd"
+          },
+          {
+            "bytes": 2550,
+            "path": "app/Livewire/Rooms/RoomProfile.php",
+            "sha256": "66d53b0a8cc2fd6ae6464df7a9e74cc1187f8566298c704111ce317792c50437"
+          }
+        ],
+        "incomplete": true,
+        "ranked": [
+          "database/migrations/2026_09_04_112235_add_image_column_to_rooms_table.php",
+          "tests/Unit/Livewire/Rooms/RoomProfileTest.php",
+          "app/Livewire/Rooms/RoomProfile.php"
+        ],
+        "source_bytes": 8164,
+        "source_sha256": "53bbb62a66d5b8df2fec300eb560ff442aa0707efda1295539864e67559147bc"
+      },
+      "skipped": 29,
+      "task": "profile-image"
+    },
+    {
+      "arm": "flat-lexical",
+      "considered": null,
+      "elapsed_us": [
+        67073,
+        62847,
+        63322,
+        63725
+      ],
+      "packed": {
+        "error": false,
+        "files": [
+          {
+            "bytes": 4066,
+            "path": "config/auth.php",
+            "sha256": "4c3c04aea0426b878bafe2e873a1d16b1df56be4d8e2060d9e16367bb8b0b059"
+          }
+        ],
+        "incomplete": true,
+        "ranked": [
+          "config/session.php",
+          "config/auth.php",
+          "tests/Unit/Livewire/Chats/IndexTest.php",
+          "tests/Unit/Livewire/Rooms/RoomProfileTest.php"
+        ],
+        "source_bytes": 4081,
+        "source_sha256": "435fda602febdac061dd7a04ffd9970d223d21cb5ba17936e347415e568a9618"
+      },
+      "skipped": null,
+      "task": "add-members"
+    },
+    {
+      "arm": "production",
+      "considered": null,
+      "elapsed_us": [
+        35319,
+        34042,
+        38193,
+        34490
+      ],
+      "packed": {
+        "error": false,
+        "files": [
+          {
+            "bytes": 1456,
+            "path": "app/Livewire/Rooms/Create.php",
+            "sha256": "f07254cd386756142bfb3ddbeb0a6890dfcb76a9c98fd673d7c4f1b59a522477"
+          },
+          {
+            "bytes": 4374,
+            "path": "resources/css/app.css",
+            "sha256": "423a586f787bba08ebb4cb5904b9fe21a8919faa20d8718f4f5c1835e00e7194"
+          }
+        ],
+        "incomplete": true,
+        "ranked": [
+          "app/Livewire/Rooms/Create.php",
+          "resources/css/app.css",
+          "resources/css/choices-custom.css",
+          "resources/views/pages/settings/profile.blade.php"
+        ],
+        "source_bytes": 5882,
+        "source_sha256": "f2b338dd8f703ddcbc97dcfc8d3a986f542cba77e5b987b9bed120a7a9a46cf4"
+      },
+      "skipped": null,
+      "task": "add-members"
+    },
+    {
+      "arm": "normalized-lab",
+      "considered": null,
+      "elapsed_us": [
+        63232,
+        60758,
+        65012,
+        59846
+      ],
+      "packed": {
+        "error": false,
+        "files": [
+          {
+            "bytes": 1672,
+            "path": "app/Livewire/Rooms/AddMembers.php",
+            "sha256": "a0eec6618c92d4aa3afe47cff31c663645af723b04685e6702bbf6a95f78d938"
+          },
+          {
+            "bytes": 1709,
+            "path": "tests/Feature/AddMembersTest.php",
+            "sha256": "953908a8da3228fd415e3c05f6ebaada8981e5843f3ae9b0bf79d04e856b1276"
+          },
+          {
+            "bytes": 1455,
+            "path": "tests/Unit/Livewire/Rooms/AddMembersTest.php",
+            "sha256": "f3be7803e16ec6f75a0f87bc754026e3c306a24bd3579f783866d2d1040338b9"
+          },
+          {
+            "bytes": 699,
+            "path": "database/migrations/2024_09_01_122615_create_members_table.php",
+            "sha256": "225814eca377b6efe484f3df3ccb28589eb5220a1ec4222f0034d41ab0c4508b"
+          }
+        ],
+        "incomplete": true,
+        "ranked": [
+          "app/Livewire/Rooms/AddMembers.php",
+          "tests/Feature/AddMembersTest.php",
+          "tests/Unit/Livewire/Rooms/AddMembersTest.php",
+          "database/migrations/2024_09_01_122615_create_members_table.php"
+        ],
+        "source_bytes": 5712,
+        "source_sha256": "ec2474afcfb25f1ba294920397df50ea6fa06e58e124ba77e60c411ab9d97e2d"
+      },
+      "skipped": null,
+      "task": "add-members"
+    },
+    {
+      "arm": "budgeted-normalized",
+      "considered": 4,
+      "elapsed_us": [
+        61992,
+        57100,
+        67256,
+        60190
+      ],
+      "packed": {
+        "error": false,
+        "files": [
+          {
+            "bytes": 1672,
+            "path": "app/Livewire/Rooms/AddMembers.php",
+            "sha256": "a0eec6618c92d4aa3afe47cff31c663645af723b04685e6702bbf6a95f78d938"
+          },
+          {
+            "bytes": 1709,
+            "path": "tests/Feature/AddMembersTest.php",
+            "sha256": "953908a8da3228fd415e3c05f6ebaada8981e5843f3ae9b0bf79d04e856b1276"
+          },
+          {
+            "bytes": 1455,
+            "path": "tests/Unit/Livewire/Rooms/AddMembersTest.php",
+            "sha256": "f3be7803e16ec6f75a0f87bc754026e3c306a24bd3579f783866d2d1040338b9"
+          },
+          {
+            "bytes": 699,
+            "path": "database/migrations/2024_09_01_122615_create_members_table.php",
+            "sha256": "225814eca377b6efe484f3df3ccb28589eb5220a1ec4222f0034d41ab0c4508b"
+          }
+        ],
+        "incomplete": true,
+        "ranked": [
+          "app/Livewire/Rooms/AddMembers.php",
+          "tests/Feature/AddMembersTest.php",
+          "tests/Unit/Livewire/Rooms/AddMembersTest.php",
+          "database/migrations/2024_09_01_122615_create_members_table.php"
+        ],
+        "source_bytes": 5712,
+        "source_sha256": "ec2474afcfb25f1ba294920397df50ea6fa06e58e124ba77e60c411ab9d97e2d"
+      },
+      "skipped": 0,
+      "task": "add-members"
+    },
+    {
+      "arm": "flat-lexical",
+      "considered": null,
+      "elapsed_us": [
+        62489,
+        65725,
+        64041,
+        68561
+      ],
+      "packed": {
+        "error": false,
+        "files": [
+          {
+            "bytes": 5317,
+            "path": "config/fortify.php",
+            "sha256": "22e74bde41839ee29e709fb0b00e63770d51e5d17f350376ac67d73360d9ae44"
+          }
+        ],
+        "incomplete": true,
+        "ranked": [
+          "tests/Unit/Livewire/Chats/SaveTest.php",
+          "tests/Unit/Livewire/Chats/ShowTest.php",
+          "config/fortify.php",
+          "config/mail.php"
+        ],
+        "source_bytes": 5335,
+        "source_sha256": "a79f81985f01af1273bf2fa1b8f81d1cbbf60c4972c5be214d41a2bad7ca48aa"
+      },
+      "skipped": null,
+      "task": "message-reply"
+    },
+    {
+      "arm": "production",
+      "considered": null,
+      "elapsed_us": [
+        43228,
+        37982,
+        34337,
+        34334
+      ],
+      "packed": {
+        "error": false,
+        "files": [
+          {
+            "bytes": 474,
+            "path": "resources/views/components/action-message.blade.php",
+            "sha256": "3b1d8103ba8cb5a94a77922cad8852fb98f7b8146adfac1ea404df5ccc3dd9d9"
+          },
+          {
+            "bytes": 3968,
+            "path": "app/Livewire/Chats/Save.php",
+            "sha256": "a16b088dd2588eb066bd1035982e5f6204fd1466d6ef349e9d50f09c1dd479a6"
+          }
+        ],
+        "incomplete": true,
+        "ranked": [
+          "resources/views/components/action-message.blade.php",
+          "resources/views/livewire/chats/show.blade.php",
+          "tests/Unit/Livewire/Chats/SaveTest.php",
+          "app/Livewire/Chats/Save.php"
+        ],
+        "source_bytes": 4522,
+        "source_sha256": "c0b4c30da3d1092cd47a1bfe745c4ce2083819d771a02bc2b51d2bc1c4e93c6c"
+      },
+      "skipped": null,
+      "task": "message-reply"
+    },
+    {
+      "arm": "normalized-lab",
+      "considered": null,
+      "elapsed_us": [
+        63383,
+        60456,
+        63405,
+        57165
+      ],
+      "packed": {
+        "error": false,
+        "files": [
+          {
+            "bytes": 1917,
+            "path": "app/Livewire/Chats/Show.php",
+            "sha256": "0a34eee9a3e306b948119157d256df42d3d47d5c3c7200b7cdfbfd83bbe4d195"
+          }
+        ],
+        "incomplete": true,
+        "ranked": [
+          "app/Livewire/Chats/Show.php",
+          "resources/views/livewire/chats/show.blade.php",
+          "tests/Unit/Livewire/Chats/SaveTest.php",
+          "tests/Unit/Livewire/Chats/ShowTest.php"
+        ],
+        "source_bytes": 1944,
+        "source_sha256": "6a5a124fa602073365975f65c2cb362afa4b274784a75335044cae0b8e20b222"
+      },
+      "skipped": null,
+      "task": "message-reply"
+    },
+    {
+      "arm": "budgeted-normalized",
+      "considered": 20,
+      "elapsed_us": [
+        70774,
+        62168,
+        61427,
+        60566
+      ],
+      "packed": {
+        "error": false,
+        "files": [
+          {
+            "bytes": 1917,
+            "path": "app/Livewire/Chats/Show.php",
+            "sha256": "0a34eee9a3e306b948119157d256df42d3d47d5c3c7200b7cdfbfd83bbe4d195"
+          },
+          {
+            "bytes": 3968,
+            "path": "app/Livewire/Chats/Save.php",
+            "sha256": "a16b088dd2588eb066bd1035982e5f6204fd1466d6ef349e9d50f09c1dd479a6"
+          },
+          {
+            "bytes": 1715,
+            "path": "resources/js/multi-select.js",
+            "sha256": "e072c76eacd131463dde1c918c1ff3a357d9b59dec577fc4c79dc1e02a5e5119"
+          },
+          {
+            "bytes": 302,
+            "path": "resources/views/components/icons/reply.blade.php",
+            "sha256": "ec2da34347326ab6559010c324d2431742cacd7015e42554c46d5201cf4acd09"
+          }
+        ],
+        "incomplete": true,
+        "ranked": [
+          "app/Livewire/Chats/Show.php",
+          "app/Livewire/Chats/Save.php",
+          "resources/js/multi-select.js",
+          "resources/views/components/icons/reply.blade.php"
+        ],
+        "source_bytes": 8038,
+        "source_sha256": "d131a8bee3717ed75408ab8c48936e58deb62db0d89fe9a846297e9c2d69c230"
+      },
+      "skipped": 16,
+      "task": "message-reply"
+    },
+    {
+      "arm": "flat-lexical",
+      "considered": null,
+      "elapsed_us": [
+        75633,
+        65930,
+        69374,
+        64440
+      ],
+      "packed": {
+        "error": false,
+        "files": [
+          {
+            "bytes": 6213,
+            "path": "resources/views/pages/settings/security.blade.php",
+            "sha256": "e3d476324b64982b390a576b1447ae2e6ea0571453a4543d8c437519e29fce58"
+          }
+        ],
+        "incomplete": true,
+        "ranked": [
+          "tests/Unit/Livewire/Chats/ShowTest.php",
+          "resources/views/pages/settings/security.blade.php",
+          "tests/Unit/Livewire/Chats/IndexTest.php",
+          "config/app.php"
+        ],
+        "source_bytes": 6262,
+        "source_sha256": "226eb52e4ab98307210038a6c118a61082131e62b2c198d3c278aff99cb67be1"
+      },
+      "skipped": null,
+      "task": "chat-entry"
+    },
+    {
+      "arm": "production",
+      "considered": null,
+      "elapsed_us": [
+        37524,
+        37086,
+        35721,
+        38426
+      ],
+      "packed": {
+        "error": false,
+        "files": [
+          {
+            "bytes": 6213,
+            "path": "resources/views/pages/settings/security.blade.php",
+            "sha256": "e3d476324b64982b390a576b1447ae2e6ea0571453a4543d8c437519e29fce58"
+          },
+          {
+            "bytes": 474,
+            "path": "resources/views/components/action-message.blade.php",
+            "sha256": "3b1d8103ba8cb5a94a77922cad8852fb98f7b8146adfac1ea404df5ccc3dd9d9"
+          },
+          {
+            "bytes": 711,
+            "path": "resources/views/components/app-logo-icon.blade.php",
+            "sha256": "536c6b7d271790501f57da15a46ae67cc8fad6022b63c1b5660b04183f519ea6"
+          }
+        ],
+        "incomplete": true,
+        "ranked": [
+          "resources/views/pages/settings/security.blade.php",
+          "resources/views/components/action-message.blade.php",
+          "resources/views/components/app-logo-icon.blade.php",
+          "resources/views/components/app-logo.blade.php"
+        ],
+        "source_bytes": 7552,
+        "source_sha256": "2b0dc4caf8e17f9bdee1b97390b10c64d337d4f311cf90b8eb960c17a197bc51"
+      },
+      "skipped": null,
+      "task": "chat-entry"
+    },
+    {
+      "arm": "normalized-lab",
+      "considered": null,
+      "elapsed_us": [
+        62723,
+        56454,
+        55142,
+        55986
+      ],
+      "packed": {
+        "error": false,
+        "files": [
+          {
+            "bytes": 290,
+            "path": "app/Livewire/Pages/Chats.php",
+            "sha256": "b2518ce963e3b5266c48da9f9ec1674adf59706a7f932acb68f6fe5036a80a3a"
+          },
+          {
+            "bytes": 1839,
+            "path": "tests/Feature/ChatsTest.php",
+            "sha256": "a27c3b57a5ec805260d03b07853145ee32234662506e32016d158433cbc5be42"
+          },
+          {
+            "bytes": 489,
+            "path": "routes/web.php",
+            "sha256": "c8a099bce551a6e9ac918b2722098aca11511d3505d5304f876720c654d74b9c"
+          },
+          {
+            "bytes": 2166,
+            "path": "tests/Feature/Auth/EmailVerificationTest.php",
+            "sha256": "528ba5650100883045c550bb06eb6942f5d180498214954051173630a6bab0a8"
+          }
+        ],
+        "incomplete": true,
+        "ranked": [
+          "app/Livewire/Pages/Chats.php",
+          "tests/Feature/ChatsTest.php",
+          "routes/web.php",
+          "tests/Feature/Auth/EmailVerificationTest.php"
+        ],
+        "source_bytes": 4903,
+        "source_sha256": "74cb6dafb32746884f5ccede1ca7307eafb2727838eac3d34e1878749ee55f52"
+      },
+      "skipped": null,
+      "task": "chat-entry"
+    },
+    {
+      "arm": "budgeted-normalized",
+      "considered": 4,
+      "elapsed_us": [
+        66451,
+        63329,
+        61223,
+        58390
+      ],
+      "packed": {
+        "error": false,
+        "files": [
+          {
+            "bytes": 290,
+            "path": "app/Livewire/Pages/Chats.php",
+            "sha256": "b2518ce963e3b5266c48da9f9ec1674adf59706a7f932acb68f6fe5036a80a3a"
+          },
+          {
+            "bytes": 1839,
+            "path": "tests/Feature/ChatsTest.php",
+            "sha256": "a27c3b57a5ec805260d03b07853145ee32234662506e32016d158433cbc5be42"
+          },
+          {
+            "bytes": 489,
+            "path": "routes/web.php",
+            "sha256": "c8a099bce551a6e9ac918b2722098aca11511d3505d5304f876720c654d74b9c"
+          },
+          {
+            "bytes": 2166,
+            "path": "tests/Feature/Auth/EmailVerificationTest.php",
+            "sha256": "528ba5650100883045c550bb06eb6942f5d180498214954051173630a6bab0a8"
+          }
+        ],
+        "incomplete": true,
+        "ranked": [
+          "app/Livewire/Pages/Chats.php",
+          "tests/Feature/ChatsTest.php",
+          "routes/web.php",
+          "tests/Feature/Auth/EmailVerificationTest.php"
+        ],
+        "source_bytes": 4903,
+        "source_sha256": "74cb6dafb32746884f5ccede1ca7307eafb2727838eac3d34e1878749ee55f52"
+      },
+      "skipped": 0,
+      "task": "chat-entry"
+    }
+  ],
+  "schema": 1
+}

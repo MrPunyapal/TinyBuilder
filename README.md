@@ -1,6 +1,6 @@
 # TinyBuilder
 
-TinyBuilder is an experimental read-only coding assistant. Inspect, read and
+TinyBuilder is an experimental Laravel bundle planner and read-only coding assistant. Inspect, read and
 search source locally without a model. Optional model-backed questions require
 a separately trusted llama.cpp runtime and an existing GGUF file. The
 standalone preview remains [unqualified](docs/RELEASE_0_1.md).
@@ -23,6 +23,140 @@ requires interactive input and output. Press F1 for help. Use the
 The native CLI does not expose general file mutation, shell commands,
 live MCP, delegation or persistent memory. Select a trusted project.
 Reading source can expose private data. See the [security guide](docs/SECURITY.md).
+
+## Build one Laravel resource interactively
+
+After the release build above, run this from PowerShell. Choose a new
+directory outside your app with an existing parent.
+
+```powershell
+.\rust\target\release\tinybuilder.exe laravel-guide --emit ..\new-bundle
+```
+
+Enter one answer per prompt. This example includes a Blade screen.
+
+```text
+crud
+ProjectTask
+tb_project_tasks
+project-tasks
+2026_12_23_180003
+yes
+title string required 48
+details text nullable 200
+effort integer nullable
+completed boolean required
+done
+```
+
+After integration, the JSON endpoints use `/tinybuilder/project-tasks`.
+With Blade enabled, sign in and open `/tinybuilder/project-tasks/manage`.
+
+Review every field, length, route and file path. Type `export` only if
+the list covers your request. Use `edit` to return to fields and `undo`
+to remove the last one. Use `:cancel` at any prompt. Invalid input or
+EOF before approval stops without exporting. No migration or PHP runs.
+
+Only one owner-scoped Laravel 13 CRUD resource is supported. Owner and
+timestamps are automatic. Enter 1–16 fields. Omitted string and text
+limits default to 255 and 4096 respectively. Use `no` to skip Blade.
+Choose `relationships`, `credentials` or `other` to stop for unsupported
+scope. Never enter secrets. Name checks (including reserved names and
+`_id` or `_ids` suffixes) cannot determine intent or detect missing fields.
+
+Omit `--emit` for preview only. Prompts go to stderr and the reusable
+specification goes to stdout as UTF-8 JSON without a BOM. Windows
+PowerShell 5.1 redirects with `>` as UTF-16. Use the interactive
+`--emit` workflow above to avoid shell encoding conversions. If saving the
+preview for `laravel-plan`, choose UTF-8 without a BOM in your editor.
+
+## Preview a Laravel CRUD bundle (experimental source)
+
+Generate a model, migration, owner-scoped controller, route fragment and
+optional Blade management screen from a bounded JSON resource specification.
+No AI model, Python, subscription or PHP runtime is needed to generate a bundle.
+
+```sh
+rust/target/release/tinybuilder laravel-plan --spec docs/research/evidence/tool-first-laravel-web/project-tasks.json
+rust/target/release/tinybuilder laravel-plan --spec docs/research/evidence/tool-first-laravel-web/project-tasks.json --emit ./new-bundle
+```
+
+The first command previews the complete plan as JSON. The second exports to
+an exclusively new directory with an existing parent. It never overwrites
+an existing output directory or applies changes to an existing app.
+Review the files and `tinybuilder-plan.json`, verify that names/routes are
+unused, then copy the files and append the registration snippet once to
+`routes/web.php` in a trusted Laravel 13 development app. The app must already
+have the standard bigint users table and web authentication; review the
+migration before running it. The optional Blade screen requires no asset build.
+Supported fields are string, text, integer and boolean.
+
+[Blade v2 form recovery](docs/research/tool-first-blade-v2.md) is a
+model-free candidate pending Laravel qualification. Historical Blade and
+model-pilot results cover the earlier templates.
+
+This is deterministic, structured CRUD generation, not natural-language
+app building or general AI coding. The current source feature is experimental
+and is not part of the earlier packaged candidate.
+
+### Prepare a plain-English intent request (experimental)
+
+```sh
+rust/target/release/tinybuilder laravel-intent --prompt "Build a private note resource with a required title and a Blade management screen" --migration 2026_12_23_180006 > request.json
+rust/target/release/tinybuilder laravel-intent --prompt "Build a private note resource with a required title and a Blade management screen" --migration 2026_12_23_180006 --response completion.json > reviewed-spec.json
+rust/target/release/tinybuilder laravel-plan --spec reviewed-spec.json
+```
+
+The first command prepares a bounded chat-completion request with an
+experimental llama.cpp grammar. It does not launch a model or send a request.
+The second imports an externally obtained full completion response (one
+stopped assistant text choice). It rejects incomplete, unsupported,
+malformed or unsafe proposals and emits a canonical resource spec only.
+Migration identity is explicitly provided by the developer. Review the
+spec against the original task before using the existing `laravel-plan`
+command; shape validation does not prove the response matches the prompt.
+
+The redirection examples assume a POSIX shell or PowerShell 7.4 or newer.
+Windows PowerShell 5.1 writes UTF-16LE with a byte-order mark using `>`;
+`laravel-plan` and `laravel-intent --response` require UTF-8 JSON without a
+byte-order mark. Save the JSON in an editor using UTF-8 (not UTF-8 with BOM),
+or use the checked-in specification above for model-free generation. If
+using the local interactive command below, `--emit` avoids the JSON file
+round-trip entirely.
+
+The [one-task local pilot](docs/research/2026-12-23-tool-first-intent-pilot-results.md)
+verified constrained model-to-spec output against an independent oracle on one
+Windows host. It does not establish general model quality or end-to-end app
+building. The prompt and response files may contain user data; retain
+them only when appropriate.
+
+### One-command local Laravel build (experimental Windows profile)
+
+With the exact existing, reviewed Windows x86-64 CPU-only llama.cpp b12658
+binary in a directory by itself and Qwen2.5-Coder-1.5B-Instruct Q4_K_M GGUF:
+
+```sh
+tinybuilder laravel-build --prompt "Make a private Note resource with required title and optional memo, and a Blade screen" --migration 2026_12_23_193001 --runtime ABSOLUTE_RUNTIME_DIRECTORY --model ABSOLUTE_GGUF_PATH --confirm-local --emit ./new-bundle
+```
+
+`--confirm-local` explicitly allows one local inference; no remote API,
+subscription, Python, model discovery or download is involved. The runtime
+and GGUF must match the reviewed SHA-256 pins, the account must be non-elevated,
+and at least 6 GiB RAM must be available. The process is supervised, bounded,
+and stopped before showing the validated resource spec. Accept the spec only
+if it matches your request, then type exactly `yes` and press Enter to export
+to a new folder. Omit `--emit` for canonical spec JSON only (stdout).
+Local metrics go to stderr.
+Use `laravel-plan` later to preview or export an edited, reviewed spec.
+
+In a local trial folder containing `tinybuilder.exe`, `runtime/llama-server.exe` and `models/1.5b.gguf`, the explicit runtime and model options are optional; the exact sibling paths are verified, not searched. The migration timestamp defaults to the current UTC time when omitted. Do not use that default if you need a specific migration identity.
+
+The supported profile is source-only on existing Windows; a signed portable
+installer and other CPU/OS runtime profiles remain unqualified. This is not
+an OS sandbox or full-code agent. The runtime can consume local resources and
+operate with your user's permissions. A model can misunderstand a prompt.
+Unsupported or invalid proposals fail without writing a bundle. Existing
+application integration and migrations remain a reviewed manual step.
 
 ## Development
 

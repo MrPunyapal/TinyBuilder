@@ -1,0 +1,31 @@
+{
+  "schema": 1,
+  "model": "InventoryItem",
+  "table": "tb_inventory_items",
+  "slug": "inventory-items",
+  "migration": "2026_12_23_180001",
+  "fields": [
+    {
+      "name": "label",
+      "kind": "string",
+      "nullable": false,
+      "max_length": 32
+    },
+    {
+      "name": "quantity",
+      "kind": "integer",
+      "nullable": false
+    },
+    {
+      "name": "is_active",
+      "kind": "boolean",
+      "nullable": false
+    },
+    {
+      "name": "notes",
+      "kind": "text",
+      "nullable": true,
+      "max_length": 100
+    }
+  ]
+}

@@ -1,0 +1,84 @@
+{
+  "schema": 1,
+  "adapter": "0d186e3ac41c89779c386442224fa165154d09dd",
+  "repository": "https://github.com/inertiajs/pingcrm",
+  "source_commit": "59c77d038f47758417119c28d840025caa9aac6d",
+  "source_tree": "e74ac14ba457660c8bba82a6fe441fc1e8a0624f",
+  "license": "MIT",
+  "files": {
+    "app/Http/Controllers/ContactsController.php": {
+      "sha256": "a151a02cbdcf84b9faa9466532b269c38517cd959ea07011ccf8de7ddb65cd0f",
+      "bytes": 4700
+    },
+    "app/Http/Controllers/OrganizationsController.php": {
+      "sha256": "49a05f65fc6622563d187f1643ec51279875d6a0eaee1638a0e5d8715715adce",
+      "bytes": 3762
+    },
+    "app/Models/Contact.php": {
+      "sha256": "fd8c33b9435af1cc86a7d7f05b441062c09ad8e2e6aa12652c5ae902aa045a09",
+      "bytes": 1664
+    },
+    "app/Models/Organization.php": {
+      "sha256": "d41592cc969c5ef9b0c66b7ae893c318ee49b49009b80d8255c34f9b488ac6fd",
+      "bytes": 1032
+    },
+    "app/Models/Account.php": {
+      "sha256": "d25fd45974960c0b5c996736eaa11d416ef84548d936d21c4119f421e864f9eb",
+      "bytes": 458
+    }
+  },
+  "tasks": [
+    {
+      "id": "I",
+      "task": "For the contacts list, show 20 contacts per page by default. Keep the current account scoping, filtering, ordering, query-string behavior and response fields unchanged.",
+      "evidence": [
+        "app/Http/Controllers/ContactsController.php",
+        "app/Models/Contact.php",
+        "app/Models/Account.php"
+      ],
+      "scope": [
+        "app/Http/Controllers/ContactsController.php"
+      ],
+      "acceptance_test": "test_contacts_pagination"
+    },
+    {
+      "id": "J",
+      "task": "Allow searching contacts by a substring of their phone number in addition to all currently searchable fields. Keep other accounts' contacts and trashed contacts excluded by default, and preserve current trashed filtering.",
+      "evidence": [
+        "app/Models/Contact.php",
+        "app/Http/Controllers/ContactsController.php",
+        "app/Models/Account.php"
+      ],
+      "scope": [
+        "app/Models/Contact.php"
+      ],
+      "acceptance_test": "test_contact_phone_search"
+    },
+    {
+      "id": "K",
+      "task": "Allow searching organizations by city as well as name, using the existing search behavior. Preserve account isolation, default soft-delete behavior, and explicit trashed filtering.",
+      "evidence": [
+        "app/Models/Organization.php",
+        "app/Http/Controllers/OrganizationsController.php",
+        "app/Models/Account.php"
+      ],
+      "scope": [
+        "app/Models/Organization.php"
+      ],
+      "acceptance_test": "test_organization_city_search"
+    },
+    {
+      "id": "L",
+      "task": "Change contact ordering by name to sort by first name ascending, then last name ascending. Preserve all existing filters and account scoping.",
+      "evidence": [
+        "app/Models/Contact.php",
+        "app/Http/Controllers/ContactsController.php",
+        "app/Models/Account.php"
+      ],
+      "scope": [
+        "app/Models/Contact.php"
+      ],
+      "acceptance_test": "test_contacts_name_order"
+    }
+  ]
+}
