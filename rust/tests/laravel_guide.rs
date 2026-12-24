@@ -177,18 +177,44 @@ fn guide_matches_four_frozen_laravel_bundles() {
     assert_eq!(fixtures.len(), 2);
     assert_eq!(fixtures[0]["fixture"], "inventory");
     assert_eq!(fixtures[1]["fixture"], "reading");
+    // Blade v2 changes only the controller and view. The old ChoreItem
+    // run is historical evidence, never an observation of this generator.
+    let v2 = read("-blade-v2/expected-bundles");
+    assert_eq!(v2["blade_version"], 2);
+    for (slug, prior, digest) in [
+        ("project-tasks", read("-web/expected-bundle"), "plan_sha256"),
+        (
+            "chore-items",
+            read("-intent/result"),
+            "oracle_bundle_sha256",
+        ),
+    ] {
+        let next = &v2["fixtures"][slug];
+        assert_eq!(next["previous_plan_sha256"], prior[digest]);
+        assert_ne!(next["plan_sha256"], prior[digest]);
+        for i in 0..5 {
+            let old = &prior["files"][i];
+            let new = &next["files"][i];
+            assert_eq!(old["path"], new["path"]);
+            if matches!(i, 1 | 4) {
+                assert_ne!(old["sha256"], new["sha256"]);
+            } else {
+                assert_eq!(old, new);
+            }
+        }
+    }
     let cases = [
         (read("/inventory"), &fixtures[0], 4, 4),
         (read("/reading"), &fixtures[1], 5, 4),
         (
             read("-web/project-tasks"),
-            &read("-web/expected-bundle"),
+            &v2["fixtures"]["project-tasks"],
             5,
             5,
         ),
         (
             read("-intent/pilot")["expected"].clone(),
-            &read("-intent/result"),
+            &v2["fixtures"]["chore-items"],
             4,
             5,
         ),
@@ -249,9 +275,7 @@ fn guide_matches_four_frozen_laravel_bundles() {
         collect(dir, &mut files);
         assert_eq!(files.len(), file_count + 1);
         let raw = files.remove(&root.join("tinybuilder-plan.json")).unwrap();
-        let digest = oracle
-            .get("plan_sha256")
-            .unwrap_or(&oracle["oracle_bundle_sha256"]);
+        let digest = &oracle["plan_sha256"];
         assert_eq!(
             format!("{:x}", Sha256::digest(&raw)),
             *digest,

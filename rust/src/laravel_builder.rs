@@ -588,6 +588,21 @@ fn with_web_controller(mut base: String, spec: &Spec) -> Result<String> {
         "    public function index(Request $request): JsonResponse",
         &format!("{methods}    public function index(Request $request): JsonResponse"),
     )?;
+    // Stamp the form after resolving ownership. Validation flashes this key
+    // on redirect, but it is never a validated or mass-assignable field.
+    for (anchor, suffix) in [
+        ("$owner = $this->owner($request);", "$owner.':create'"),
+        (
+            "$item = $this->owned($request, $id);",
+            "$item->user_id.':'.$item->getKey()",
+        ),
+    ] {
+        replace_once(
+            &mut base,
+            anchor,
+            &format!("{anchor}\n        if (!$request->expectsJson()) {{\n            $request->merge(['_tb_form' => '{}:'.{suffix}]);\n        }}", spec.slug),
+        )?;
+    }
     let route = format!("tinybuilder.{}.manage", spec.slug);
     replace_once(
         &mut base,
@@ -627,9 +642,9 @@ fn form_field(f: &Field, edit: bool) -> String {
     let mut label = name.replace('_', " ");
     label.get_mut(0..1).unwrap().make_ascii_uppercase();
     let value = if edit {
-        format!("$item->{name}")
+        format!("$tbValue('{name}', $item)")
     } else {
-        format!("old('{name}')")
+        format!("$tbValue('{name}')")
     };
     let escaped = format!("{{{{ {value} }}}}");
     let required = if f.nullable { "" } else { " required" };
@@ -646,16 +661,8 @@ fn form_field(f: &Field, edit: bool) -> String {
             r#"<input id="{id}" name="{name}" value="{escaped}" type="number" step="1" min="-2147483648" max="2147483647"{required}>"#
         ),
         Kind::Boolean => {
-            let yes = if edit {
-                format!("{value} === true")
-            } else {
-                format!("(string) {value} === '1'")
-            };
-            let no = if edit {
-                format!("{value} === false")
-            } else {
-                format!("(string) {value} === '0'")
-            };
+            let yes = format!("in_array({value}, [true, 1, '1'], true)");
+            let no = format!("in_array({value}, [false, 0, '0'], true)");
             let none = if f.nullable {
                 format!(
                     r#"<option value="" @selected({value} === null || {value} === '')>Not specified</option>"#
@@ -707,6 +714,18 @@ const VIEW: &str = r#"<!doctype html>
             </ul>
         </div>
     @endif
+    @php
+        $tbForm = $errors->any() ? old('_tb_form') : null;
+        $tbPrefix = '__TB_SLUG__:'.auth('web')->id().':';
+        $tbValue = static function (string $key, $row = null) use ($tbForm, $tbPrefix) {
+            $saved = $row?->{$key};
+            if ($tbForm !== $tbPrefix.($row?->getKey() ?? 'create')) {
+                return $saved;
+            }
+            $value = old($key, $saved);
+            return is_scalar($value) || $value === null ? $value : $saved;
+        };
+    @endphp
     <section aria-labelledby="create-heading">
         <h2 id="create-heading">Create record</h2>
         <form method="POST" action="{{ url('tinybuilder/__TB_SLUG__') }}">
@@ -1295,14 +1314,32 @@ mod tests {
         assert!(c.contains("return response()->json($this->ownedPage($request));"));
         assert!(c.contains("['items' => $this->ownedPage($request)]"));
         assert_eq!(c.matches("$this->owned($request, $id)").count(), 3);
-        assert_eq!(c.matches("!$request->expectsJson()").count(), 3);
+        assert_eq!(
+            c.matches("if (!$request->expectsJson()) {\n            return redirect()")
+                .count(),
+            3
+        );
+        assert_eq!(
+            c.matches("if (!$request->expectsJson()) {\n            $request->merge(")
+                .count(),
+            2
+        );
         assert!(
             routes.contains("->name('tinybuilder.lab-notes.manage')")
                 && routes.contains("auth:web")
         );
         assert_eq!(view.matches("@csrf").count(), 3);
         assert!(view.contains("@method('PATCH')") && view.contains("@method('DELETE')"));
-        assert!(view.contains("{{ $item->memo }}") && view.contains("{{ $error }}"));
+        assert!(view.contains("{{ $tbValue('memo', $item) }}") && view.contains("{{ $error }}"));
+        assert!(view.contains("{{ $tbValue('title') }}"));
+        assert!(view.contains("old($key, $saved)") && view.contains("is_scalar($value)"));
+        assert!(view.contains("in_array($tbValue('active', $item), [false, 0, '0'], true)"));
+        assert!(c.contains("'_tb_form' => 'lab-notes:'.$owner.':create'"));
+        let owned = c.find("$item = $this->owned($request, $id);").unwrap();
+        let stamp = c
+            .find("'_tb_form' => 'lab-notes:'.$item->user_id.':'.$item->getKey()")
+            .unwrap();
+        assert!(owned < stamp && stamp < c.rfind("$request->validate(").unwrap());
         assert!(!view.contains("{!!") && !view.contains("<script") && !view.contains("__TB_"));
         v["web_ui"] = json!("true");
         assert!(go(&v).is_err());

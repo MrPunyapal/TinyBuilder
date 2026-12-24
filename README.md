@@ -91,6 +91,10 @@ have the standard bigint users table and web authentication; review the
 migration before running it. The optional Blade screen requires no asset build.
 Supported fields are string, text, integer and boolean.
 
+[Blade v2 form recovery](docs/research/tool-first-blade-v2.md) is a
+model-free candidate pending Laravel qualification. Historical Blade and
+model-pilot results cover the earlier templates.
+
 This is deterministic, structured CRUD generation, not natural-language
 app building or general AI coding. The current source feature is experimental
 and is not part of the earlier packaged candidate.

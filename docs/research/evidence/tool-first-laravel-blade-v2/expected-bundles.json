@@ -1,0 +1,70 @@
+{
+  "schema": 1,
+  "blade_version": 2,
+  "status": "candidate-model-free-only",
+  "base_commit": "0427ee45361e37739f4577d33fb455caf1c01d4c",
+  "fixtures": {
+    "project-tasks": {
+      "previous_plan_sha256": "25ab37ab8a8c636eb3ff5bea3f60ac671d7c2275d29f845eac268c7ed760f3c1",
+      "plan_sha256": "bd80bbd5fcdf5a8628d3194d341db2a6c5f8e1b15480d375fd8672443cbd191e",
+      "files": [
+        {
+          "path": "app/Models/TinyBuilder/ProjectTask.php",
+          "bytes": 554,
+          "sha256": "d2efcc5a92a90c6e8d874c2b7b5de77718f6bcb56c976afc575f4c035ad8320d"
+        },
+        {
+          "path": "app/Http/Controllers/TinyBuilder/ProjectTaskController.php",
+          "bytes": 3807,
+          "sha256": "19ebb4c2a19f66a0be81ca7b491df34400c4688a186fdc1f0264664f6fc07662"
+        },
+        {
+          "path": "database/migrations/2026_12_23_180003_create_tb_project_tasks_table.php",
+          "bytes": 857,
+          "sha256": "772422b58442b85025c05a3359cdc33f76b0877dbf83312aab9af900bdbd4bbf"
+        },
+        {
+          "path": "routes/tinybuilder/project-tasks.php",
+          "bytes": 728,
+          "sha256": "f9968b619e6f8fc4fafdb5bd686d831d6ef93b81a540fa14a71fdbec95b5ff5f"
+        },
+        {
+          "path": "resources/views/tinybuilder/project-tasks.blade.php",
+          "bytes": 6813,
+          "sha256": "a062437a62ebb1a66ead3c18c947b5d093bc6a5b62f9c961410f70b115b5eb88"
+        }
+      ]
+    },
+    "chore-items": {
+      "previous_plan_sha256": "f4c4cab9464058c83bc054845713444719322085a6f081f38af8becf1483c2ee",
+      "plan_sha256": "225bcc2b84582ba564bcb6c7d5532f76eb8ea73a6e0b9a45ccfc62edd8a69da6",
+      "files": [
+        {
+          "path": "app/Models/TinyBuilder/ChoreItem.php",
+          "bytes": 494,
+          "sha256": "789f255e21905599b5827181fcca3c431bdf9f1e6cbbe28bdeb0356b26e09caa"
+        },
+        {
+          "path": "app/Http/Controllers/TinyBuilder/ChoreItemController.php",
+          "bytes": 3652,
+          "sha256": "a0e702071c5250861bb331d674ad02b812d7f191a46f30513ae317cef8e1dd9b"
+        },
+        {
+          "path": "database/migrations/2026_12_23_180007_create_chore_items_table.php",
+          "bytes": 782,
+          "sha256": "1ebcabfe32ca3c308ecf1a2ee2c0b187082db502d580ba9a0d242ec23d3f8c07"
+        },
+        {
+          "path": "routes/tinybuilder/chore-items.php",
+          "bytes": 710,
+          "sha256": "1daa4aa51a6dc8f2163a7f0e8ce6a0121f2ba9a0f901035d892d79efe9e0b32f"
+        },
+        {
+          "path": "resources/views/tinybuilder/chore-items.blade.php",
+          "bytes": 5863,
+          "sha256": "6e130ad432c06fce6842a3e760d74de2635947eab06b9e7dd7f11d4f4ca05946"
+        }
+      ]
+    }
+  }
+}
