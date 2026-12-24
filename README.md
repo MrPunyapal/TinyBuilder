@@ -110,9 +110,41 @@ Neither result authorizes installation. The check reads only bounded
 matches can include comments and miss dynamic registrations. Use stable
 directories without concurrent writers. See the [limits and checks](docs/research/2026-12-24-laravel-preflight.md).
 
-After review, copy only the listed files into unused destinations and
-append the registration snippet once to `routes/web.php`. Review the
-migration before running it. The optional Blade screen needs no asset build.
+For manual integration, review the bundle, copy only the listed files into
+unused destinations and append the registration snippet once to
+`routes/web.php`. Review the migration before running it. The optional
+Blade screen needs no asset build.
+
+### Export an optional Git patch for review
+
+To keep the integration in one diff, put the exported bundle and the app
+in separate sibling directories. Choose a new patch name beside both.
+
+```powershell
+.\rust\target\release\tinybuilder.exe laravel-preflight --bundle ..\new-bundle --project ..\my-app --patch ..\notes.patch
+```
+
+The default preflight stays read-only. With `--patch`, exit 3 includes a
+patch filename and SHA-256 for review. TinyBuilder never applies the patch.
+The diff adds the planned files and appends one registration, so do not
+also copy the bundle or append the line yourself.
+
+Patch export accepts only the exact starter welcome route or a file
+containing just `<?php` and one LF. For custom PHP, CRLF or other input,
+use the manual workflow above. Do not replace your routes to pass this check.
+
+Read the full diff and verify the digest. In a clean, trusted development
+checkout, check the patch first. Run the second command only after the
+check and the manual review above both pass.
+
+```powershell
+git -C ..\my-app -c core.autocrlf=false -c core.eol=lf apply --check --whitespace=error-all ../notes.patch
+git -C ..\my-app -c core.autocrlf=false -c core.eol=lf apply --whitespace=error-all ../notes.patch
+```
+
+Review Git attributes and filters before applying. They can change bytes.
+Compare the resulting files with the plan. Regenerate and review if inputs
+change. See [patch scope and synthetic checks](docs/research/2026-12-24-laravel-review-patch.md).
 
 [Blade v2 form recovery](docs/research/tool-first-blade-v2.md) passed
 [hosted Laravel 13 fixture checks](docs/research/2026-12-24-tool-first-blade-v2-results.md)
