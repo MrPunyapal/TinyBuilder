@@ -135,3 +135,139 @@ fn defaults_are_visible_and_blade_is_optional() {
     let ui = String::from_utf8(out.stderr).unwrap();
     assert!(ui.contains("Blade no") && ui.contains("max 4096"));
 }
+
+#[test]
+fn guide_matches_four_frozen_laravel_bundles() {
+    use serde_json::Value;
+    use sha2::{Digest, Sha256};
+    use std::collections::BTreeMap;
+
+    fn collect(dir: &Path, files: &mut BTreeMap<std::path::PathBuf, Vec<u8>>) {
+        for entry in fs::read_dir(dir).unwrap() {
+            let entry = entry.unwrap();
+            let kind = entry.file_type().unwrap();
+            if kind.is_dir() {
+                collect(&entry.path(), files);
+            } else {
+                assert!(kind.is_file());
+                files.insert(entry.path(), fs::read(entry.path()).unwrap());
+            }
+        }
+    }
+
+    let evidence = Path::new(env!("CARGO_MANIFEST_DIR")).join("../docs/research/evidence");
+    let read = |suffix: &str| -> Value {
+        let path = evidence.join(format!("tool-first-laravel{suffix}.json"));
+        serde_json::from_slice(&fs::read(path).unwrap()).unwrap()
+    };
+    let pins = read("/expected-bundles");
+    let fixtures = pins["fixtures"].as_array().unwrap();
+    assert_eq!(fixtures.len(), 2);
+    assert_eq!(fixtures[0]["fixture"], "inventory");
+    assert_eq!(fixtures[1]["fixture"], "reading");
+    let cases = [
+        (read("/inventory"), &fixtures[0], 4, 4),
+        (read("/reading"), &fixtures[1], 5, 4),
+        (
+            read("-web/project-tasks"),
+            &read("-web/expected-bundle"),
+            5,
+            5,
+        ),
+        (
+            read("-intent/pilot")["expected"].clone(),
+            &read("-intent/result"),
+            4,
+            5,
+        ),
+    ];
+    for (mut spec, oracle, field_count, file_count) in cases {
+        let temp = tempfile::tempdir().unwrap();
+        let dir = temp.path();
+        let mut input = String::from("crud\n");
+        for key in ["model", "table", "slug", "migration"] {
+            input.push_str(spec[key].as_str().unwrap());
+            input.push('\n');
+        }
+        input.push_str(if spec["web_ui"] == true {
+            "yes\n"
+        } else {
+            "no\n"
+        });
+        let fields = spec["fields"].as_array().unwrap();
+        assert_eq!(fields.len(), field_count);
+        for field in fields {
+            let name = field["name"].as_str().unwrap();
+            let kind = field["kind"].as_str().unwrap();
+            let mode = if field["nullable"].as_bool().unwrap() {
+                "nullable"
+            } else {
+                "required"
+            };
+            input.push_str(&format!("{name} {kind} {mode}"));
+            if let Some(max) = field["max_length"].as_u64() {
+                input.push_str(&format!(" {max}"));
+            }
+            input.push('\n');
+        }
+        // The planner serializes omitted non-string lengths as explicit nulls.
+        for field in spec["fields"].as_array_mut().unwrap() {
+            if matches!(field["kind"].as_str(), Some("integer" | "boolean")) {
+                assert!(field["max_length"].is_null());
+                field["max_length"] = Value::Null;
+            }
+        }
+        input.push_str("done\n");
+        let preview = guide(dir, &[], input.as_bytes());
+        assert!(preview.status.success(), "{preview:?}");
+        assert_eq!(
+            serde_json::from_slice::<Value>(&preview.stdout).unwrap(),
+            spec
+        );
+        assert_eq!(fs::read_dir(dir).unwrap().count(), 0);
+
+        input.push_str("export\n");
+        let export = guide(dir, &["--emit", "bundle"], input.as_bytes());
+        assert!(
+            export.status.success() && export.stdout.is_empty(),
+            "{export:?}"
+        );
+        let root = dir.join("bundle");
+        let mut files = BTreeMap::new();
+        collect(dir, &mut files);
+        assert_eq!(files.len(), file_count + 1);
+        let raw = files.remove(&root.join("tinybuilder-plan.json")).unwrap();
+        let digest = oracle
+            .get("plan_sha256")
+            .unwrap_or(&oracle["oracle_bundle_sha256"]);
+        assert_eq!(
+            format!("{:x}", Sha256::digest(&raw)),
+            *digest,
+            "{}",
+            spec["model"]
+        );
+        let plan: Value = serde_json::from_slice(&raw).unwrap();
+        assert_eq!(plan["spec"], spec);
+        let manifest = plan["files"].as_array().unwrap();
+        let expected = oracle["files"].as_array().unwrap();
+        assert_eq!(manifest.len(), file_count);
+        assert_eq!(expected.len(), file_count);
+        for (artifact, pin) in manifest.iter().zip(expected) {
+            let path = pin["path"].as_str().unwrap();
+            assert_eq!(artifact["path"], path);
+            let bytes = files.remove(&root.join(path)).unwrap();
+            assert_eq!(pin["bytes"], bytes.len(), "{path}");
+            assert_eq!(
+                pin["sha256"],
+                format!("{:x}", Sha256::digest(&bytes)),
+                "{path}"
+            );
+            assert_eq!(
+                artifact["content"].as_str().unwrap().as_bytes(),
+                bytes,
+                "{path}"
+            );
+        }
+        assert!(files.is_empty());
+    }
+}
