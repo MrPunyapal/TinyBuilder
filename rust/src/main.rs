@@ -32,6 +32,11 @@ enum Command {
         /// Offer export after review to a new directory with an existing parent.
         #[arg(long)] emit: Option<PathBuf>,
     },
+    /// Inspect a trusted export and Laravel app read-only. Exit 1 blocked, 3 manual review required.
+    LaravelPreflight {
+        #[arg(long)] bundle: PathBuf,
+        #[arg(long)] project: PathBuf,
+    },
     /// Preview a structured Laravel CRUD bundle; optional export to a new directory (no model).
     LaravelPlan {
         #[arg(long)] spec: PathBuf,
@@ -317,6 +322,11 @@ fn run() -> Result<()> {
             #[cfg(not(windows))]
             let timestamp = None;
             tinybuilder::laravel_builder::guide::run(emit.as_deref(),timestamp)
+        },
+        Command::LaravelPreflight {bundle,project} => {
+            tinybuilder::laravel_builder::preflight::run(&bundle, &project)?;
+            // An inspection can never certify that an application is safe to modify.
+            std::process::exit(3)
         },
         Command::LaravelPlan {spec,emit} => tinybuilder::laravel_builder::execute(&spec,emit.as_deref()),
         Command::LaravelIntent {prompt,migration,response} => tinybuilder::laravel_builder::execute_intent(&prompt,&migration,response.as_deref()),

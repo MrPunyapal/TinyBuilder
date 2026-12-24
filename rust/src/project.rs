@@ -45,7 +45,7 @@ impl Patch {
     /// Prospective complete source for independent lab scoring; never writes.
     pub fn preview_text(&self) -> &str { &self.replacement }
 }
-fn link_like(meta: &Metadata) -> bool {
+pub(crate) fn link_like(meta: &Metadata) -> bool {
     if meta.file_type().is_symlink() {
         return true;
     }
@@ -162,6 +162,16 @@ impl Project {
         Ok(path.strip_prefix(&self.root)?.to_str().context("Non-UTF-8 path")?
             .replace('\\', "/"))
     }
+    pub(crate) fn read_complete(&self, relative: &str, max: usize) -> Result<Vec<u8>> {
+        ensure!(max <= PATCH_MAX, "Invalid read limit");
+        let path = self.resolve(relative)?;
+        let meta = fs::symlink_metadata(&path)?;
+        ensure!(meta.is_file() && !link_like(&meta) && meta.len() <= max as u64, "Unsafe or oversized file");
+        let (bytes, truncated) = read_bounded(&path, max)?;
+        ensure!(!truncated, "Incomplete read");
+        Ok(bytes)
+    }
+
     pub fn read(&self, relative: &str) -> Result<ReadResult> {
         let path = self.resolve(relative)?;
         ensure!(path.is_file(), "Not a regular file");
