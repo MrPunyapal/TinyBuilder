@@ -65,10 +65,20 @@ malformed or unsafe proposals and emits a canonical resource spec only.
 Migration identity is explicitly provided by the developer. Review the
 spec against the original task before using the existing `laravel-plan`
 command; shape validation does not prove the response matches the prompt.
-No model quality, grammar/server compatibility or end-to-end AI success
-has been measured through this adapter. A real local model connection
-requires separate runtime qualification. The prompt and response files
-may contain user data; retain them only when appropriate.
+
+The redirection examples assume a POSIX shell or PowerShell 7.4 or newer.
+Windows PowerShell 5.1 writes UTF-16LE with a byte-order mark using `>`;
+`laravel-plan` and `laravel-intent --response` require UTF-8 JSON without a
+byte-order mark. Save the JSON in an editor using UTF-8 (not UTF-8 with BOM),
+or use the checked-in specification above for model-free generation. If
+using the local interactive command below, `--emit` avoids the JSON file
+round-trip entirely.
+
+The [one-task local pilot](docs/research/2026-12-23-tool-first-intent-pilot-results.md)
+verified constrained model-to-spec output against an independent oracle on one
+Windows host. It does not establish general model quality or end-to-end app
+building. The prompt and response files may contain user data; retain
+them only when appropriate.
 
 ### One-command local Laravel build (experimental Windows profile)
 
