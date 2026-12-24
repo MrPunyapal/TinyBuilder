@@ -54,8 +54,12 @@ With Blade enabled, sign in and open `/tinybuilder/project-tasks/manage`.
 
 Review every field, length, route and file path. Type `export` only if
 the list covers your request. Use `edit` to return to fields and `undo`
-to remove the last one. Use `:cancel` at any prompt. Invalid input or
-EOF before approval stops without exporting. No migration or PHP runs.
+to remove the last one. In an interactive terminal, rejected field edits
+show an error without losing accepted fields; correct the input or type
+`:cancel`. Invalid/reserved field names, relationship-style fields, other
+invalid non-field prompts, overlong or non-ASCII lines, cancellation and
+EOF still stop without exporting.
+Redirected input stops on any invalid answer. No migration or PHP runs.
 
 Only one owner-scoped Laravel 13 CRUD resource is supported. Owner and
 timestamps are automatic. Enter 1–16 fields. Omitted string and text
