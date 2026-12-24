@@ -14,6 +14,8 @@ use std::{
     path::Path,
 };
 
+pub mod guide;
+
 const MAX_SPEC: usize = 8192;
 const MAX_FIELDS: usize = 16;
 const MAX_BUNDLE: usize = 65536;

@@ -27,6 +27,11 @@ struct Cli {
 }
 #[derive(Subcommand)]
 enum Command {
+    /// Enter and review one owner-scoped Laravel CRUD resource without JSON or a model.
+    LaravelGuide {
+        /// Offer export after review to a new directory with an existing parent.
+        #[arg(long)] emit: Option<PathBuf>,
+    },
     /// Preview a structured Laravel CRUD bundle; optional export to a new directory (no model).
     LaravelPlan {
         #[arg(long)] spec: PathBuf,
@@ -306,6 +311,13 @@ fn run() -> Result<()> {
         std::process::exit(error.exit_code());
     });
     match cli.command.unwrap_or(Command::App { project:None,runtime:None,model:None }) {
+        Command::LaravelGuide {emit} => {
+            #[cfg(windows)]
+            let timestamp = Some(laravel_local::utc_migration_timestamp());
+            #[cfg(not(windows))]
+            let timestamp = None;
+            tinybuilder::laravel_builder::guide::run(emit.as_deref(),timestamp)
+        },
         Command::LaravelPlan {spec,emit} => tinybuilder::laravel_builder::execute(&spec,emit.as_deref()),
         Command::LaravelIntent {prompt,migration,response} => tinybuilder::laravel_builder::execute_intent(&prompt,&migration,response.as_deref()),
         Command::LaravelBuild {prompt,migration,runtime,model,confirm_local,emit} => {

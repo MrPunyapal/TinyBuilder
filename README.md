@@ -24,6 +24,49 @@ The native CLI does not expose general file mutation, shell commands,
 live MCP, delegation or persistent memory. Select a trusted project.
 Reading source can expose private data. See the [security guide](docs/SECURITY.md).
 
+## Build one Laravel resource interactively
+
+After the release build above, run this from PowerShell. Choose a new
+directory outside your app with an existing parent.
+
+```powershell
+.\rust\target\release\tinybuilder.exe laravel-guide --emit ..\new-bundle
+```
+
+Enter one answer per prompt. This example includes a Blade screen.
+
+```text
+crud
+ProjectTask
+tb_project_tasks
+project-tasks
+2026_12_23_180003
+yes
+title string required 48
+details text nullable 200
+effort integer nullable
+completed boolean required
+done
+```
+
+Review every field, length, route and file path. Type `export` only if
+the list covers your request. Use `edit` to return to fields and `undo`
+to remove the last one. Use `:cancel` at any prompt. Invalid input or
+EOF before approval stops without exporting. No migration or PHP runs.
+
+Only one owner-scoped Laravel 13 CRUD resource is supported. Owner and
+timestamps are automatic. Enter 1–16 fields. Omitted string and text
+limits default to 255 and 4096 respectively. Use `no` to skip Blade.
+Choose `relationships`, `credentials` or `other` to stop for unsupported
+scope. Never enter secrets. Name checks (including reserved names and
+`_id` or `_ids` suffixes) cannot determine intent or detect missing fields.
+
+Omit `--emit` for preview only. Prompts go to stderr and the reusable
+specification goes to stdout as UTF-8 JSON without a BOM. Windows
+PowerShell 5.1 redirects with `>` as UTF-16. Use the interactive
+`--emit` workflow above to avoid shell encoding conversions. If saving the
+preview for `laravel-plan`, choose UTF-8 without a BOM in your editor.
+
 ## Preview a Laravel CRUD bundle (experimental source)
 
 Generate a model, migration, owner-scoped controller, route fragment and
