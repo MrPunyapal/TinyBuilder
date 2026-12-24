@@ -111,7 +111,11 @@ The first command prepares a bounded chat-completion request with an
 experimental llama.cpp grammar. It does not launch a model or send a request.
 The second imports an externally obtained full completion response (one
 stopped assistant text choice). It rejects incomplete or malformed responses,
-explicit unsupported markers and specs that fail the builder's validation.
+explicit unsupported markers, model-proposed relationship-style field names
+ending in `_id` or `_ids`, and specs that fail the builder's validation.
+The suffix check is deliberately conservative; it cannot detect every omitted
+relationship or otherwise prove intent. An explicitly authored scalar ID is
+still possible through `laravel-plan`; relationships are not generated.
 Success returns only a canonical resource spec.
 Migration identity is explicitly provided by the developer. Review the
 spec against the original task before using the existing `laravel-plan`

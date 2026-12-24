@@ -1101,6 +1101,15 @@ fn intent_plan(raw: &[u8], migration: &str) -> Result<Bundle> {
     }
     let Object(proposal): Object<RawIntent> =
         serde_json::from_slice(content).map_err(|_| anyhow::anyhow!("invalid Laravel proposal"))?;
+    // A model must not disguise a requested relationship as a plain scalar.
+    // This matches the guide's conservative suffix refusal. It does not prove
+    // that a proposal captures all behavior requested in the original prompt.
+    ensure!(
+        proposal.fields.iter().all(|Object(f)| {
+            !f.name.ends_with("_id") && !f.name.ends_with("_ids")
+        }),
+        "unsupported relationship-style field in model proposal"
+    );
     // Migration identity is supplied by the operator, never inferred by the model.
     // Construct the existing canonical schema and reuse the same safety checks.
     let fields = proposal
@@ -1476,6 +1485,33 @@ mod tests {
         .is_err());
         assert!(intent_plan(&completed(&"x".repeat(MAX_SPEC + 1)), migration).is_err());
         assert!(intent_plan(&completed(valid), "invalid").is_err());
+    }
+
+    #[test]
+    fn intent_rejects_relationship_shaped_fields_without_changing_manual_specs() {
+        let migration = "2026_12_23_180006";
+        for name in ["customer_id", "order_ids"] {
+            let proposal = json!({
+                "model":"Note", "table":"notes", "slug":"notes", "web_ui":false,
+                "fields":[
+                    {"name":"title","kind":"string","nullable":false,"max_length":80},
+                    {"name":name,"kind":"integer","nullable":true,"max_length":null}
+                ]
+            });
+            assert!(
+                intent_plan(&completed(&proposal.to_string()), migration).is_err(),
+                "{name}"
+            );
+        }
+
+        let explicit = json!({
+            "schema":1, "model":"Note", "table":"notes", "slug":"notes",
+            "migration":migration, "web_ui":false,
+            "fields":[{"name":"external_id","kind":"string","nullable":false,"max_length":80}]
+        });
+        // Operator-supplied scalar identifiers remain possible; an ambiguous
+        // model proposal cannot silently substitute a scalar for a relationship.
+        assert!(plan(&serde_json::to_vec(&explicit).unwrap()).is_ok());
     }
 
     #[test]
