@@ -91,9 +91,9 @@ have the standard bigint users table and web authentication; review the
 migration before running it. The optional Blade screen requires no asset build.
 Supported fields are string, text, integer and boolean.
 
-[Blade v2 form recovery](docs/research/tool-first-blade-v2.md) is a
-model-free candidate pending Laravel qualification. Historical Blade and
-model-pilot results cover the earlier templates.
+[Blade v2 form recovery](docs/research/tool-first-blade-v2.md) passed
+[hosted Laravel 13 fixture checks](docs/research/2026-12-24-tool-first-blade-v2-results.md)
+for failed creates and edits. The earlier model pilot used v1 templates.
 
 This is deterministic, structured CRUD generation, not natural-language
 app building or general AI coding. The current source feature is experimental
@@ -110,8 +110,9 @@ rust/target/release/tinybuilder laravel-plan --spec reviewed-spec.json
 The first command prepares a bounded chat-completion request with an
 experimental llama.cpp grammar. It does not launch a model or send a request.
 The second imports an externally obtained full completion response (one
-stopped assistant text choice). It rejects incomplete, unsupported,
-malformed or unsafe proposals and emits a canonical resource spec only.
+stopped assistant text choice). It rejects incomplete or malformed responses,
+explicit unsupported markers and specs that fail the builder's validation.
+Success returns only a canonical resource spec.
 Migration identity is explicitly provided by the developer. Review the
 spec against the original task before using the existing `laravel-plan`
 command; shape validation does not prove the response matches the prompt.
@@ -155,8 +156,12 @@ The supported profile is source-only on existing Windows; a signed portable
 installer and other CPU/OS runtime profiles remain unqualified. This is not
 an OS sandbox or full-code agent. The runtime can consume local resources and
 operate with your user's permissions. A model can misunderstand a prompt.
-Unsupported or invalid proposals fail without writing a bundle. Existing
-application integration and migrations remain a reviewed manual step.
+An explicit unsupported response or invalid proposal stops export. A valid
+proposal can still omit unsupported parts of your request. The
+[eight-request trial](docs/research/2026-12-23-tool-first-laravel-reliability.md)
+passed 6/8 overall and produced the required explicit refusal in 0/2
+unsupported cases. Check every requested feature before approving export.
+Application integration and migrations remain manual review steps.
 
 ## Development
 

@@ -1,6 +1,7 @@
 # Blade v2 form recovery candidate
 
-**Model-free candidate. Laravel qualification is pending.** The
+**Update, 2026-12-24.** The [hosted Laravel fixture passed](2026-12-24-tool-first-blade-v2-results.md).
+The original prequalification protocol follows. The
 [expected bundles](evidence/tool-first-laravel-blade-v2/expected-bundles.json)
 are candidate byte pins generated from human specifications on top of
 `0427ee45361e37739f4577d33fb455caf1c01d4c`. They describe expected
