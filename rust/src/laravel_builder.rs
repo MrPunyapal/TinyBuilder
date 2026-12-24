@@ -213,6 +213,9 @@ fn model_ok(s: &str) -> bool {
         "request",
         "response",
         "jsonresponse",
+        "redirectresponse",
+        "view",
+        "lengthawarepaginator",
         "migration",
         "schema",
         "blueprint",
@@ -1260,6 +1263,22 @@ mod tests {
         assert!(go(&v).is_err());
         assert!(plan(&vec![b' '; MAX_SPEC + 1]).is_err());
         assert!(timestamp_ok("2028_02_29_235959"));
+    }
+    #[test]
+    fn blade_import_names_are_reserved_case_insensitively() {
+        for name in [
+            "View",
+            "RedirectResponse",
+            "LengthAwarePaginator",
+            "VIEW",
+            "Redirectresponse",
+            "Lengthawarepaginator",
+        ] {
+            let mut v = spec();
+            v["web_ui"] = json!(true);
+            v["model"] = json!(name);
+            assert!(go(&v).is_err(), "{name}");
+        }
     }
     #[test]
     fn optional_web_preserves_original_bundle_and_uses_same_owner_scope() {

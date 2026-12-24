@@ -1,10 +1,15 @@
 //! Model-free entry. Only the existing planner validates and emits bundles.
 use super::*;
 use std::io::{self, BufRead};
+use std::sync::atomic::{AtomicBool, Ordering};
 
 fn ask(input: &mut impl BufRead, ui: &mut impl Write, label: &str) -> Result<String> {
     write!(ui, "{label} > ")?;
     ui.flush()?;
+    read_answer(input)
+}
+
+fn read_answer(input: &mut impl BufRead) -> Result<String> {
     let mut bytes = Vec::new();
     input.take(131).read_until(b'\n', &mut bytes)?;
     ensure!(
@@ -21,6 +26,41 @@ fn ask(input: &mut impl BufRead, ui: &mut impl Write, label: &str) -> Result<Str
     let line = String::from_utf8(bytes)?;
     ensure!(line != ":cancel", "Cancelled");
     Ok(line)
+}
+
+/// Keep the local build's 64-byte cap and require a complete line, like the guide.
+pub fn confirm_local_export(input: &mut impl BufRead, cancelled: &AtomicBool) -> Result<()> {
+    ensure!(!cancelled.load(Ordering::SeqCst), "Export cancelled");
+    let answer = read_answer(&mut input.take(64)).context("Export cancelled; no bundle written")?;
+    ensure!(
+        answer == "yes" && !cancelled.load(Ordering::SeqCst),
+        "Export cancelled; no bundle written"
+    );
+    Ok(())
+}
+
+#[test]
+fn local_export_requires_complete_exact_confirmation() {
+    let cancelled = AtomicBool::new(false);
+    let confirm = |line: &str| confirm_local_export(&mut line.as_bytes(), &cancelled);
+    for line in ["yes\n", "yes\r\n"] {
+        assert!(confirm(line).is_ok());
+    }
+    for line in [
+        "",
+        "yes",
+        "yes\r",
+        " yes\n",
+        "yes \n",
+        "yesNO\n",
+        "no\n",
+        ":cancel\n",
+        &format!("yes{}cancel\n", " ".repeat(61)),
+    ] {
+        assert!(confirm(line).is_err());
+    }
+    cancelled.store(true, Ordering::SeqCst);
+    assert!(confirm("yes\n").is_err());
 }
 
 fn field(line: &str) -> Result<Field> {
@@ -89,7 +129,7 @@ Never enter secrets. Names cannot prove intent. Use :cancel at any prompt to sto
     ensure!(model_ok(&model), "Invalid or reserved model name");
     let table = ask(input, ui, "Table (project_tasks)")?;
     ensure!(table_ok(&table), "Invalid or reserved table name");
-    let slug = ask(input, ui, "Route prefix (project-tasks)")?;
+    let slug = ask(input, ui, "Route slug (project-tasks)")?;
     ensure!(separated(&slug, b'-', 48), "Invalid route prefix");
     let hint = timestamp
         .as_ref()
@@ -143,13 +183,16 @@ Example: title string required 80. Use undo to remove the last field or done to 
         let bundle = plan(&serde_json::to_vec(&spec)?)?;
         writeln!(
             ui,
-            "\nReview {} | table {} | /{} | migration {} | Blade {}",
+            "\nReview {} | table {} | /tinybuilder/{} | migration {} | Blade {}",
             spec.model,
             spec.table,
             spec.slug,
             spec.migration,
             if web_ui { "yes" } else { "no" }
         )?;
+        if web_ui {
+            writeln!(ui, "Blade management: /tinybuilder/{}/manage", spec.slug)?;
+        }
         for f in &bundle.spec.fields {
             writeln!(
                 ui,

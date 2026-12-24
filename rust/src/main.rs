@@ -334,14 +334,13 @@ fn run() -> Result<()> {
                 let review=serde_json::to_string_pretty(&spec)?;
                 if let Some(path) = emit {
                     // Review intent before exporting. No automatic application.
-                    use std::io::{BufRead, Read};
                     eprintln!("Review the model's proposed resource specification against your request:
 {review}");
                     eprint!("Export bundle to the new directory? Type yes: ");
                     io::stderr().flush()?;
-                    let mut answer=String::new();
-                    io::stdin().lock().take(64).read_line(&mut answer)?;
-                    ensure!(answer.trim()=="yes" && !policy::CANCEL.load(std::sync::atomic::Ordering::SeqCst),"Export cancelled; no bundle written");
+                    tinybuilder::laravel_builder::guide::confirm_local_export(
+                        &mut io::stdin().lock(), &policy::CANCEL,
+                    )?;
                     tinybuilder::laravel_builder::export_reviewed_spec(&spec,&path)?;
                     println!("Bundle exported to a new directory; PHP not started. Review files before integration.");
                 } else {

@@ -49,6 +49,9 @@ completed boolean required
 done
 ```
 
+After integration, the JSON endpoints use `/tinybuilder/project-tasks`.
+With Blade enabled, sign in and open `/tinybuilder/project-tasks/manage`.
+
 Review every field, length, route and file path. Type `export` only if
 the list covers your request. Use `edit` to return to fields and `undo`
 to remove the last one. Use `:cancel` at any prompt. Invalid input or
@@ -137,8 +140,9 @@ subscription, Python, model discovery or download is involved. The runtime
 and GGUF must match the reviewed SHA-256 pins, the account must be non-elevated,
 and at least 6 GiB RAM must be available. The process is supervised, bounded,
 and stopped before showing the validated resource spec. Accept the spec only
-if it matches your request, then type `yes` to export to a new folder. Omit
-`--emit` for canonical spec JSON only (stdout). Local metrics go to stderr.
+if it matches your request, then type exactly `yes` and press Enter to export
+to a new folder. Omit `--emit` for canonical spec JSON only (stdout).
+Local metrics go to stderr.
 Use `laravel-plan` later to preview or export an edited, reviewed spec.
 
 In a local trial folder containing `tinybuilder.exe`, `runtime/llama-server.exe` and `models/1.5b.gguf`, the explicit runtime and model options are optional; the exact sibling paths are verified, not searched. The migration timestamp defaults to the current UTC time when omitted. Do not use that default if you need a specific migration identity.

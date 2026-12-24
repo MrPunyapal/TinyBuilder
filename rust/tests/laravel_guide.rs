@@ -33,9 +33,10 @@ fn preview_and_corrected_export_match_existing_planner() {
     let spec: serde_json::Value = serde_json::from_slice(&preview.stdout).unwrap();
     assert_eq!(spec["fields"].as_array().unwrap().len(), 5);
     assert_eq!(spec["web_ui"], true);
-    assert!(String::from_utf8(preview.stderr)
-        .unwrap()
-        .contains("title string required max 48"));
+    let review = String::from_utf8(preview.stderr).unwrap();
+    assert!(review.contains("title string required max 48"));
+    assert!(review.contains("| /tinybuilder/project-tasks |"));
+    assert!(review.contains("Blade management: /tinybuilder/project-tasks/manage"));
     fs::write(dir.join("spec.json"), &preview.stdout).unwrap();
     let plan = Command::new(env!("CARGO_BIN_EXE_tinybuilder"))
         .current_dir(dir)
@@ -87,6 +88,15 @@ fn incomplete_invalid_and_unapproved_never_export() {
         );
         assert!(!dir.join("new").exists());
     }
+    for model in ["View", "REDIRECTRESPONSE", "Lengthawarepaginator"] {
+        let script = format!("{valid}export\n").replace("ProjectTask", model);
+        let out = guide(dir, &["--emit", "new"], script.as_bytes());
+        assert!(!out.status.success() && out.stdout.is_empty());
+        assert!(String::from_utf8(out.stderr)
+            .unwrap()
+            .contains("reserved model name"));
+        assert!(!dir.join("new").exists());
+    }
     for bad in [
         ":cancel\n",
         "",
@@ -133,6 +143,8 @@ fn defaults_are_visible_and_blade_is_optional() {
     assert_eq!(spec["fields"][0]["max_length"], 255);
     assert_eq!(spec["fields"][1]["max_length"], 4096);
     let ui = String::from_utf8(out.stderr).unwrap();
+    assert!(ui.contains("| /tinybuilder/project-tasks |"));
+    assert!(!ui.contains("/manage"));
     assert!(ui.contains("Blade no") && ui.contains("max 4096"));
 }
 
