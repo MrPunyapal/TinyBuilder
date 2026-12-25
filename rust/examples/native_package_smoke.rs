@@ -19,15 +19,37 @@ fn run(
     args: &[&str],
     markers: &[&str],
 ) -> Result<()> {
+    let input = (label == "first_launch")
+        .then(|| format!("\n/cat probe.txt\n/search {}\n/quit\n", PROBE.trim()));
+    run_checked(
+        binary,
+        project,
+        home,
+        label,
+        args,
+        markers,
+        0,
+        input.as_deref(),
+    )
+}
+
+#[allow(clippy::too_many_arguments)]
+fn run_checked(
+    binary: &Path,
+    project: &Path,
+    home: &Path,
+    label: &str,
+    args: &[&str],
+    markers: &[&str],
+    expected_exit: i32,
+    input: Option<&str>,
+) -> Result<()> {
     let out = home.join(format!("{label}.stdout"));
     let err = home.join(format!("{label}.stderr"));
-    let stdin = if label == "first_launch" {
-        let input = home.join("first-launch.stdin");
-        fs::write(
-            &input,
-            format!("\n/cat probe.txt\n/search {}\n/quit\n", PROBE.trim()),
-        )?;
-        Stdio::from(File::open(input)?)
+    let stdin = if let Some(script) = input {
+        let path = home.join(format!("{label}.stdin"));
+        fs::write(&path, script)?;
+        Stdio::from(File::open(path)?)
     } else {
         Stdio::null()
     };
@@ -79,7 +101,10 @@ fn run(
         }
         thread::sleep(Duration::from_millis(10));
     };
-    ensure!(status.success(), "{label}: command failed ({status})");
+    ensure!(
+        status.code() == Some(expected_exit),
+        "{label}: unexpected exit ({status})"
+    );
     ensure!(
         [&out, &err]
             .iter()
@@ -106,8 +131,10 @@ fn smoke(binary: &Path) -> Result<()> {
     let fixture = tempfile::Builder::new()
         .prefix("tinybuilder native smoke ")
         .tempdir()?;
-    let home = fixture.path().join("isolated home");
-    let project = fixture.path().join("synthetic project");
+    // macOS temporary paths may contain an alias such as /var.
+    let fixture_root = fixture.path().canonicalize()?;
+    let home = fixture_root.join("isolated home");
+    let project = fixture_root.join("synthetic project");
     fs::create_dir(&home)?;
     fs::create_dir(&project)?;
     let probe = project.join("probe.txt");
@@ -211,6 +238,84 @@ fn smoke(binary: &Path) -> Result<()> {
             "Laravel bundle content mismatch"
         );
     }
+    // Exercise the actual manual guide and its read-only integration check,
+    // against a disposable synthetic Laravel-shaped directory, not PHP.
+    let guided = home.join("guided-bundle");
+    let guided_arg = guided.to_str().context("UTF-8 guide bundle path")?;
+    run_checked(
+        &binary, &project, &home, "laravel_guide_export",
+        &["laravel-guide", "--emit", guided_arg], &[], 0,
+        Some("crud\nSmokeNote\nsmoke_notes\nsmoke-notes\n2026_12_23_180006\nyes\ntitle string required 40\ndone\nexport\n"),
+    )?;
+    ensure!(
+        fs::read(guided.join("tinybuilder-plan.json"))?
+            == fs::read(bundle.join("tinybuilder-plan.json"))?,
+        "Manual guide export differs from the plan export"
+    );
+    for artifact in files {
+        let path = artifact["path"].as_str().context("Laravel artifact path")?;
+        ensure!(
+            fs::read(guided.join(path))? == fs::read(bundle.join(path))?,
+            "Manual guide artifact differs from the plan export"
+        );
+    }
+
+    let app = home.join("synthetic Laravel app");
+    for folder in [
+        "app/Models",
+        "app/Http/Controllers",
+        "database/migrations",
+        "resources/views",
+        "routes",
+    ] {
+        fs::create_dir_all(app.join(folder))?;
+    }
+    let composer = r#"{"require":{"laravel/framework":"^13.0"}}"#;
+    let routes = "<?php\n// Synthetic app route file.\n";
+    fs::write(app.join("composer.json"), composer)?;
+    fs::write(app.join("routes/web.php"), routes)?;
+    let app_arg = app.to_str().context("UTF-8 synthetic app path")?;
+    let check = [
+        "laravel-preflight",
+        "--bundle",
+        guided_arg,
+        "--project",
+        app_arg,
+    ];
+    run_checked(
+        &binary,
+        &project,
+        &home,
+        "laravel_preflight_review",
+        &check,
+        &["REVIEW REQUIRED", "No files written."],
+        3,
+        None,
+    )?;
+    for artifact in files {
+        let path = artifact["path"].as_str().context("Laravel artifact path")?;
+        ensure!(!app.join(path).exists(), "Preflight wrote a planned file");
+    }
+    let collision = app.join("app/Models/TinyBuilder/SmokeNote.php");
+    fs::create_dir_all(collision.parent().context("Synthetic model parent")?)?;
+    fs::write(&collision, "existing synthetic file")?;
+    run_checked(
+        &binary,
+        &project,
+        &home,
+        "laravel_preflight_blocked",
+        &check,
+        &["BLOCKED: destination already exists"],
+        1,
+        None,
+    )?;
+    ensure!(
+        fs::read_to_string(&collision)? == "existing synthetic file"
+            && fs::read_to_string(app.join("composer.json"))? == composer
+            && fs::read_to_string(app.join("routes/web.php"))? == routes,
+        "Preflight modified a synthetic app file"
+    );
+
     let prompt = "Private notes with a required title and Blade management screen";
     let migration = "2026_12_23_180006";
     run(

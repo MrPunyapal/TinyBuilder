@@ -1,0 +1,102 @@
+name: Guided Laravel acceptance proof
+on:
+  push:
+    branches: [proof/guided-laravel-acceptance-20261225]
+    paths:
+      - '.github/workflows/guided-laravel-acceptance-proof.yml'
+permissions:
+  contents: read
+jobs:
+  trusted-tool-first:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 2
+          persist-credentials: false
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          repository: laravel/laravel
+          ref: a61022aaf79c999f26d5e3054ec5cd59d7cce6a2
+          path: public-laravel-fixture
+          persist-credentials: false
+      - name: Verify official starter
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD^)" = ae956e5e45fee1034883e0622e8cb7f7d3122234
+          test "$(git -C public-laravel-fixture rev-parse HEAD)" = a61022aaf79c999f26d5e3054ec5cd59d7cce6a2
+          test "$(git -C public-laravel-fixture rev-parse 'HEAD^{tree}')" = 5be186a7cf7e249e8d773d11c1f411b74537224d
+          test -z "$(git -C public-laravel-fixture status --porcelain)"
+      - run: rustup toolchain install 1.88.0 --profile minimal
+      - name: Verify deterministic planner and emit fixed trusted specs
+        shell: bash
+        run: |
+          set -euo pipefail
+          cargo +1.88.0 fetch --manifest-path rust/Cargo.toml --locked
+          cargo +1.88.0 test --manifest-path rust/Cargo.toml --locked --offline --lib laravel_builder::tests
+          mkdir "$RUNNER_TEMP/tool-first-bundles"
+          for fixture in inventory reading; do
+            cargo +1.88.0 run --manifest-path rust/Cargo.toml --locked --offline --bin tinybuilder -- laravel-plan --spec "docs/research/evidence/tool-first-laravel/$fixture.json" --emit "$RUNNER_TEMP/tool-first-bundles/$fixture"
+          done
+          # Exercise the reviewed patch only on the pinned disposable starter.
+          printf '%s\n' crud InventoryItem tb_inventory_items inventory-items 2026_12_23_180001 no \
+            'label string required 32' 'quantity integer required' 'is_active boolean required' \
+            'notes text nullable 100' done export | rust/target/debug/tinybuilder laravel-guide --emit guided-inventory
+          diff -r "$RUNNER_TEMP/tool-first-bundles/inventory" guided-inventory
+          rc=0
+          rust/target/debug/tinybuilder laravel-preflight --project public-laravel-fixture \
+            --bundle guided-inventory --patch guided-inventory.patch || rc=$?
+          test "$rc" = 3
+          echo 'a384b7b6c4a1ef25d0eb6e81f2df6a4e7d555d6e240189793527e99ea0dc936f  guided-inventory.patch' | sha256sum --check --strict -
+          test -z "$(git -C public-laravel-fixture status --porcelain)"
+          git -C public-laravel-fixture apply --check --whitespace=error-all ../guided-inventory.patch
+          git -C public-laravel-fixture apply --whitespace=error-all ../guided-inventory.patch
+          git -C public-laravel-fixture apply --reverse --check --whitespace=error-all ../guided-inventory.patch
+          python3 docs/research/2026-12-23-tool-first-trusted-fixture.py public-laravel-fixture "$RUNNER_TEMP/tool-first-bundles" docs/research/evidence/tool-first-laravel
+      - uses: shivammathur/setup-php@c91f2a269170e088f7ac26baf75b2ed61772ce8a
+        with:
+          php-version: '8.5.14'
+          extensions: mbstring, dom, xml, curl, exif, gd, pdo_sqlite, sqlite3
+          coverage: none
+          tools: composer:2.11.2
+      - name: Install separately pinned and audited evaluator dependencies
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(php -r 'echo PHP_VERSION;')" = 8.5.14
+          e=docs/research/evidence/anchored-edit-evaluator
+          test "$(sha256sum "$e/composer.json" | cut -d ' ' -f 1)" = 0b11fcafabd2d969b42c13251c6281e9869896681181983792329e2e739525de
+          test "$(sha256sum "$e/composer.lock" | cut -d ' ' -f 1)" = b40f56be7c5bc9db6b3fea80dc962bc22396ca73ef57dc1e76590f3188d2ad7b
+          cp "$e/composer.json" "$e/composer.lock" public-laravel-fixture/
+          cd public-laravel-fixture
+          composer audit --locked --no-plugins --no-scripts --no-interaction
+          composer install --no-plugins --no-scripts --no-interaction --prefer-dist
+          composer check-platform-reqs --no-plugins --no-scripts --no-interaction
+          test "$(sha256sum composer.lock | cut -d ' ' -f 1)" = b40f56be7c5bc9db6b3fea80dc962bc22396ca73ef57dc1e76590f3188d2ad7b
+      - name: Run independent HTTP and database acceptance on trusted outputs
+        shell: bash
+        working-directory: public-laravel-fixture
+        env:
+          APP_ENV: testing
+          APP_KEY: 'base64:AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA='
+          DB_CONNECTION: sqlite
+          DB_DATABASE: ':memory:'
+          CACHE_STORE: array
+          SESSION_DRIVER: array
+          QUEUE_CONNECTION: sync
+          MAIL_MAILER: array
+          BCRYPT_ROUNDS: '4'
+        run: |
+          set -euo pipefail
+          php vendor/bin/phpunit tests/Feature/ToolFirstCrudAcceptanceTest.php --do-not-cache-result --log-junit "$RUNNER_TEMP/tool-first.xml"
+          python3 - "$RUNNER_TEMP/tool-first.xml" <<'PY'
+          import sys, xml.etree.ElementTree as ET
+          root=ET.parse(sys.argv[1]).getroot()
+          cases=root.findall(".//testcase")
+          assert len(cases)==6 and not root.findall(".//failure") and not root.findall(".//error") and not root.findall(".//skipped")
+          print("TRUSTED TOOL-FIRST CRUD PASS: six independent HTTP/database tests; no model.")
+          PY
+          echo 'Guided Git patch acceptance checked on a pinned disposable Laravel 13 starter; no model, no real app.' >> "$GITHUB_STEP_SUMMARY"
