@@ -1,4 +1,4 @@
-//! Advisory inspection only. Use trusted local trees without concurrent writers.
+//! Advisory inspection with optional external patch export. Use stable, trusted local trees.
 use super::{plan, Bundle, Object, MAX_BUNDLE};
 use crate::project::{link_like, Project};
 use anyhow::{ensure, Context, Result};
@@ -165,7 +165,87 @@ fn destination(root: &Path, relative: &str) -> Result<Option<String>> {
     anyhow::bail!("empty path")
 }
 
+// Exact allowlist: patch context must never include arbitrary application text.
+const STARTER: &str = "<?php\n\nuse Illuminate\\Support\\Facades\\Route;\n\nRoute::get('/', function () {\n    return view('welcome');\n});\n";
+
+fn review_patch(plan: &Bundle, routes: &str) -> Result<String> {
+    use std::fmt::Write;
+    ensure!(matches!(routes, "<?php\n" | STARTER),
+        "BLOCKED: patch export requires the exact LF Laravel starter or a bare <?php line. Review routes/web.php manually");
+    let mut patch = String::new();
+    for file in &plan.files {
+        // Only regenerated planner paths and bytes can reach the patch writer.
+        let path = &file.path;
+        ensure!(
+            path.split('/')
+                .all(|s| !matches!(s, "" | "." | ".." | ".git")
+                    && s.bytes()
+                        .all(|b| b.is_ascii_alphanumeric() || b"_.-".contains(&b))),
+            "BLOCKED: unsupported patch path"
+        );
+        ensure!(
+            file.content.ends_with('\n') && !file.content.contains(['\r', '\0']),
+            "BLOCKED: unsupported patch content"
+        );
+        writeln!(patch, "diff --git a/{path} b/{path}\nnew file mode 100644\n--- /dev/null\n+++ b/{path}\n@@ -0,0 +1,{} @@",file.content.lines().count())?;
+        for line in file.content.lines() {
+            writeln!(patch, "+{line}")?;
+        }
+    }
+    // Existing route file: preserve all lines as context, with no mode change.
+    let count = routes.lines().count();
+    writeln!(patch, "diff --git a/routes/web.php b/routes/web.php\n--- a/routes/web.php\n+++ b/routes/web.php\n@@ -1,{count} +1,{} @@",count+1)?;
+    for line in routes.lines() {
+        writeln!(patch, " {line}")?;
+    }
+    writeln!(patch, "+{}", plan.registration)?;
+    Ok(patch)
+}
+
+fn save_patch(output: &Path, bundle: &Project, app: &Project, bytes: &[u8]) -> Result<()> {
+    let name = output
+        .file_name()
+        .and_then(|n| n.to_str())
+        .context("Missing filename")?;
+    let stem = name.strip_suffix(".patch").context("Expected .patch")?;
+    ensure!(
+        output.as_os_str().as_encoded_bytes().ends_with(b".patch")
+            && (1..=80).contains(&stem.len())
+            && !super::device(stem)
+            && stem.as_bytes()[0].is_ascii_alphanumeric()
+            && stem
+                .bytes()
+                .all(|b| b.is_ascii_alphanumeric() || b"_-".contains(&b)),
+        "Invalid filename"
+    );
+    let parent = output
+        .parent()
+        .filter(|p| !p.as_os_str().is_empty())
+        .unwrap_or(Path::new("."));
+    let dir = local_root(parent)?;
+    ensure!(
+        bundle.root().parent() == Some(dir.root())
+            && app.root().parent() == Some(dir.root())
+            && bundle.root() != app.root(),
+        "Expected siblings"
+    );
+    let target = dir.root().join(name);
+    ensure!(
+        matches!(target.symlink_metadata(), Err(e) if e.kind() == io::ErrorKind::NotFound),
+        "Path occupied"
+    );
+    let mut temp = tempfile::NamedTempFile::new_in(dir.root())?;
+    temp.write_all(bytes)?;
+    temp.as_file().sync_all()?;
+    temp.persist_noclobber(target)?;
+    Ok(())
+}
+
 pub fn run(bundle: &Path, project: &Path) -> Result<()> {
+    inspect(bundle, project, None)
+}
+
+pub fn inspect(bundle: &Path, project: &Path, patch: Option<&Path>) -> Result<()> {
     let source = local_root(bundle).context("BLOCKED: missing or unsafe bundle directory")?;
     let plan = verified_export(&source)
         .context("BLOCKED: incomplete, unsafe or changed export. Use the same builder version")?;
@@ -173,8 +253,14 @@ pub fn run(bundle: &Path, project: &Path) -> Result<()> {
     let mut out = io::stdout().lock();
     writeln!(
         out,
-        "Read-only Laravel preflight for {} (table {})",
-        plan.spec.model, plan.spec.table
+        "{} Laravel preflight for {} (table {})",
+        if patch.is_some() {
+            "Review patch |"
+        } else {
+            "Read-only"
+        },
+        plan.spec.model,
+        plan.spec.table
     )?;
     writeln!(out, "Planned destinations relative to the project root")?;
     let mut blocked = false;
@@ -217,7 +303,7 @@ pub fn run(bundle: &Path, project: &Path) -> Result<()> {
         .read("routes/web.php")
         .ok()
         .filter(|r| !r.truncated && r.text.trim_start().starts_with("<?php"));
-    match routes {
+    match &routes {
         None => {
             blocked = true;
             writeln!(
@@ -240,7 +326,22 @@ pub fn run(bundle: &Path, project: &Path) -> Result<()> {
         "Confirm installed Laravel 13, bigint users, web authentication and CSRF."
     )?;
     ensure!(!blocked, "BLOCKED: resolve findings before integration");
-    writeln!(out, "REVIEW REQUIRED: route availability and app compatibility are unverified. No files written.")?;
+    if let Some(output) = patch {
+        let routes = routes.context("BLOCKED: missing routes")?;
+        let text = review_patch(&plan, &routes.text)?;
+        save_patch(output, &source, &app, text.as_bytes()).context(
+            "BLOCKED: use a new NAME.patch beside the sibling project and bundle directories",
+        )?;
+        writeln!(
+            out,
+            "Exported {} (SHA-256 {})",
+            crate::terminal(&output.display().to_string()),
+            super::sha(&text)
+        )?;
+        writeln!(out, "REVIEW REQUIRED: no patch applied. Route availability and app compatibility are unverified.")?;
+    } else {
+        writeln!(out, "REVIEW REQUIRED: route availability and app compatibility are unverified. No files written.")?;
+    }
     out.flush()?;
     Ok(())
 }

@@ -204,3 +204,140 @@ fn links_at_root_parent_destination_and_metadata_are_rejected() {
     symlink("../.env", web).unwrap();
     inspect(dir, "site", 1);
 }
+
+fn export_patch(dir: &Path, path: &str, expected: i32) {
+    let out = Command::new(env!("CARGO_BIN_EXE_tinybuilder"))
+        .current_dir(dir)
+        .args([
+            "laravel-preflight",
+            "--bundle",
+            "bundle",
+            "--project",
+            "site",
+            "--patch",
+            path,
+        ])
+        .output()
+        .unwrap();
+    let report = String::from_utf8([out.stdout, out.stderr].concat()).unwrap();
+    assert!(!report.contains("PRIVATE_SENTINEL"));
+    assert_eq!(out.status.code(), Some(expected), "{report}");
+    assert_eq!(report.contains("BLOCKED"), expected == 1);
+    assert_eq!(report.contains("REVIEW REQUIRED"), expected == 3);
+}
+
+#[test]
+fn patch_contains_exact_planner_additions_and_one_route_append() {
+    for blade in [false, true] {
+        let tmp = fixture(blade);
+        let dir = tmp.path();
+        let routes = if blade {
+            "<?php\n\nuse Illuminate\\Support\\Facades\\Route;\n\nRoute::get('/', function () {\n    return view('welcome');\n});\n"
+        } else {
+            "<?php\n"
+        };
+        fs::write(dir.join("site/routes/web.php"), routes).unwrap();
+        let before = snapshot(dir);
+        export_patch(dir, "notes.patch", 3);
+        let patch = dir.join("notes.patch");
+        let mut after = snapshot(dir);
+        let text = String::from_utf8(after.remove(&patch).unwrap()).unwrap();
+        assert_eq!(before, after);
+        let plan: serde_json::Value =
+            serde_json::from_slice(&fs::read(dir.join("bundle/tinybuilder-plan.json")).unwrap())
+                .unwrap();
+        let files = plan["files"].as_array().unwrap();
+        assert_eq!(text.matches("diff --git ").count(), files.len() + 1);
+        assert_eq!(text.matches("new file mode 100644").count(), files.len());
+        for file in files {
+            let path = file["path"].as_str().unwrap();
+            assert!(text.contains(&format!("--- /dev/null\n+++ b/{path}\n")));
+            let added = file["content"]
+                .as_str()
+                .unwrap()
+                .lines()
+                .map(|s| format!("+{s}\n"))
+                .collect::<String>();
+            assert!(text.contains(&added));
+        }
+        let registration = plan["registration"].as_str().unwrap();
+        let context = routes
+            .lines()
+            .map(|line| format!(" {line}\n"))
+            .collect::<String>();
+        let (old, new) = if blade { (7, 8) } else { (1, 2) };
+        assert!(text.ends_with(&format!("--- a/routes/web.php\n+++ b/routes/web.php\n@@ -1,{old} +1,{new} @@\n{context}+{registration}\n")));
+        assert_eq!(text.matches(registration).count(), 1);
+        export_patch(dir, "notes.patch", 1);
+        assert_eq!(fs::read_to_string(patch).unwrap(), text);
+    }
+}
+
+#[test]
+fn patch_refuses_custom_or_ambiguous_routes_and_stale_inputs() {
+    let tmp = fixture(true);
+    let dir = tmp.path();
+    let web = dir.join("site/routes/web.php");
+    for body in [
+        "<?php\nrequire $dynamic; // PRIVATE_SENTINEL\n",
+        "<?php\nrequire __DIR__.'/tinybuilder/notes.php';\n",
+        "<?php\n?>\n",
+        "<?php\r\n",
+        "<?php",
+        "\u{feff}<?php\n",
+        "<?php\n/*",
+        "<?php\nRoute::group([],function () {\n",
+        "<?php\n\0",
+    ] {
+        fs::write(&web, body).unwrap();
+        export_patch(dir, "notes.patch", 1);
+        assert!(!dir.join("notes.patch").exists());
+    }
+    fs::write(&web, b"<?php\n\xff").unwrap();
+    export_patch(dir, "notes.patch", 1);
+    fs::write(&web, "<?php\n").unwrap();
+    let collision = dir.join("site").join(MODEL);
+    fs::create_dir(collision.parent().unwrap()).unwrap();
+    fs::write(&collision, "PRIVATE_SENTINEL").unwrap();
+    export_patch(dir, "notes.patch", 1);
+    fs::remove_file(collision).unwrap();
+    fs::hard_link(&web, dir.join("linked.php")).unwrap();
+    export_patch(dir, "notes.patch", 1);
+    fs::remove_file(dir.join("linked.php")).unwrap();
+    fs::hard_link(dir.join("bundle").join(MODEL), dir.join("linked.php")).unwrap();
+    export_patch(dir, "notes.patch", 1);
+    fs::remove_file(dir.join("linked.php")).unwrap();
+    fs::write(dir.join("bundle").join(MODEL), "PRIVATE_SENTINEL").unwrap();
+    export_patch(dir, "notes.patch", 1);
+    assert!(!dir.join("notes.patch").exists());
+}
+
+#[test]
+fn patch_output_cannot_target_inputs_or_existing_links() {
+    let tmp = fixture(false);
+    let dir = tmp.path();
+    fs::write(dir.join("site/routes/web.php"), "<?php\n").unwrap();
+    fs::hard_link(dir.join("site/.env"), dir.join("linked.patch")).unwrap();
+    let before = snapshot(dir);
+    for path in [
+        "site/out.patch",
+        "bundle/out.patch",
+        "site/../out.patch",
+        "linked.patch",
+        "con.patch",
+        "x.patch:stream",
+        "bad.php",
+    ] {
+        export_patch(dir, path, 1);
+    }
+    assert_eq!(before, snapshot(dir));
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::symlink;
+        symlink(".", dir.join("alias")).unwrap();
+        symlink("missing", dir.join("dangling.patch")).unwrap();
+        export_patch(dir, "alias/out.patch", 1);
+        export_patch(dir, "dangling.patch", 1);
+        assert!(!dir.join("out.patch").exists() && !dir.join("missing").exists());
+    }
+}
