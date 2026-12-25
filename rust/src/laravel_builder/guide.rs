@@ -270,8 +270,11 @@ Never enter secrets. Names cannot prove intent. Use :cancel at any prompt to sto
     }
     let model = ask(input, ui, "Model (ProjectTask)")?;
     ensure!(model_ok(&model), "Invalid or reserved model name");
-    let table = ask(input, ui, "Table (project_tasks)")?;
-    ensure!(table_ok(&table), "Invalid or reserved table name");
+    let table = ask(input, ui, "Table (project_tasks, max 47 ASCII characters)")?;
+    ensure!(
+        table_ok(&table),
+        "Invalid or reserved table name (max 47 ASCII characters)"
+    );
     let slug = ask(input, ui, "Route slug (project-tasks)")?;
     ensure!(separated(&slug, b'-', 48), "Invalid route prefix");
     let hint = timestamp

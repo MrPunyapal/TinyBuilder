@@ -320,6 +320,7 @@ pub fn inspect(bundle: &Path, project: &Path, patch: Option<&Path>) -> Result<()
             }
         }
     }
+    writeln!(out, "For manual registration, insert once in active PHP before any closing tag and outside unintended route groups.")?;
     writeln!(out, "Review route groups, dynamic and named routes, class and table conflicts and migration order.")?;
     writeln!(
         out,

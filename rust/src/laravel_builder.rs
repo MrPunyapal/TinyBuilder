@@ -251,7 +251,8 @@ fn table_ok(s: &str) -> bool {
         "migrations",
         "personal_access_tokens",
     ];
-    separated(s, b'_', 48) && !RESERVED.contains(&s)
+    // Without a DB prefix, leave room for MySQL's longest generated suffix.
+    separated(s, b'_', 47) && !RESERVED.contains(&s)
 }
 fn field_ok(s: &str) -> bool {
     const RESERVED: &[&str] = &[
@@ -990,7 +991,7 @@ unsupported ::= "{" ws "\"unsupported\"" ws ":" ws "true" ws "}"
 supported ::= "{" ws "\"model\"" ws ":" ws model ws "," ws "\"table\"" ws ":" ws table ws "," ws "\"slug\"" ws ":" ws slug ws "," ws "\"web_ui\"" ws ":" ws boolean ws "," ws "\"fields\"" ws ":" ws "[" ws field (ws "," ws field){0,15} ws "]" ws "}"
 field ::= "{" ws "\"name\"" ws ":" ws name ws "," ws "\"kind\"" ws ":" ws kind ws "," ws "\"nullable\"" ws ":" ws boolean ws "," ws "\"max_length\"" ws ":" ws length ws "}"
 model ::= "\"" [A-Z] [a-zA-Z0-9]{0,47} "\""
-table ::= "\"" [a-z] [a-z0-9_]{0,47} "\""
+table ::= "\"" [a-z] [a-z0-9_]{0,46} "\""
 slug ::= "\"" [a-z] [a-z0-9-]{0,47} "\""
 name ::= "\"" [a-z] [a-z0-9_]{0,39} "\""
 kind ::= "\"string\"" | "\"text\"" | "\"integer\"" | "\"boolean\""
@@ -1386,22 +1387,46 @@ mod tests {
     }
 
     #[test]
-    fn heldout_intent_request_and_oracle_are_frozen_without_inference() {
+    fn table_limit_preserves_model_and_slug_limits_in_plan_and_intent() {
+        for len in [47, 48] {
+            let table = "t".repeat(len);
+            let mut input = spec();
+            input["table"] = json!(table);
+            input["model"] = json!("A".repeat(48));
+            input["slug"] = json!("s".repeat(48));
+            assert_eq!(go(&input).is_ok(), len == 47);
+            let proposal = json!({
+                "model": input["model"], "slug": input["slug"], "table": table,
+                "web_ui": false, "fields": input["fields"]
+            });
+            let result = intent_plan(&completed(&proposal.to_string()), "2026_12_23_180006");
+            assert_eq!(result.is_ok(), len == 47);
+        }
+    }
+
+    #[test]
+    fn heldout_intent_request_differs_only_in_table_limit() {
         let p: Value = serde_json::from_str(include_str!(
             "../../docs/research/evidence/tool-first-laravel-intent/pilot.json"
         ))
         .unwrap();
-        let frozen: Value = serde_json::from_str(include_str!(
+        let mut expected: Value = serde_json::from_str(include_str!(
             "../../docs/research/evidence/tool-first-laravel-intent/request.json"
         ))
         .unwrap();
+        // Keep the pilot evidence immutable. Only the table production changed.
+        let old = r#"table ::= "\"" [a-z] [a-z0-9_]{0,47} "\"""#;
+        let new = r#"table ::= "\"" [a-z] [a-z0-9_]{0,46} "\"""#;
+        let grammar = expected["grammar"].as_str().unwrap();
+        assert_eq!(grammar.matches(old).count(), 1);
+        expected["grammar"] = json!(grammar.replace(old, new));
         assert_eq!(
             prepare_intent_request(
                 p["prompt"].as_str().unwrap(),
                 p["migration"].as_str().unwrap()
             )
             .unwrap(),
-            frozen
+            expected
         );
         let spec = plan(&serde_json::to_vec(&p["expected"]).unwrap()).unwrap();
         assert_eq!(spec.files.len(), 5);
