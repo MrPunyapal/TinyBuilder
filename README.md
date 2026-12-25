@@ -88,12 +88,35 @@ rust/target/release/tinybuilder laravel-plan --spec docs/research/evidence/tool-
 The first command previews the complete plan as JSON. The second exports to
 an exclusively new directory with an existing parent. It never overwrites
 an existing output directory or applies changes to an existing app.
-Review the files and `tinybuilder-plan.json`, verify that names/routes are
-unused, then copy the files and append the registration snippet once to
-`routes/web.php` in a trusted Laravel 13 development app. The app must already
-have the standard bigint users table and web authentication; review the
-migration before running it. The optional Blade screen requires no asset build.
 Supported fields are string, text, integer and boolean.
+
+### Check an export against an existing Laravel 13 app
+
+Use a trusted local export from `laravel-guide` or `laravel-plan` and the
+same builder version. Run this before copying anything.
+
+```powershell
+.\rust\target\release\tinybuilder.exe laravel-preflight --bundle ..\new-bundle --project ..\my-app
+```
+
+The command regenerates the plan, compares the listed files byte for byte
+and reports destinations relative to the app. It never applies changes
+or starts PHP, Composer, migrations or a model.
+
+- **Exit 1 — BLOCKED.** Resolve collisions, unsafe paths, missing app
+  directories, unsupported metadata or possible existing registrations.
+- **Exit 3 — REVIEW REQUIRED.** No blocker detected. Review the listed
+  paths, class names, route groups, table and migration order manually.
+  Confirm Laravel 13, standard bigint users, web authentication and CSRF.
+
+Neither result authorizes installation. The check reads only bounded
+`composer.json` and `routes/web.php` content in the app. Literal route
+matches can include comments and miss dynamic registrations. Use stable
+directories without concurrent writers. See the [limits and checks](docs/research/2026-12-24-laravel-preflight.md).
+
+After review, copy only the listed files into unused destinations and
+append the registration snippet once to `routes/web.php`. Review the
+migration before running it. The optional Blade screen needs no asset build.
 
 [Blade v2 form recovery](docs/research/tool-first-blade-v2.md) passed
 [hosted Laravel 13 fixture checks](docs/research/2026-12-24-tool-first-blade-v2-results.md)
