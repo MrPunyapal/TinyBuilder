@@ -5,6 +5,8 @@ on:
       - '.github/workflows/tool-first-laravel.yml'
       - 'rust/examples/laravel_tool_builder.rs'
       - 'rust/src/laravel_builder.rs'
+      - 'rust/src/laravel_builder/**'
+      - 'rust/src/project.rs'
       - 'rust/src/laravel_local*.rs'
       - 'rust/examples/smoke/**'
       - 'rust/src/lib.rs'
@@ -54,6 +56,18 @@ jobs:
           for fixture in inventory reading; do
             cargo +1.88.0 run --manifest-path rust/Cargo.toml --locked --offline --bin tinybuilder -- laravel-plan --spec "docs/research/evidence/tool-first-laravel/$fixture.json" --emit "$RUNNER_TEMP/tool-first-bundles/$fixture"
           done
+          # Exercise the reviewed patch only on the pinned disposable starter.
+          printf '%s\n' crud InventoryItem tb_inventory_items inventory-items 2026_12_23_180001 no \
+            'label string required 32' 'quantity integer required' 'is_active boolean required' \
+            'notes text nullable 100' done export | rust/target/debug/tinybuilder laravel-guide --emit guided-inventory
+          diff -r "$RUNNER_TEMP/tool-first-bundles/inventory" guided-inventory
+          rc=0
+          rust/target/debug/tinybuilder laravel-preflight --project public-laravel-fixture \
+            --bundle guided-inventory --patch guided-inventory.patch || rc=$?
+          test "$rc" = 3
+          echo 'a384b7b6c4a1ef25d0eb6e81f2df6a4e7d555d6e240189793527e99ea0dc936f  guided-inventory.patch' | sha256sum --check --strict -
+          git -C public-laravel-fixture apply --check --whitespace=error-all ../guided-inventory.patch
+          git -C public-laravel-fixture apply --whitespace=error-all ../guided-inventory.patch
           python3 docs/research/2026-12-23-tool-first-trusted-fixture.py public-laravel-fixture "$RUNNER_TEMP/tool-first-bundles" docs/research/evidence/tool-first-laravel
           cargo +1.88.0 run --manifest-path rust/Cargo.toml --locked --offline --bin tinybuilder -- laravel-plan --spec docs/research/evidence/tool-first-laravel-web/project-tasks.json --emit "$RUNNER_TEMP/tool-first-bundles/web"
           python3 docs/research/2026-12-23-tool-first-web-fixture.py public-laravel-fixture "$RUNNER_TEMP/tool-first-bundles/web" docs/research/evidence/tool-first-laravel-web

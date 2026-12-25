@@ -38,15 +38,20 @@ for fixture in pins["fixtures"]:
         assert sha(content)==artifact["sha256"]==pin["sha256"]
         assert artifact["content"].encode("utf-8")==content
         dest=(root/path).resolve()
-        assert dest.is_relative_to(root) and not dest.exists()
+        assert dest.is_relative_to(root)
+        if name=="inventory":
+            # Keep the actual Git-applied bytes for HTTP, owner and rollback tests.
+            assert dest==root/path and dest.is_file() and dest.read_bytes()==content
+            continue
+        assert not dest.exists()
         dest.parent.mkdir(parents=True,exist_ok=True)
         with dest.open("xb") as stream: stream.write(content)
     registrations.append(require)
     print(f"{name}: four exact cross-host bundle hashes verified",flush=True)
 route=root/"routes/web.php"
 original=b"<?php\n\nuse Illuminate\\Support\\Facades\\Route;\n\nRoute::get('/', function () {\n    return view('welcome');\n});\n"
-assert route.read_bytes()==original,"unexpected official starter route"
-route.write_bytes(original+b"\n"+("\n".join(registrations)+"\n").encode())
+assert route.read_bytes()==original+(registrations[0]+"\n").encode(),"unexpected guided registration"
+with route.open("ab") as stream: stream.write((registrations[1]+"\n").encode())
 test=root/"tests/Feature/ToolFirstCrudAcceptanceTest.php"
 with test.open("xb") as stream: stream.write((evidence/"ToolFirstCrudAcceptanceTest.php").read_bytes())
 print("Wired only two reviewed deterministic resources in disposable starter.")

@@ -54,8 +54,12 @@ With Blade enabled, sign in and open `/tinybuilder/project-tasks/manage`.
 
 Review every field, length, route and file path. Type `export` only if
 the list covers your request. Use `edit` to return to fields and `undo`
-to remove the last one. Use `:cancel` at any prompt. Invalid input or
-EOF before approval stops without exporting. No migration or PHP runs.
+to remove the last one. In an interactive terminal, rejected field edits
+show an error without losing accepted fields; correct the input or type
+`:cancel`. Invalid/reserved field names, relationship-style fields, other
+invalid non-field prompts, overlong or non-ASCII lines, cancellation and
+EOF still stop without exporting.
+Redirected input stops on any invalid answer. No migration or PHP runs.
 
 Only one owner-scoped Laravel 13 CRUD resource is supported. Owner and
 timestamps are automatic. Enter 1–16 fields. Omitted string and text
@@ -84,12 +88,67 @@ rust/target/release/tinybuilder laravel-plan --spec docs/research/evidence/tool-
 The first command previews the complete plan as JSON. The second exports to
 an exclusively new directory with an existing parent. It never overwrites
 an existing output directory or applies changes to an existing app.
-Review the files and `tinybuilder-plan.json`, verify that names/routes are
-unused, then copy the files and append the registration snippet once to
-`routes/web.php` in a trusted Laravel 13 development app. The app must already
-have the standard bigint users table and web authentication; review the
-migration before running it. The optional Blade screen requires no asset build.
 Supported fields are string, text, integer and boolean.
+
+### Check an export against an existing Laravel 13 app
+
+Use a trusted local export from `laravel-guide` or `laravel-plan` and the
+same builder version. Run this before copying anything.
+
+```powershell
+.\rust\target\release\tinybuilder.exe laravel-preflight --bundle ..\new-bundle --project ..\my-app
+```
+
+The command regenerates the plan, compares the listed files byte for byte
+and reports destinations relative to the app. It never applies changes
+or starts PHP, Composer, migrations or a model.
+
+- **Exit 1 — BLOCKED.** Resolve collisions, unsafe paths, missing app
+  directories, unsupported metadata or possible existing registrations.
+- **Exit 3 — REVIEW REQUIRED.** No blocker detected. Review the listed
+  paths, class names, route groups, table and migration order manually.
+  Confirm Laravel 13, standard bigint users, web authentication and CSRF.
+
+Neither result authorizes installation. The check reads only bounded
+`composer.json` and `routes/web.php` content in the app. Literal route
+matches can include comments and miss dynamic registrations. Use stable
+directories without concurrent writers. See the [limits and checks](docs/research/2026-12-24-laravel-preflight.md).
+
+For manual integration, review the bundle, copy only the listed files into
+unused destinations and append the registration snippet once to
+`routes/web.php`. Review the migration before running it. The optional
+Blade screen needs no asset build.
+
+### Export an optional Git patch for review
+
+To keep the integration in one diff, put the exported bundle and the app
+in separate sibling directories. Choose a new patch name beside both.
+
+```powershell
+.\rust\target\release\tinybuilder.exe laravel-preflight --bundle ..\new-bundle --project ..\my-app --patch ..\notes.patch
+```
+
+The default preflight stays read-only. With `--patch`, exit 3 includes a
+patch filename and SHA-256 for review. TinyBuilder never applies the patch.
+The diff adds the planned files and appends one registration, so do not
+also copy the bundle or append the line yourself.
+
+Patch export accepts only the exact starter welcome route or a file
+containing just `<?php` and one LF. For custom PHP, CRLF or other input,
+use the manual workflow above. Do not replace your routes to pass this check.
+
+Read the full diff and verify the digest. In a clean, trusted development
+checkout, check the patch first. Run the second command only after the
+check and the manual review above both pass.
+
+```powershell
+git -C ..\my-app -c core.autocrlf=false -c core.eol=lf apply --check --whitespace=error-all ../notes.patch
+git -C ..\my-app -c core.autocrlf=false -c core.eol=lf apply --whitespace=error-all ../notes.patch
+```
+
+Review Git attributes and filters before applying. They can change bytes.
+Compare the resulting files with the plan. Regenerate and review if inputs
+change. See [patch scope and synthetic checks](docs/research/2026-12-24-laravel-review-patch.md).
 
 [Blade v2 form recovery](docs/research/tool-first-blade-v2.md) passed
 [hosted Laravel 13 fixture checks](docs/research/2026-12-24-tool-first-blade-v2-results.md)

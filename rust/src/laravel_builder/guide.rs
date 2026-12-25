@@ -1,6 +1,6 @@
 //! Model-free entry. Only the existing planner validates and emits bundles.
 use super::*;
-use std::io::{self, BufRead};
+use std::io::{self, BufRead, IsTerminal};
 use std::sync::atomic::{AtomicBool, Ordering};
 
 fn ask(input: &mut impl BufRead, ui: &mut impl Write, label: &str) -> Result<String> {
@@ -63,11 +63,7 @@ fn local_export_requires_complete_exact_confirmation() {
     assert!(confirm("yes\n").is_err());
 }
 
-fn field(line: &str) -> Result<Field> {
-    let parts: Vec<_> = line.split_ascii_whitespace().collect();
-    let [name, kind, required, rest @ ..] = parts.as_slice() else {
-        anyhow::bail!("Expected name type required|nullable [max]")
-    };
+fn check_field_name(name: &str) -> Result<()> {
     ensure!(
         !name.ends_with("_id") && !name.ends_with("_ids"),
         "Unsupported relationship-style field"
@@ -76,6 +72,15 @@ fn field(line: &str) -> Result<Field> {
         field_ok(name),
         "Invalid or reserved field. Credentials are unsupported"
     );
+    Ok(())
+}
+
+fn field(line: &str) -> Result<Field> {
+    let parts: Vec<_> = line.split_ascii_whitespace().collect();
+    let [name, kind, required, rest @ ..] = parts.as_slice() else {
+        anyhow::bail!("Expected name type required|nullable [max]")
+    };
+    check_field_name(name)?;
     let kind = match *kind {
         "string" => Kind::String,
         "text" => Kind::Text,
@@ -103,7 +108,145 @@ fn field(line: &str) -> Result<Field> {
     })
 }
 
+// A rejected field must not change the accepted specification.
+fn field_step(spec: &mut Spec, line: &str) -> Result<bool> {
+    match line {
+        "undo" => {
+            spec.fields.pop().context("No field to undo")?;
+            Ok(false)
+        }
+        "done" => {
+            ensure!(!spec.fields.is_empty(), "At least one field required");
+            Ok(true)
+        }
+        _ => {
+            ensure!(spec.fields.len() < MAX_FIELDS, "Too many fields");
+            let next = field(line)?;
+            ensure!(
+                !spec.fields.iter().any(|f| f.name == next.name),
+                "Duplicate field"
+            );
+            spec.fields.push(next);
+            let validated = serde_json::to_vec(&spec)
+                .map_err(anyhow::Error::from)
+                .and_then(|raw| parse(&raw));
+            if let Err(error) = validated {
+                spec.fields.pop();
+                return Err(error);
+            }
+            Ok(false)
+        }
+    }
+}
+
+fn read_fields(
+    input: &mut impl BufRead,
+    ui: &mut impl Write,
+    spec: &mut Spec,
+    interactive: bool,
+) -> Result<()> {
+    loop {
+        let line = ask(input, ui, &format!("Fields entered: {}", spec.fields.len()))?;
+        // Scope boundaries stay fatal even with interactive recovery. Never
+        // quietly discard a relationship or credential request.
+        if interactive && !matches!(line.as_str(), "done" | "undo") {
+            if let Some(name) = line.split_ascii_whitespace().next() {
+                check_field_name(name)?;
+            }
+        }
+        match field_step(spec, &line) {
+            Ok(true) => return Ok(()),
+            Ok(false) => (),
+            Err(error) if interactive => {
+                writeln!(
+                    ui,
+                    "Input rejected: {error}. No changes. Correct it or type :cancel."
+                )?;
+            }
+            Err(error) => return Err(error),
+        }
+    }
+}
+
+#[cfg(test)]
+mod recovery_tests {
+    use super::*;
+
+    fn empty_spec() -> Spec {
+        Spec {
+            schema: 1,
+            model: "Note".into(),
+            table: "notes".into(),
+            slug: "notes".into(),
+            migration: "2026_12_24_120000".into(),
+            fields: vec![],
+            web_ui: true,
+        }
+    }
+
+    #[test]
+    fn interactive_corrections_match_clean_input_exactly() {
+        let valid = "title string required 80\nmemo text nullable 200\ndone\n";
+        let corrections = "done\nundo\ntitle string required 80\ntitle text required\n\
+memo typo nullable\nmemo text unknown\nmemo text nullable 4097\n\
+memo integer required 3\nmemo text nullable 200\ndone\n";
+        let mut expected = empty_spec();
+        let mut actual = empty_spec();
+        read_fields(&mut valid.as_bytes(), &mut Vec::new(), &mut expected, false).unwrap();
+        let mut ui = Vec::new();
+        read_fields(&mut corrections.as_bytes(), &mut ui, &mut actual, true).unwrap();
+        let got = plan(&serde_json::to_vec(&actual).unwrap()).unwrap();
+        let expected = plan(&serde_json::to_vec(&expected).unwrap()).unwrap();
+        assert_eq!(
+            serde_json::to_vec_pretty(&got).unwrap(),
+            serde_json::to_vec_pretty(&expected).unwrap()
+        );
+        let ui = String::from_utf8(ui).unwrap();
+        assert_eq!(ui.matches("Input rejected:").count(), 7);
+    }
+
+    #[test]
+    fn unsafe_input_and_cancellation_remain_fatal() {
+        for tail in [
+            "password string required\ndone\n",
+            "customer_id integer required\ndone\n",
+            "credential string required\ndone\n",
+            ":cancel\ndone\n",
+            "memo text nullable",
+            "",
+            "memo\u{001b} text nullable\ndone\n",
+            &format!("{}\ndone\n", "x".repeat(130)),
+        ] {
+            let mut spec = empty_spec();
+            let mut ui = Vec::new();
+            let script = format!("title string required 80\n{tail}");
+            assert!(read_fields(&mut script.as_bytes(), &mut ui, &mut spec, true).is_err());
+            assert_eq!(spec.fields.len(), 1);
+            assert_eq!(spec.fields[0].name, "title");
+        }
+    }
+
+    #[test]
+    fn redirected_input_still_fails_closed_without_mutating_valid_fields() {
+        for bad in [
+            "title text required",
+            "memo typo nullable",
+            "memo text nullable 4097",
+            "memo integer required 3",
+        ] {
+            let mut spec = empty_spec();
+            let script = format!("title string required 80\n{bad}\nmemo text nullable\ndone\n");
+            let mut ui = Vec::new();
+            assert!(read_fields(&mut script.as_bytes(), &mut ui, &mut spec, false).is_err());
+            assert_eq!(spec.fields.len(), 1);
+            assert_eq!(spec.fields[0].name, "title");
+            assert!(!String::from_utf8(ui).unwrap().contains("Input rejected:"));
+        }
+    }
+}
+
 pub fn run(output: Option<&Path>, timestamp: Option<String>) -> Result<()> {
+    let interactive = io::stdin().is_terminal() && io::stderr().is_terminal();
     let input = &mut io::stdin().lock();
     let ui = &mut io::stderr().lock();
     writeln!(
@@ -161,25 +304,7 @@ Types: string (max 255), text (max 4096), integer, boolean. Omitted lengths use 
 Example: title string required 80. Use undo to remove the last field or done to review."
     )?;
     loop {
-        let line = ask(input, ui, &format!("Fields entered: {}", spec.fields.len()))?;
-        match line.as_str() {
-            "undo" => {
-                spec.fields.pop().context("No field to undo")?;
-                continue;
-            }
-            "done" => ensure!(!spec.fields.is_empty(), "At least one field required"),
-            _ => {
-                ensure!(spec.fields.len() < MAX_FIELDS, "Too many fields");
-                let next = field(&line)?;
-                ensure!(
-                    !spec.fields.iter().any(|f| f.name == next.name),
-                    "Duplicate field"
-                );
-                spec.fields.push(next);
-                parse(&serde_json::to_vec(&spec)?)?;
-                continue;
-            }
-        }
+        read_fields(input, ui, &mut spec, interactive)?;
         let bundle = plan(&serde_json::to_vec(&spec)?)?;
         writeln!(
             ui,

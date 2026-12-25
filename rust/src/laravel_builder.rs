@@ -15,6 +15,7 @@ use std::{
 };
 
 pub mod guide;
+pub mod preflight;
 
 const MAX_SPEC: usize = 8192;
 const MAX_FIELDS: usize = 16;
