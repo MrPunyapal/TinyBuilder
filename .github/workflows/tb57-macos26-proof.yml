@@ -1,0 +1,105 @@
+name: TinyBuilder #57 alternate macOS ARM64 proof
+on:
+  push:
+    branches: [proof/tb57-macos26-arm64]
+    paths:
+      - '.github/workflows/tb57-macos26-proof.yml'
+permissions:
+  contents: read
+concurrency:
+  group: rust-native-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  native:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: macos-26
+            target: aarch64-apple-darwin
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 25
+    defaults:
+      run:
+        working-directory: rust
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+          ref: 6b05e4815b875ba8f5be2a46d2e6f1e551242fd1
+      - name: Verify exact reviewed source and runner
+        working-directory: .
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = 6b05e4815b875ba8f5be2a46d2e6f1e551242fd1
+          test "$(git rev-parse 'HEAD^{tree}')" = 95e198086078734987999bfd08e8ab452e1b4dd4
+          test "$(uname -m)" = arm64
+          sw_vers
+      - name: Install declared minimum Rust toolchain
+        run: rustup toolchain install 1.88.0 --profile minimal
+      - run: rustup override set 1.88.0
+      - run: rustc -vV
+      - name: Verify committed dependency lock
+        run: cargo metadata --locked --format-version 1 --no-deps
+      - run: cargo test --all-targets --locked --target ${{ matrix.target }}
+      - run: cargo build --release --locked --target ${{ matrix.target }}
+      - name: Test Rust packaging on synthetic inputs only
+        env:
+          HEAD_SHA: 6b05e4815b875ba8f5be2a46d2e6f1e551242fd1
+        shell: bash
+        working-directory: .
+        run: |
+          cargo +1.88.0 fetch --manifest-path tooling/Cargo.toml --locked
+          cargo +1.88.0 test --manifest-path tooling/Cargo.toml --locked --offline
+          cargo +1.88.0 run --manifest-path tooling/Cargo.toml --locked --offline -- synthetic "${{ matrix.target }}" "$HEAD_SHA"
+      - name: Native CLI smoke (no models)
+        shell: bash
+        run: |
+          binary="target/${{ matrix.target }}/release/tinybuilder"
+          if [ "${{ runner.os }}" = Windows ]; then binary="$binary.exe"; fi
+          cargo run --release --locked --example native_package_smoke --target ${{ matrix.target }} -- "$binary"
+      - name: Model-free file operation benchmark
+        if: runner.os == 'Linux'
+        run: |
+          cargo build --release --locked --example file_bench --target ${{ matrix.target }}
+          "target/${{ matrix.target }}/release/examples/file_bench" --synthetic
+      - name: Build offline qualification executable
+        run: cargo build --release --locked --example qualify_read --example diagnose_read --example grounded_lab --example diagnose_patch --target ${{ matrix.target }}
+      - name: Lab example CLI smoke
+        shell: bash
+        run: |
+          for name in qualify_read diagnose_read grounded_lab diagnose_patch; do
+            binary="target/${{ matrix.target }}/release/examples/$name"
+            if [ "${{ runner.os }}" = Windows ]; then binary="$binary.exe"; fi
+            "$binary" --help
+          done
+      - name: Stage hashed lab binaries (no runtime or models)
+        shell: pwsh
+        env:
+          TB_TARGET: ${{ matrix.target }}
+          TB_SHA: 6b05e4815b875ba8f5be2a46d2e6f1e551242fd1
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $ext = if ($IsWindows) { '.exe' } else { '' }
+          $release = "target/$env:TB_TARGET/release"
+          $dir = Join-Path (Get-Location) 'lab-binaries'
+          New-Item -ItemType Directory -Path $dir -ErrorAction Stop | Out-Null
+          Copy-Item "$release/tinybuilder$ext" $dir
+          Copy-Item "$release/examples/qualify_read$ext" $dir
+          Copy-Item "$release/examples/diagnose_read$ext" $dir
+          Copy-Item "$release/examples/grounded_lab$ext" $dir
+          Copy-Item "$release/examples/diagnose_patch$ext" $dir
+          Copy-Item ../LICENSE (Join-Path $dir "LICENSE")
+          $files = @(Get-ChildItem -File $dir | Sort-Object Name | ForEach-Object {
+            @{ name = $_.Name; bytes = $_.Length; sha256 = (Get-FileHash -Algorithm SHA256 $_.FullName).Hash.ToLowerInvariant() }
+          })
+          @{ source_commit = $env:TB_SHA; target = $env:TB_TARGET; status = 'lab only; no runtime, model or installer'; files = $files } |
+            ConvertTo-Json -Depth 5 | Set-Content -Encoding utf8 (Join-Path $dir 'build.json')
+      - name: Retain lab binaries
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: tinybuilder-rust-lab-${{ matrix.target }}-6b05e4815b875ba8f5be2a46d2e6f1e551242fd1
+          path: rust/lab-binaries/
+          if-no-files-found: error
+          retention-days: 14
