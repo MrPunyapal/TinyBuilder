@@ -32,7 +32,7 @@ for artifact,pin in zip(plan["files"],pins["files"]):
     dest.parent.mkdir(parents=True,exist_ok=True)
     with dest.open("xb") as stream: stream.write(content)
 route=root/"routes/web.php"
-prior=b"<?php\n\nuse Illuminate\\Support\\Facades\\Route;\n\nRoute::get('/', function () {\n    return view('welcome');\n});\n\nrequire __DIR__.'/tinybuilder/inventory-items.php';\nrequire __DIR__.'/tinybuilder/reading-entries.php';\n"
+prior=b"<?php\n\nuse Illuminate\\Support\\Facades\\Route;\n\nRoute::get('/', function () {\n    return view('welcome');\n});\nrequire __DIR__.'/tinybuilder/inventory-items.php';\nrequire __DIR__.'/tinybuilder/reading-entries.php';\n"
 assert route.read_bytes()==prior,"unexpected starter wiring"
 require="require __DIR__.'/tinybuilder/project-tasks.php';"
 assert plan["registration"]==require
