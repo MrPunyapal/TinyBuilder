@@ -7,6 +7,8 @@ standalone preview remains [unqualified](docs/RELEASE_0_1.md).
 
 The [guided Laravel preview quickstart](docs/GUIDED_PREVIEW.md) covers
 verification and use of a separately supplied model-free archive.
+Before integrating into an authenticated app, review the
+[Laravel 13 starter checklist](docs/research/2026-12-25-laravel-starter-integration.md).
 
 ## Try it without a model
 
