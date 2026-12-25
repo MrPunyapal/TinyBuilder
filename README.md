@@ -5,6 +5,9 @@ search source locally without a model. Optional model-backed questions require
 a separately trusted llama.cpp runtime and an existing GGUF file. The
 standalone preview remains [unqualified](docs/RELEASE_0_1.md).
 
+The [guided Laravel preview quickstart](docs/GUIDED_PREVIEW.md) covers
+verification and use of a separately supplied model-free archive.
+
 ## Try it without a model
 
 Use Rust 1.88 or newer and Cargo from the repository root.
