@@ -1,0 +1,45 @@
+name: TinyBuilder PR 60 exact-head Mac 26 ARM64 deterministic proof
+on:
+  push:
+    branches: [proof/tb60-macos26-arm64]
+    paths: ['.github/workflows/tb60-macos26-proof.yml']
+permissions:
+  contents: read
+jobs:
+  native:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: macos-26
+            target: aarch64-apple-darwin
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+          ref: 736b45bae3a84a343f9c533808856cf7f0640bb0
+      - name: Verify exact PR head, tree, macOS 26 and ARM64
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = 736b45bae3a84a343f9c533808856cf7f0640bb0
+          test "$(git rev-parse HEAD^{tree})" = 40f94f7d7ee5b793743005e0f47046a8abcd4333
+          test "$(uname -m)" = arm64
+          test "$(sw_vers -productVersion | cut -d. -f1)" = 26
+          sw_vers
+      - run: rustup toolchain install 1.88.0 --profile minimal
+      - name: Verify the native host and test offline acceptance controls
+        shell: bash
+        env:
+          TARGET: ${{ matrix.target }}
+        run: |
+          set -euo pipefail
+          rustc +1.88.0 -vV | tr -d '\r' | grep -Fx "host: $TARGET"
+          cargo +1.88.0 fetch --manifest-path tooling/Cargo.toml --locked
+          cargo +1.88.0 test --manifest-path tooling/Cargo.toml --locked --offline --target "$TARGET"
+          cargo +1.88.0 fetch --manifest-path rust/Cargo.toml --locked --target "$TARGET"
+          cargo +1.88.0 test --manifest-path rust/Cargo.toml --locked --offline --target "$TARGET" --test release_cli --example crate_notices --example package_inventory
+          cargo +1.88.0 run --manifest-path rust/Cargo.toml --locked --offline --target "$TARGET" --bin tinybuilder -- doctor --project .
+          echo 'Model-free checks only. Release and clean-host qualification remain separate.' >> "$GITHUB_STEP_SUMMARY"
