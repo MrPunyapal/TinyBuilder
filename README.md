@@ -68,6 +68,10 @@ Choose `relationships`, `credentials` or `other` to stop for unsupported
 scope. Never enter secrets. Name checks (including reserved names and
 `_id` or `_ids` suffixes) cannot determine intent or detect missing fields.
 
+Table names are limited to 47 ASCII characters so the generated index
+name fits MySQL's 64-character limit without a database prefix. Review
+index and foreign key names manually for custom prefixes or stricter engines.
+
 Omit `--emit` for preview only. Prompts go to stderr and the reusable
 specification goes to stdout as UTF-8 JSON without a BOM. Windows
 PowerShell 5.1 redirects with `>` as UTF-16. Use the interactive
@@ -115,9 +119,11 @@ matches can include comments and miss dynamic registrations. Use stable
 directories without concurrent writers. See the [limits and checks](docs/research/2026-12-24-laravel-preflight.md).
 
 For manual integration, review the bundle, copy only the listed files into
-unused destinations and append the registration snippet once to
-`routes/web.php`. Review the migration before running it. The optional
-Blade screen needs no asset build.
+unused destinations and insert the registration snippet once in active PHP
+in `routes/web.php`, before any closing `?>` tag and outside unintended route
+groups. The plan's “append” instruction refers to the end of the active
+PHP code. Review the migration before running it. The optional Blade screen
+needs no asset build.
 
 ### Export an optional Git patch for review
 
