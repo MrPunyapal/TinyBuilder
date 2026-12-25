@@ -66,10 +66,17 @@ fn main() -> anyhow::Result<()> {
             let digest = runtime::stage(pin, Path::new(archive), Path::new(dest))?;
             println!("Unqualified input {} manifest {digest}", runtime::UPSTREAM);
         }
-        [cmd, target, commit] if cmd == "synthetic" => package::build(target, commit, None)?,
-        [cmd, target, commit, archive, out] if cmd == "package" => {
-            package::build(target, commit, Some((Path::new(archive), Path::new(out))))?
+        [cmd, target, commit] if cmd == "synthetic" => {
+            package::build(target, commit, package::Mode::Synthetic)?
         }
+        [cmd, target, commit, out] if cmd == "guided-preview" => {
+            package::build(target, commit, package::Mode::Guided(Path::new(out)))?
+        }
+        [cmd, target, commit, archive, out] if cmd == "package" => package::build(
+            target,
+            commit,
+            package::Mode::Candidate(Path::new(archive), Path::new(out)),
+        )?,
         _ => anyhow::bail!("Invalid build-tool arguments. See tooling/README.md"),
     }
     Ok(())

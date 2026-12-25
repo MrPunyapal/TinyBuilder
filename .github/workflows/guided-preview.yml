@@ -1,0 +1,70 @@
+name: Guided Laravel preview archives
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - '.github/workflows/guided-preview.yml'
+      - 'docs/GUIDED_PREVIEW.md'
+      - 'LICENSE'
+      - 'tooling/src/**'
+      - 'tooling/Cargo.*'
+      - 'rust/PRODUCT_VERSION'
+      - 'rust/Cargo.*'
+      - 'rust/vendor/**'
+      - 'rust/examples/native_package_smoke.rs'
+      - 'rust/examples/crate_notices.rs'
+      - 'rust/examples/package_inventory.rs'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  preview:
+    if: >-
+      github.repository == 'MrPunyapal/TinyBuilder' &&
+      ((github.event_name == 'pull_request' &&
+        github.event.pull_request.head.repo.full_name == github.repository &&
+        github.event.pull_request.head.sha != '') ||
+       (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main'))
+    env:
+      SOURCE_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: windows-2022
+            target: x86_64-pc-windows-msvc
+          - os: macos-15
+            target: aarch64-apple-darwin
+          - os: ubuntu-22.04
+            target: x86_64-unknown-linux-gnu
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${{ env.SOURCE_SHA }}
+          persist-credentials: false
+      - name: Build and smoke the staged and unpacked CLI
+        shell: bash
+        env:
+          TARGET: ${{ matrix.target }}
+          RUSTUP_TOOLCHAIN: 1.88.0
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$SOURCE_SHA"
+          if [[ "$TARGET" == x86_64-unknown-linux-gnu ]]; then
+            test "$(getconf GNU_LIBC_VERSION)" = "glibc 2.35"
+          fi
+          rustup toolchain install 1.88.0 --profile minimal
+          rustc -vV | grep -Fx "host: $TARGET"
+          cargo fetch --manifest-path tooling/Cargo.toml --locked
+          cargo fetch --manifest-path rust/Cargo.toml --locked --target "$TARGET"
+          cargo test --manifest-path tooling/Cargo.toml --locked --offline
+          cargo run --manifest-path tooling/Cargo.toml --locked --offline -- guided-preview "$TARGET" "$SOURCE_SHA" guided-dist
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main'
+        with:
+          name: guided-preview-${{ matrix.target }}-${{ env.SOURCE_SHA }}
+          path: guided-dist/
+          if-no-files-found: error
+          retention-days: 14

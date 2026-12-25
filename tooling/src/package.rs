@@ -204,7 +204,47 @@ fn check_runtime(root: &Path, project: &Path, pin: &Pin) -> Result<()> {
     Ok(())
 }
 
-pub fn build(target: &str, commit: &str, production: Option<(&Path, &Path)>) -> Result<()> {
+fn guided_files(binary: &str, target: &str, notices: &Value) -> Result<BTreeSet<String>> {
+    ensure!(notices["target"] == target, "Wrong notice target");
+    let mut files = [
+        binary,
+        "LICENSE",
+        "README.md",
+        "build.json",
+        "crate-notices/inventory.json",
+    ]
+    .into_iter()
+    .map(str::to_owned)
+    .collect::<BTreeSet<_>>();
+    let packages = notices["packages"]
+        .as_array()
+        .context("Missing crate inventory")?;
+    ensure!(!packages.is_empty(), "Empty crate inventory");
+    for pkg in packages {
+        let name = pkg["name"].as_str().context("Missing crate name")?;
+        let version = pkg["version"].as_str().context("Missing crate version")?;
+        let copied = pkg["copied_notice_files"]
+            .as_array()
+            .context("Missing notices")?;
+        ensure!(
+            !copied.is_empty(),
+            "Review missing notice for {name}-{version}"
+        );
+        for file in copied {
+            let file = file.as_str().context("Invalid notice")?;
+            files.insert(format!("crate-notices/{name}-{version}/{file}"));
+        }
+    }
+    Ok(files)
+}
+
+pub enum Mode<'a> {
+    Synthetic,
+    Guided(&'a Path),
+    Candidate(&'a Path, &'a Path),
+}
+
+pub fn build(target: &str, commit: &str, mode: Mode<'_>) -> Result<()> {
     let pin = check_source(target, commit)?;
     let rust = repo().join("rust");
     let tmp = tempfile::Builder::new()
@@ -217,11 +257,27 @@ pub fn build(target: &str, commit: &str, production: Option<(&Path, &Path)>) -> 
             .all(|c| c.is_ascii_alphanumeric() || b".-".contains(&c)),
         "Bad version"
     );
-    let name = if production.is_some() {
-        format!("tinybuilder-{version}-{target}")
-    } else {
-        format!("synthetic-{target}")
+    let (name, archive, output, readme) = match mode {
+        Mode::Synthetic => (
+            format!("synthetic-{target}"),
+            None,
+            None,
+            "docs/CANDIDATE_QUICKSTART.md",
+        ),
+        Mode::Guided(out) => (
+            format!("tinybuilder-guided-{version}-{target}"),
+            None,
+            Some(out),
+            "docs/GUIDED_PREVIEW.md",
+        ),
+        Mode::Candidate(input, out) => (
+            format!("tinybuilder-{version}-{target}"),
+            Some(input),
+            Some(out),
+            "docs/CANDIDATE_QUICKSTART.md",
+        ),
     };
+    let guided = output.is_some() && archive.is_none();
     let root = tmp.path().join(&name);
     fs::create_dir(&root)?;
     let mut build = Command::new("cargo");
@@ -244,7 +300,7 @@ pub fn build(target: &str, commit: &str, production: Option<(&Path, &Path)>) -> 
             "package_inventory",
         ])
         .env_remove("TINYBUILDER_RUNTIME_MANIFEST_SHA256");
-    let (target_dir, manifest) = if let Some((archive, output)) = production {
+    let (target_dir, manifest) = if let Some(output) = output {
         ensure!(!output.try_exists()?, "Choose a new output directory");
         ensure!(
             command(
@@ -258,9 +314,13 @@ pub fn build(target: &str, commit: &str, production: Option<(&Path, &Path)>) -> 
             .is_empty(),
             "Packaging requires a clean checkout"
         );
-        let digest = runtime::stage(pin, archive, &root.join("runtime"))?;
-        build.env("TINYBUILDER_RUNTIME_MANIFEST_SHA256", &digest);
-        (tmp.path().join("target"), Some(digest))
+        let manifest = archive
+            .map(|input| runtime::stage(pin, input, &root.join("runtime")))
+            .transpose()?;
+        if let Some(digest) = &manifest {
+            build.env("TINYBUILDER_RUNTIME_MANIFEST_SHA256", digest);
+        }
+        (tmp.path().join("target"), manifest)
     } else {
         create(
             &root.join("synthetic.txt"),
@@ -282,10 +342,7 @@ pub fn build(target: &str, commit: &str, production: Option<(&Path, &Path)>) -> 
     let binary = executable("tinybuilder");
     fs::copy(release.join(&binary), root.join(&binary))?;
     fs::copy(repo().join("LICENSE"), root.join("LICENSE"))?;
-    fs::copy(
-        repo().join("docs/CANDIDATE_QUICKSTART.md"),
-        root.join("README.md"),
-    )?;
+    fs::copy(repo().join(readme), root.join("README.md"))?;
     let metadata = command(
         Command::new("cargo").current_dir(&rust).args([
             "metadata",
@@ -314,6 +371,20 @@ pub fn build(target: &str, commit: &str, production: Option<(&Path, &Path)>) -> 
     let probe = project.join("probe.txt");
     fs::write(&probe, "unpacked-smoke-marker")?;
     let smoke = |dir: &Path| -> Result<()> {
+        if guided {
+            let actual = command(
+                Command::new(dir.join(&binary))
+                    .arg("--version")
+                    .current_dir(&project),
+                &[],
+                30,
+                false,
+            )?;
+            ensure!(
+                std::str::from_utf8(&actual)?.trim() == format!("tinybuilder {version}"),
+                "Product version mismatch"
+            );
+        }
         command(
             Command::new(helper("native_package_smoke"))
                 .arg(dir.join(&binary))
@@ -339,18 +410,30 @@ pub fn build(target: &str, commit: &str, production: Option<(&Path, &Path)>) -> 
             "Duplicate file"
         );
     }
+    if guided {
+        let notices =
+            serde_json::from_slice(&fs::read(root.join("crate-notices/inventory.json"))?)?;
+        ensure!(
+            paths == guided_files(&binary, target, &notices)?,
+            "Missing or unexpected preview payload"
+        );
+    }
     for name in paths.iter().filter(|name| name.as_str() != "build.json") {
         crate::verify::payload(name, &fs::read(root.join(name))?, pin)
             .with_context(|| format!("Invalid package member {name}"))?;
     }
     smoke(&root)?;
-    if production.is_some() {
+    if archive.is_some() {
         check_runtime(&root, &project, pin)?;
     }
     let report = if let Some(digest) = manifest {
         json!({"product_version":version,"source_commit":commit,"target":target,"runtime_revision":REV,
         "runtime_source_commit":UPSTREAM,"runtime_archive_sha256":pin.sha,"runtime_manifest_sha256":digest,
         "signing":"unsigned; not notarized","status":"unqualified candidate; not for public distribution","files":files})
+    } else if guided {
+        json!({"product_version":version,"source_commit":commit,"target":target,
+        "signing":"unsigned; not notarized","status":"guided Laravel developer preview",
+        "bundled_runtime":false,"bundled_model":false,"files":files})
     } else {
         json!({"status":"synthetic only","files":files})
     };
@@ -374,7 +457,7 @@ pub fn build(target: &str, commit: &str, production: Option<(&Path, &Path)>) -> 
         false,
     )?;
     smoke(&installed)?;
-    if production.is_some() {
+    if archive.is_some() {
         doctor(&installed, &project, false)?;
     }
     fs::remove_dir_all(&installed)?;
@@ -382,7 +465,7 @@ pub fn build(target: &str, commit: &str, production: Option<(&Path, &Path)>) -> 
         project.read_dir()?.count() == 1 && fs::read(&probe)? == b"unpacked-smoke-marker",
         "Project changed"
     );
-    if let Some((_, out)) = production {
+    if let Some(out) = output {
         fs::create_dir(out)?;
         create(&out.join(&filename), &bytes, false)?;
         let digest = archive::hash(&bytes);
@@ -401,6 +484,18 @@ pub fn build(target: &str, commit: &str, production: Option<(&Path, &Path)>) -> 
         println!("Synthetic round trip passed for {target} at {commit}. No runtime, model or retained artifact.");
     }
     tmp.close()?;
+    Ok(())
+}
+
+#[test]
+fn guided_inventory_requires_target_notices_and_only_one_product() -> Result<()> {
+    let mut report = json!({"target":"test","packages":[{"name":"dep","version":"1","copied_notice_files":["LICENSE"]}]});
+    let paths = guided_files("tinybuilder", "test", &report)?;
+    assert_eq!(paths.len(), 6);
+    assert!(paths.contains("tinybuilder") && paths.contains("crate-notices/dep-1/LICENSE"));
+    assert!(guided_files("tinybuilder", "other", &report).is_err());
+    report["packages"][0]["copied_notice_files"] = json!([]);
+    assert!(guided_files("tinybuilder", "test", &report).is_err());
     Ok(())
 }
 

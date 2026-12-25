@@ -292,8 +292,43 @@ fn smoke(binary: &Path) -> Result<()> {
         3,
         None,
     )?;
+    ensure!(
+        fs::read_to_string(app.join("routes/web.php"))? == routes,
+        "Read-only preflight modified custom routes"
+    );
+    let bare = "<?php\n";
+    fs::write(app.join("routes/web.php"), bare)?;
+    let patch = home.join("review.patch");
+    let mut export = check.to_vec();
+    export.extend(["--patch", patch.to_str().context("UTF-8 patch path")?]);
+    run_checked(
+        &binary,
+        &project,
+        &home,
+        "laravel_review_patch",
+        &export,
+        &["REVIEW REQUIRED", "SHA-256", "no patch applied"],
+        3,
+        None,
+    )?;
+    let diff = fs::read_to_string(patch)?;
+    let registration = manifest["registration"].as_str().context("Registration")?;
+    ensure!(
+        diff.matches("diff --git ").count() == files.len() + 1
+            && diff.ends_with(&format!("+{registration}\n")),
+        "Unexpected review patch"
+    );
+    ensure!(
+        fs::read_to_string(app.join("routes/web.php"))? == bare,
+        "Patch export modified routes"
+    );
+    fs::write(app.join("routes/web.php"), routes)?;
     for artifact in files {
         let path = artifact["path"].as_str().context("Laravel artifact path")?;
+        ensure!(
+            diff.contains(&format!("+++ b/{path}\n")),
+            "Missing patch file"
+        );
         ensure!(!app.join(path).exists(), "Preflight wrote a planned file");
     }
     let collision = app.join("app/Models/TinyBuilder/SmokeNote.php");
