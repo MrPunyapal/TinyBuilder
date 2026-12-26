@@ -1,0 +1,43 @@
+name: TinyBuilder PR 67 exact-head Mac 26 ARM64 archive proof
+on:
+  push:
+    branches: [proof/tb67-macos26-arm64]
+    paths: ['.github/workflows/tb67-macos26-proof.yml']
+permissions:
+  contents: read
+jobs:
+  preview:
+    if: github.repository == 'MrPunyapal/TinyBuilder'
+    runs-on: macos-26
+    timeout-minutes: 30
+    env:
+      SOURCE_SHA: 60daadac989c2979878340d09116590ab7b55b19
+      TARGET: aarch64-apple-darwin
+      RUSTUP_TOOLCHAIN: 1.88.0
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: 60daadac989c2979878340d09116590ab7b55b19
+          persist-credentials: false
+      - name: Verify exact reviewed candidate and macOS 26 ARM64 host
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$SOURCE_SHA"
+          test "$(git rev-parse HEAD^{tree})" = c4e5214bcafaf86e3d7df817af5a6944019ad7e2
+          test -z "$(git status --porcelain)"
+          test "$(uname -m)" = arm64
+          test "$(sw_vers -productVersion | cut -d. -f1)" = 26
+          sw_vers
+      - name: Build and smoke the staged and unpacked CLI
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$SOURCE_SHA"
+          rustup toolchain install 1.88.0 --profile minimal
+          rustc -vV | grep -Fx "host: $TARGET"
+          cargo fetch --manifest-path tooling/Cargo.toml --locked
+          cargo fetch --manifest-path rust/Cargo.toml --locked --target "$TARGET"
+          cargo test --manifest-path tooling/Cargo.toml --locked --offline
+          cargo run --manifest-path tooling/Cargo.toml --locked --offline -- guided-preview "$TARGET" "$SOURCE_SHA" guided-dist
+          echo 'Exact PR candidate archive and unpacked smoke only; no release, tag or artifact publication.' >> "$GITHUB_STEP_SUMMARY"
