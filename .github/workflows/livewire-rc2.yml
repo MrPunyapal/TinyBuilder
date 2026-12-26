@@ -82,7 +82,16 @@ jobs:
           sha256sum composer.lock package-lock.json | tee "$RUNNER_TEMP/resolved.sha256"
           jq -r '(.packages + ."packages-dev")[] | [.name,.version] | @tsv' composer.lock
           jq -r '.packages | to_entries[] | [.key,.value.version] | @tsv' package-lock.json
-          jq -e '[.packages[] | select(.name=="laravel/framework" and (.version|test("^v?13[.]")))]|length==1' composer.lock
+          # Fresh resolution. Compare against the original negative run 51951165220.
+          jq -e '(.packages | map({key:.name,value:.version}) | from_entries) |
+            .["laravel/framework"] == "v13.49.0" and .["livewire/livewire"] == "v4.4.13"' composer.lock
+          if ! sha256sum --check - <<'LOCKS'
+          db1aae36a1acd0973d66e11cb5afa67749df9bfebe4082a1ead97af5a5eae8e3  composer.lock
+          cc1215ffa1396230df6f96e1a62461249dfd632e28378636d0e259a568724322  package-lock.json
+          LOCKS
+          then
+            echo "::warning::Dependency resolution differs from run 51951165220. Review the recorded versions and hashes."
+          fi
           composer audit --locked --no-plugins --no-scripts --no-interaction
           composer install --prefer-dist --no-interaction --no-scripts --no-plugins
           composer check-platform-reqs --no-plugins --no-scripts

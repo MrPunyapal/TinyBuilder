@@ -202,6 +202,52 @@ def starter_deletion_baseline(env, tmp):
     print(f"BASELINE deletion controls passed: {len(cases)} tests, {assertions} assertions", flush=True)
 
 
+def deletion_checks(env, tmp):
+    modal = APP / "resources/views/pages/settings/delete-user-modal.blade.php"
+    starter_sha = "3406b5a480a8eabb5dd7d305d28286cd2ad7828ec9d068d5068f5836a23a4991"
+    fixture_sha = "6dc6521e5ee0349535025b88e09b65fcfe359aba3af3b1c080f348290f2091a9"
+    original = pinned(modal, starter_sha)
+    corrected = pinned(QA / "guarded.blade.php", fixture_sha)
+
+    def suite(phase, names):
+        # Separate processes and compiled views prevent stale Livewire components across phases.
+        views = tmp / phase
+        views.mkdir()
+        report = tmp / (phase + ".xml")
+        testing = dict(env, APP_ENV="testing", SESSION_DRIVER="array", VIEW_COMPILED_PATH=str(views))
+        subprocess.run([
+            "php", "vendor/bin/phpunit", "--no-configuration", "--bootstrap", "vendor/autoload.php",
+            "--do-not-cache-result", "--fail-on-skipped", "--fail-on-incomplete", "--fail-on-empty-test-suite",
+            "--testdox", "--filter", "/::(" + "|".join(names) + ")$/", "--log-junit", str(report),
+            str(QA / "DeletionTest.php"),
+        ], cwd=APP, env=testing, check=True, timeout=90)
+        cases = ElementTree.parse(report).findall(".//testcase")
+        check(sorted(case.attrib["name"] for case in cases) == sorted(names)
+              and all(case.find(tag) is None for case in cases for tag in ("failure", "error", "skipped")),
+              f"Incomplete {phase} results")
+
+    print("ORIGINAL negative control for #66 run 51951165220, job 160623195006", flush=True)
+    suite("original", ["test_original_reproduces_observed_failure"])
+    print("::warning::Original starter FAILED owned deletion policy: logout and SQLite FK exception reproduced.")
+    pinned(modal, starter_sha)
+    try:
+        modal.write_bytes(corrected)
+        pinned(modal, fixture_sha)
+        print("FIXTURE ONLY: current-device logout after confirmed deletion", flush=True)
+        suite("guarded", [
+            "test_valid_password_without_tasks_deletes_and_signs_out",
+            "test_wrong_password_keeps_account_and_login",
+            "test_owned_tasks_require_a_handled_refusal_before_logout",
+            "test_cancelled_delete_preserves_login",
+            "test_task_added_during_delete_preserves_login",
+            "test_unrelated_foreign_key_failure_propagates",
+        ])
+    finally:
+        modal.write_bytes(original)
+        pinned(modal, starter_sha)
+        print("Restored pinned starter modal before rollback", flush=True)
+
+
 def run(tmp):
     db = tmp / "fixture.sqlite"
     env = dict(PATH=os.environ["PATH"], HOME=str(tmp), APP_ENV="local", APP_DEBUG="false",
@@ -210,9 +256,8 @@ def run(tmp):
                SESSION_DRIVER="file", CACHE_STORE="array", QUEUE_CONNECTION="sync",
                MAIL_MAILER="array", BCRYPT_ROUNDS="4", LOG_CHANNEL="null")
 
-    def php(*args, testing=False):
-        process_env = dict(env, APP_ENV="testing", SESSION_DRIVER="array") if testing else env
-        subprocess.run(["php", *args], cwd=APP, env=process_env, check=True, timeout=90)
+    def php(*args):
+        subprocess.run(["php", *args], cwd=APP, env=env, check=True, timeout=90)
 
     check(not (APP / ".env").exists() and not (APP / "bootstrap/cache/config.php").exists(),
           "Unexpected application configuration")
@@ -242,10 +287,7 @@ def run(tmp):
         php("artisan", "route:list", "-vv", "--path=tinybuilder/project-tasks")
         with server(env) as port:
             exercise(port)
-        print("INTEGRATION deletion controls and proposed owned-task refusal policy", flush=True)
-        php("vendor/bin/phpunit", "--no-configuration", "--bootstrap", "vendor/autoload.php",
-            "--do-not-cache-result", "--fail-on-skipped", "--fail-on-incomplete", "--fail-on-empty-test-suite",
-            "--testdox", str(QA / "DeletionTest.php"), testing=True)
+        deletion_checks(env, tmp)
     finally:
         php("artisan", "migrate:rollback", "--path="+MIGRATION, "--step=1", "--no-interaction")
         check(snapshot(db) == before, "Rollback changed starter schema or data")
