@@ -96,6 +96,20 @@ struct Dependencies {
     framework: String,
 }
 
+// A declaration is only a hint. Do not follow paths or load the application's autoloader.
+fn declares_app_mapping(raw: &[u8]) -> bool {
+    let Ok(doc) = serde_json::from_slice::<serde_json::Value>(raw) else {
+        return false;
+    };
+    let conventional = |path: &serde_json::Value| {
+        matches!(path.as_str(), Some("app/" | "app" | "./app/" | "./app"))
+    };
+    match &doc["autoload"]["psr-4"]["App\\"] {
+        serde_json::Value::Array(paths) => paths.iter().any(conventional),
+        path => conventional(path),
+    }
+}
+
 // Recognize a narrow set of declarations. Never infer the installed version.
 fn declares_13(s: &str) -> bool {
     let version = s.strip_prefix(['^', '~']).unwrap_or(s);
@@ -275,15 +289,20 @@ pub fn inspect(bundle: &Path, project: &Path, patch: Option<&Path>) -> Result<()
             }
         }
     }
-    let composer = app
-        .read_complete("composer.json", 32 * 1024)
-        .ok()
-        .and_then(|raw| serde_json::from_slice::<Object<Composer>>(&raw).ok());
+    let raw = app.read_complete("composer.json", 32 * 1024).ok();
+    let composer = raw
+        .as_deref()
+        .and_then(|raw| serde_json::from_slice::<Object<Composer>>(raw).ok());
     if !composer.is_some_and(|Object(c)| declares_13(&c.require.0.framework)) {
         blocked = true;
         writeln!(
             out,
             "BLOCKED: cannot verify a supported Laravel 13 declaration in composer.json"
+        )?;
+    } else if !raw.as_deref().is_some_and(declares_app_mapping) {
+        writeln!(
+            out,
+            "Check Composer autoloading: no standard PSR-4 mapping from App\\ to app/ detected. Verify the generated model and controller resolve before integration."
         )?;
     }
     let prefix = format!("tinybuilder/{}", plan.spec.slug);

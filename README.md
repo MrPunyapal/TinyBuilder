@@ -134,6 +134,12 @@ Neither result authorizes installation. The check reads only bounded
 matches can include comments and miss dynamic registrations. Use stable
 directories without concurrent writers. See the [limits and checks](docs/research/2026-12-24-laravel-preflight.md).
 
+Generated classes use `App\` under `app/`. Check Composer resolves both
+the model and controller, especially on custom layouts. The source build
+flags an unrecognized `autoload.psr-4` mapping for review. Alternative
+loaders can work, and a conventional mapping cannot prove resolution.
+The published rc.2 requires this check manually.
+
 For manual integration, review the bundle, copy only the listed files into
 unused destinations and insert the registration snippet once in active PHP
 in `routes/web.php`, before any closing `?>` tag and outside unintended route

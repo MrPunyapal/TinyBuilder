@@ -341,3 +341,28 @@ fn patch_output_cannot_target_inputs_or_existing_links() {
         assert!(!dir.join("out.patch").exists() && !dir.join("missing").exists());
     }
 }
+
+#[test]
+fn custom_composer_layout_prompts_review_without_disclosing_paths_or_blocking() {
+    let tmp = fixture(true);
+    let dir = tmp.path();
+    let composer = dir.join("site/composer.json");
+    let warning = "Check Composer autoloading";
+    assert!(inspect(dir, "site", 3).contains(warning));
+
+    for (mapping, needs_review) in [
+        (serde_json::json!("app/"), false),
+        (serde_json::json!(["src/", "./app"]), false),
+        (serde_json::json!("src/"), true),
+        (serde_json::json!(["src/", "PRIVATE_SENTINEL/"]), true),
+        (serde_json::json!("app/Models/"), true),
+    ] {
+        let mut data: serde_json::Value = serde_json::from_str(COMPOSER).unwrap();
+        data["autoload"] = serde_json::json!({"psr-4": {"App\\": mapping}});
+        fs::write(&composer, data.to_string()).unwrap();
+        let before = snapshot(dir);
+        let report = inspect(dir, "site", 3);
+        assert_eq!(report.contains(warning), needs_review);
+        assert_eq!(snapshot(dir), before);
+    }
+}
