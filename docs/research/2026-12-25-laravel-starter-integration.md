@@ -1,6 +1,7 @@
 # Integrating one resource into an authenticated Laravel 13 starter
 
-Source review, 2026-12-25. The walkthrough below has **not been run**.
+Source review, 2026-12-25; checklist refined 2026-12-26. The walkthrough
+below has **not been run**.
 The [Laravel fixture results](2026-12-24-tool-first-blade-v2-results.md)
 cover specific generated bundles. They do not establish browser CSRF
 enforcement or compatibility with this starter.
@@ -22,9 +23,14 @@ enforcement or compatibility with this starter.
   uses `restrictOnDelete()`. With foreign keys enforced, the database
   blocks deleting an owner with records. The starter's
   [account action](https://github.com/laravel/livewire-starter-kit/blob/4f798b4d1826595ca89f6a882505a0fed0093beb/resources/views/pages/settings/delete-user-modal.blade.php#L16-L24)
-  calls logout before attempting deletion. Decide how to handle existing
-  records, for example by explaining the restriction before logout.
-  Do not silently switch to cascading deletion.
+  calls logout before attempting deletion. Its modal promises to delete all
+  account resources. The [logout action](https://github.com/laravel/livewire-starter-kit/blob/4f798b4d1826595ca89f6a882505a0fed0093beb/app/Livewire/Actions/Logout.php#L14-L21)
+  invalidates the session. With the generated foreign key, a restricted
+  deletion could therefore leave a user logged out while the account and
+  records remain. This is an inference from source, not a reproduced failure.
+  If retaining the restriction, explain it before logout and make the modal
+  copy consistent with that policy. Do not silently switch to cascading
+  deletion.
 
 ## Proposed walkthrough
 
@@ -51,11 +57,18 @@ enforcement or compatibility with this starter.
    and no write. [Laravel 13](https://github.com/laravel/framework/blob/v13.49.0/src/Illuminate/Foundation/Http/Middleware/PreventRequestForgery.php#L94-L111)
    can accept a valid same-origin request without a token and skips this
    check during framework unit tests.
-6. Test account deletion with and without owned records using throwaway
-   accounts. Stop on an unhandled error or unintended loss. Roll back only
-   the isolated migration, revert the integration in the disposable checkout
-   and verify the original dashboard, settings and unrelated tables remain
-   intact.
+6. Test account deletion with throwaway accounts and foreign keys enforced.
+   The starter's [existing tests](https://github.com/laravel/livewire-starter-kit/blob/4f798b4d1826595ca89f6a882505a0fed0093beb/tests/Feature/Settings/ProfileUpdateTest.php#L94-L125)
+   cover deletion without generated records and an incorrect password; add
+   the owned-record case. With the retained restriction, check all three:
+   valid password and no owned records deletes the account and signs out;
+   wrong password preserves the account and session; valid password with
+   owned records explains the restriction without logging out, preserves the
+   account and owned rows, and leaves other owners' rows untouched. Confirm
+   the modal copy describes the chosen behavior. Stop on an unhandled error,
+   unexpected sign-out or unintended loss. Roll back only the isolated
+   migration, revert the integration in the disposable checkout and verify
+   the original dashboard, settings and unrelated tables remain intact.
 
 Record the reviewed versions, expected access and deletion policies, actual
 outcomes and any manual fixes. An unresolved policy mismatch blocks use in

@@ -3,16 +3,26 @@
 TinyBuilder is an experimental Laravel bundle planner and read-only coding assistant. Inspect, read and
 search source locally without a model. Optional model-backed questions require
 a separately trusted llama.cpp runtime and an existing GGUF file. The
-standalone preview remains [unqualified](docs/RELEASE_0_1.md).
+earlier general standalone candidate remains [unqualified](docs/RELEASE_0_1.md).
 
-The [guided Laravel preview quickstart](docs/GUIDED_PREVIEW.md) covers
-verification and use of a separately supplied model-free archive.
+## Download the guided Laravel developer preview
+
+[**v0.1.0-rc.2**](https://github.com/MrPunyapal/TinyBuilder/releases/tag/v0.1.0-rc.2)
+is available for Windows x64, Apple Silicon macOS and Linux x64 (glibc 2.35
+baseline). No Python, Rust, model or subscription is required for the downloaded
+guided CLI. Follow the [preview quickstart](docs/GUIDED_PREVIEW.md) to verify
+and unpack the archive. This unsigned, unnotarized prerelease supports only
+`laravel-guide`, `laravel-plan` and `laravel-preflight`; it does not qualify
+other experimental commands. Your target Laravel app still needs its normal
+PHP/Laravel development environment.
+
 Before integrating into an authenticated app, review the
 [Laravel 13 starter checklist](docs/research/2026-12-25-laravel-starter-integration.md).
 
-## Try it without a model
+## Try experimental source commands without a model
 
-Use Rust 1.88 or newer and Cargo from the repository root.
+For source builds (not required for the downloaded guided preview), use
+Rust 1.88 or newer and Cargo from the repository root.
 
 ```sh
 cargo build --manifest-path rust/Cargo.toml --locked --release
@@ -31,7 +41,8 @@ Reading source can expose private data. See the [security guide](docs/SECURITY.m
 
 ## Build one Laravel resource interactively
 
-After the release build above, run this from PowerShell. Choose a new
+Use the downloaded executable as described in the quickstart, or run this
+from PowerShell after the source build above. Choose a new
 directory outside your app with an existing parent.
 
 ```powershell
@@ -166,8 +177,9 @@ change. See [patch scope and synthetic checks](docs/research/2026-12-24-laravel-
 for failed creates and edits. The earlier model pilot used v1 templates.
 
 This is deterministic, structured CRUD generation, not natural-language
-app building or general AI coding. The current source feature is experimental
-and is not part of the earlier packaged candidate.
+app building or general AI coding. The guided rc.2 archive includes the three supported
+structured commands; natural-language modes remain experimental and
+unqualified.
 
 ### Prepare a plain-English intent request (experimental)
 
