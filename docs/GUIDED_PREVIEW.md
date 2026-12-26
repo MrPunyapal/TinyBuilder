@@ -10,7 +10,7 @@ and natural-language modes, are unqualified. No server or weights ship.
 ## Verify and unpack
 
 Choose the Windows x64 ZIP, Apple Silicon macOS tar.gz or Linux x64 tar.gz
-(glibc 2.35 baseline) from the [guided preview release](https://github.com/MrPunyapal/TinyBuilder/releases/tag/v0.1.0-rc.2).
+(glibc 2.35 baseline) from the [guided preview release](https://github.com/MrPunyapal/TinyBuilder/releases).
 The public release provides SHA256SUMS beside the archives. If delivered
 in a CI wrapper, extract the wrapper first; its accompanying artifact.json
 identifies the inner archive, source and target. Compare the selected
@@ -105,7 +105,7 @@ migrations have independent lifecycles.
 ## Give preview feedback
 
 Try this only in a disposable, authenticated Laravel 13 development app.
-Use the [starter walkthrough](research/2026-12-25-laravel-starter-integration.md)
+Use the [starter walkthrough](https://github.com/MrPunyapal/TinyBuilder/blob/main/docs/research/2026-12-25-laravel-starter-integration.md)
 for owner isolation, CSRF, email verification where required, account-deletion
 policy and rollback. Report the OS/architecture, shell, PHP and Laravel versions,
 CLI version and checksum result, time to first export and working CRUD, any
