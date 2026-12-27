@@ -21,6 +21,7 @@ on:
       - 'docs/research/2026-12-23-tool-first-web-fixture.py'
       - 'docs/research/2026-12-23-tool-first-trusted-fixture.py'
       - 'docs/research/evidence/anchored-edit-evaluator/composer.*'
+      - 'qa/laravel-evaluator/composer.*'
 permissions:
   contents: read
 jobs:
@@ -85,15 +86,23 @@ jobs:
         run: |
           set -euo pipefail
           test "$(php -r 'echo PHP_VERSION;')" = 8.5.14
-          e=docs/research/evidence/anchored-edit-evaluator
-          test "$(sha256sum "$e/composer.json" | cut -d ' ' -f 1)" = 0b11fcafabd2d969b42c13251c6281e9869896681181983792329e2e739525de
-          test "$(sha256sum "$e/composer.lock" | cut -d ' ' -f 1)" = b40f56be7c5bc9db6b3fea80dc962bc22396ca73ef57dc1e76590f3188d2ad7b
-          cp "$e/composer.json" "$e/composer.lock" public-laravel-fixture/
+          # Preserve the original evidence and install only the active QA pair.
+          historical=docs/research/evidence/anchored-edit-evaluator
+          test "$(sha256sum "$historical/composer.json" | cut -d ' ' -f 1)" = 0b11fcafabd2d969b42c13251c6281e9869896681181983792329e2e739525de
+          test "$(sha256sum "$historical/composer.lock" | cut -d ' ' -f 1)" = b40f56be7c5bc9db6b3fea80dc962bc22396ca73ef57dc1e76590f3188d2ad7b
+          verify_evaluator() {
+            test "$(sha256sum "$1/composer.json" | cut -d ' ' -f 1)" = 0b11fcafabd2d969b42c13251c6281e9869896681181983792329e2e739525de
+            test "$(sha256sum "$1/composer.lock" | cut -d ' ' -f 1)" = 062f244dfe50a65c23f1490a8a43d23d51af5a225a3836f128c0de07b0fbae8f
+          }
+          verify_evaluator qa/laravel-evaluator
+          cp qa/laravel-evaluator/composer.{json,lock} public-laravel-fixture/
           cd public-laravel-fixture
+          verify_evaluator .
+          composer validate --strict --no-plugins --no-scripts --no-interaction
           composer audit --locked --no-plugins --no-scripts --no-interaction
           composer install --no-plugins --no-scripts --no-interaction --prefer-dist
           composer check-platform-reqs --no-plugins --no-scripts --no-interaction
-          test "$(sha256sum composer.lock | cut -d ' ' -f 1)" = b40f56be7c5bc9db6b3fea80dc962bc22396ca73ef57dc1e76590f3188d2ad7b
+          verify_evaluator .
       - name: Run independent HTTP and database acceptance on trusted outputs
         shell: bash
         working-directory: public-laravel-fixture
