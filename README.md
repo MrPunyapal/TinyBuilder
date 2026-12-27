@@ -113,6 +113,9 @@ an exclusively new directory with an existing parent. It never overwrites
 an existing output directory or applies changes to an existing app.
 Supported fields are string, text, integer and boolean.
 
+To reproduce a review, [save the spec and compare the exported plan digest](docs/research/2026-12-26-reviewed-export.md).
+Preflight alone cannot tell which valid export someone approved.
+
 ### Check an export against an existing Laravel 13 app
 
 Use a trusted local export from `laravel-guide` or `laravel-plan` and the

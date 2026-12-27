@@ -96,6 +96,19 @@ fn dynamic_routes_never_certify_a_clean_install_or_write_files() {
 }
 
 #[test]
+fn two_consistent_exports_can_require_different_approvals() {
+    use sha2::{Digest, Sha256};
+
+    let reviewed = fixture(false);
+    let alternative = fixture(true);
+    let digest = |dir: &Path| {
+        inspect(dir, "site", 3);
+        Sha256::digest(fs::read(dir.join("bundle/tinybuilder-plan.json")).unwrap())
+    };
+    assert_ne!(digest(reviewed.path()), digest(alternative.path()));
+}
+
+#[test]
 fn api_only_does_not_require_views_or_suggest_a_management_route() {
     let tmp = fixture(false);
     let dir = tmp.path();
