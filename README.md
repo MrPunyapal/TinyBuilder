@@ -93,6 +93,9 @@ specification goes to stdout as UTF-8 JSON without a BOM. Windows
 PowerShell 5.1 redirects with `>` as UTF-16. Use the interactive
 `--emit` workflow above to avoid shell encoding conversions. If saving the
 preview for `laravel-plan`, choose UTF-8 without a BOM in your editor.
+If the file starts with a byte order mark, reopen it in its original
+encoding and save a UTF-8 copy without a BOM. Removing only the first
+two bytes of a UTF-16 file leaves the JSON incorrectly encoded.
 
 ## Preview a Laravel CRUD bundle (experimental source)
 
