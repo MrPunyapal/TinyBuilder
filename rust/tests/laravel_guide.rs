@@ -291,6 +291,24 @@ fn guide_matches_four_frozen_laravel_bundles() {
         let mut files = BTreeMap::new();
         collect(dir, &mut files);
         assert_eq!(files.len(), file_count + 1);
+        // Recreate the export from the reviewed preview alone, in another workspace.
+        let replay = tempfile::tempdir().unwrap();
+        fs::write(replay.path().join("spec.json"), &preview.stdout).unwrap();
+        let output = Command::new(env!("CARGO_BIN_EXE_tinybuilder"))
+            .current_dir(replay.path())
+            .args(["laravel-plan", "--spec", "spec.json", "--emit", "rebuilt"])
+            .output()
+            .unwrap();
+        assert!(output.status.success(), "{output:?}");
+        let rebuilt = replay.path().join("rebuilt");
+        let mut actual = BTreeMap::new();
+        collect(&rebuilt, &mut actual);
+        for (path, bytes) in &files {
+            let key = rebuilt.join(path.strip_prefix(&root).unwrap());
+            assert_eq!(actual.remove(&key).as_ref(), Some(bytes), "{key:?}");
+        }
+        assert!(actual.is_empty());
+
         let raw = files.remove(&root.join("tinybuilder-plan.json")).unwrap();
         let digest = &oracle["plan_sha256"];
         assert_eq!(
