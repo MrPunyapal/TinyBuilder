@@ -938,7 +938,14 @@ fn read_bounded(path: &Path, max: usize) -> Result<Vec<u8>> {
     Ok(raw)
 }
 fn read_spec(path: &Path) -> Result<Vec<u8>> {
-    read_bounded(path, MAX_SPEC)
+    let raw = read_bounded(path, MAX_SPEC)?;
+    ensure!(
+        !raw.starts_with(b"\xEF\xBB\xBF")
+            && !raw.starts_with(b"\xFF\xFE")
+            && !raw.starts_with(b"\xFE\xFF"),
+        "Spec starts with a byte order mark. Save the JSON as UTF-8 without a BOM and retry."
+    );
+    Ok(raw)
 }
 fn create_file(path: &Path, bytes: &[u8]) -> Result<()> {
     let mut f = OpenOptions::new().write(true).create_new(true).open(path)?;
