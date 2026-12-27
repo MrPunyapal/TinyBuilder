@@ -10,12 +10,20 @@ and natural-language modes, are unqualified. No server or weights ship.
 ## Verify and unpack
 
 Choose the Windows x64 ZIP, Apple Silicon macOS tar.gz or Linux x64 tar.gz
-(glibc 2.35 baseline). If delivered in a CI wrapper, extract the wrapper
-first. Compare the inner archive's SHA-256 with a separately trusted digest
-using `Get-FileHash` (PowerShell), `shasum -a 256` (macOS) or `sha256sum`
-(Linux). The accompanying artifact.json identifies the archive, source and
-target. A checksum from the same download cannot authenticate its origin.
-Stop if verification fails or the OS blocks execution.
+(glibc 2.35 baseline) from the [guided preview release](https://github.com/MrPunyapal/TinyBuilder/releases).
+The public release provides SHA256SUMS beside the archives. If delivered
+in a CI wrapper, extract the wrapper first; its accompanying artifact.json
+identifies the inner archive, source and target. Compare the selected
+archive's SHA-256 with a separately trusted digest. A checksum from the
+same download cannot authenticate its origin. Stop if verification fails
+or the OS blocks execution.
+
+From the download folder, replace the filename placeholder with the actual
+archive name:
+
+- Windows PowerShell: `Get-FileHash .\<archive>.zip -Algorithm SHA256`
+- macOS: `shasum -a 256 ./<archive>.tar.gz`
+- Linux: `sha256sum ./<archive>.tar.gz`
 
 Extract into a new directory outside the app. Check build.json for the
 source commit, platform, product version and file hashes. Open a terminal
@@ -30,7 +38,8 @@ existing trusted sibling app named my-app. On Windows PowerShell replace
 ./tinybuilder laravel-guide --emit ../new-bundle
 ```
 
-Enter one answer per line. Choose an unused migration timestamp in UTC.
+Enter one answer per line. Choose an unused migration timestamp in UTC,
+after the migration that creates the users table.
 
 ```text
 crud
@@ -55,7 +64,8 @@ If export fails, inspect any partial directory and retry with a fresh name.
 ./tinybuilder laravel-preflight --bundle ../new-bundle --project ../my-app
 ```
 
-Exit 1 blocks integration. Resolve conflicts or regenerate a changed
+Check the exit code immediately: `$LASTEXITCODE` in PowerShell or
+`echo $?` in POSIX shells. Exit 1 blocks integration. Resolve conflicts or regenerate a changed
 bundle with this version. Exit 3 requires review. Check the listed files,
 classes, routes, table, migration order, database prefix and identifier
 limits. Confirm standard bigint users, web authentication and CSRF. Use
@@ -91,3 +101,14 @@ in and visit `/tinybuilder/project-tasks/manage`. TinyBuilder never runs
 PHP or migrations for these commands. To remove the preview delete only
 its extracted folder. Exported bundles, applied changes and database
 migrations have independent lifecycles.
+
+## Give preview feedback
+
+Try this only in a disposable, authenticated Laravel 13 development app.
+Use the [starter walkthrough](https://github.com/MrPunyapal/TinyBuilder/blob/main/docs/research/2026-12-25-laravel-starter-integration.md)
+for owner isolation, CSRF, email verification where required, account-deletion
+policy and rollback. Report the OS/architecture, shell, PHP and Laravel versions,
+CLI version and checksum result, time to first export and working CRUD, any
+manual edits and the first failed step with a sanitized error. Would you use
+it again for the same task? Do not share credentials, private source or app
+records. A successful export alone does not establish a safe integration.

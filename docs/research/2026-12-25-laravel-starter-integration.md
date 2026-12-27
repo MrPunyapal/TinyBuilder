@@ -1,10 +1,13 @@
 # Integrating one resource into an authenticated Laravel 13 starter
 
-Source review, 2026-12-25; checklist refined 2026-12-26. The walkthrough
-below has **not been run**.
-The [Laravel fixture results](2026-12-24-tool-first-blade-v2-results.md)
-cover specific generated bundles. They do not establish browser CSRF
-enforcement or compatibility with this starter.
+Source review, 2026-12-25; checklist and hosted qualification, 2026-12-26.
+The published Linux x64 rc.2 archive was exercised with the pinned official
+Livewire starter below (Laravel 13.49.0, Livewire 4.4.13, PHP 8.5.14,
+disposable SQLite). [PR #66](https://github.com/MrPunyapal/TinyBuilder/pull/66)
+records the original and corrected fixture evidence. Both runs verified
+the guided export, custom route handling, real HTTP/CSRF checks, access
+boundaries, CRUD, validation and rollback. These results apply to the
+tested fixture, not every Laravel application or an automatic installer.
 
 ## What to check before copying files
 
@@ -27,12 +30,19 @@ enforcement or compatibility with this starter.
   account resources. The [logout action](https://github.com/laravel/livewire-starter-kit/blob/4f798b4d1826595ca89f6a882505a0fed0093beb/app/Livewire/Actions/Logout.php#L14-L21)
   invalidates the session. With the generated foreign key, a restricted
   deletion could therefore leave a user logged out while the account and
-  records remain. This is an inference from source, not a reproduced failure.
+  records remain. [The original hosted run](https://github.com/MrPunyapal/TinyBuilder/actions/runs/51951165220)
+  reproduced this outcome without data loss. [The corrected disposable
+  fixture](https://github.com/MrPunyapal/TinyBuilder/actions/runs/51952067362)
+  retained the original negative control (1 test, 3 assertions) and passed
+  six corrected deletion cases (62 assertions). It checks the restriction
+  before logout, handles a late owned-record constraint without swallowing
+  unrelated errors, and logs out the current device after confirmed deletion.
+  This is an application-side policy example, not a change to generated code.
   If retaining the restriction, explain it before logout and make the modal
   copy consistent with that policy. Do not silently switch to cascading
   deletion.
 
-## Proposed walkthrough
+## Walkthrough for an individual application
 
 1. Use a clean disposable checkout and test database with foreign keys
    enabled, standard bigint users and working web login. Record the installed
