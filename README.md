@@ -87,6 +87,9 @@ scope. Never enter secrets. Name checks (including reserved names and
 Table names are limited to 47 ASCII characters so the generated index
 name fits MySQL's 64-character limit without a database prefix. Review
 index and foreign key names manually for custom prefixes or stricter engines.
+Avoid `sqlite` and names beginning with `sqlite_`. SQLite reserves that
+prefix for internal objects, including the index generated for a table
+called `sqlite`. Source builds reject these names. Check manually with rc.2.
 
 Omit `--emit` for preview only. Prompts go to stderr and the reusable
 specification goes to stdout as UTF-8 JSON without a BOM. Windows

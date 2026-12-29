@@ -39,6 +39,23 @@ fn guide_limits_unprefixed_table_names_before_export() {
 }
 
 #[test]
+fn guide_rejects_sqlite_table_and_index_collisions_before_export() {
+    let dir = tempfile::tempdir().unwrap();
+    for table in ["sqlite", "sqlite_tasks", "sqlite2_tasks"] {
+        let script = format!("{HEAD}{FIELDS}export\n").replace("tb_project_tasks", table);
+        let out = guide(dir.path(), &["--emit", table], script.as_bytes());
+        let accepted = table == "sqlite2_tasks";
+        assert_eq!(out.status.success(), accepted);
+        assert_eq!(dir.path().join(table).exists(), accepted);
+        if !accepted {
+            assert!(String::from_utf8(out.stderr)
+                .unwrap()
+                .contains("Invalid or reserved table name"));
+        }
+    }
+}
+
+#[test]
 fn preview_and_corrected_export_match_existing_planner() {
     let temp = tempfile::tempdir().unwrap();
     let dir = temp.path();
