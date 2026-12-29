@@ -398,3 +398,29 @@ fn case_only_route_namespace_blocks_even_when_leaf_is_missing() {
         assert_eq!(snapshot(dir), both);
     }
 }
+
+#[test]
+fn destination_accepts_4096_siblings_but_blocks_the_next_entry() {
+    let tmp = fixture(false);
+    let dir = tmp.path();
+    fs::write(dir.join("site/routes/web.php"), "<?php\n").unwrap();
+    let models = dir.join("site/app/Models/TinyBuilder");
+    fs::create_dir(&models).unwrap();
+    for i in 0..4096 {
+        fs::File::create(models.join(format!("PRIVATE_SENTINEL_{i}"))).unwrap();
+    }
+    let mut expected = snapshot(dir);
+    inspect(dir, "site", 3);
+    assert_eq!(snapshot(dir), expected);
+
+    let extra = models.join("PRIVATE_SENTINEL_extra");
+    fs::write(&extra, "PRIVATE_SENTINEL").unwrap();
+    expected.insert(extra, b"PRIVATE_SENTINEL".to_vec());
+    let report = inspect(dir, "site", 1);
+    assert!(report.contains(&format!(
+        "{MODEL}: BLOCKED: destination directory exceeds 4096 entries"
+    )));
+    export_patch(dir, "notes.patch", 1);
+    assert!(!dir.join("notes.patch").exists());
+    assert_eq!(snapshot(dir), expected);
+}
