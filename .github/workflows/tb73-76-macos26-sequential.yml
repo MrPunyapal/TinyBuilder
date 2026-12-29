@@ -1,0 +1,71 @@
+name: TinyBuilder PR 73 and 76 single-runner deterministic macOS 26 ARM64 proof
+on:
+  push:
+    branches: [proof/tb73-76-macos26-sequential]
+    paths: ['.github/workflows/tb73-76-macos26-sequential.yml']
+permissions:
+  contents: read
+jobs:
+  deterministic:
+    runs-on: macos-26
+    timeout-minutes: 50
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        id: checkout73
+        with:
+          persist-credentials: false
+          ref: dc2bd336e25aec4bd5acc2e502a249a95681c08b
+          path: pr73
+      - name: PR 73 exact tree and deterministic checks
+        id: pr73
+        if: ${{ !cancelled() && steps.checkout73.outcome == 'success' }}
+        working-directory: pr73
+        shell: bash
+        env:
+          TARGET: aarch64-apple-darwin
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = dc2bd336e25aec4bd5acc2e502a249a95681c08b
+          test "$(git rev-parse 'HEAD^{tree}')" = 291c0e9c45a479952c4be47181e8dacd1ede5749
+          test -z "$(git status --porcelain --untracked-files=all)"
+          test "$(uname -m)" = arm64
+          test "$(sw_vers -productVersion | cut -d. -f1)" = 26
+          sw_vers
+          rustup toolchain install 1.88.0 --profile minimal
+          rustc +1.88.0 -vV | tr -d '\r' | grep -Fx "host: $TARGET"
+          cargo +1.88.0 fetch --manifest-path tooling/Cargo.toml --locked
+          cargo +1.88.0 test --manifest-path tooling/Cargo.toml --locked --offline --target "$TARGET"
+          cargo +1.88.0 fetch --manifest-path rust/Cargo.toml --locked --target "$TARGET"
+          cargo +1.88.0 test --manifest-path rust/Cargo.toml --locked --offline --target "$TARGET" --test release_cli --example crate_notices --example package_inventory
+          cargo +1.88.0 run --manifest-path rust/Cargo.toml --locked --offline --target "$TARGET" --bin tinybuilder -- doctor --project .
+          echo 'PR 73: Model-free checks only. Release and clean-host qualification remain separate.' >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        id: checkout76
+        if: ${{ !cancelled() }}
+        with:
+          persist-credentials: false
+          ref: 4eb4c9558aca6728011804c4f4a46deafd40eb82
+          path: pr76
+      - name: PR 76 exact tree and deterministic checks
+        id: pr76
+        if: ${{ !cancelled() && steps.checkout76.outcome == 'success' }}
+        working-directory: pr76
+        shell: bash
+        env:
+          TARGET: aarch64-apple-darwin
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = 4eb4c9558aca6728011804c4f4a46deafd40eb82
+          test "$(git rev-parse 'HEAD^{tree}')" = beed7ed166d19cd243a4517c0a3e09ebf7bae87d
+          test -z "$(git status --porcelain --untracked-files=all)"
+          test "$(uname -m)" = arm64
+          test "$(sw_vers -productVersion | cut -d. -f1)" = 26
+          sw_vers
+          rustup toolchain install 1.88.0 --profile minimal
+          rustc +1.88.0 -vV | tr -d '\r' | grep -Fx "host: $TARGET"
+          cargo +1.88.0 fetch --manifest-path tooling/Cargo.toml --locked
+          cargo +1.88.0 test --manifest-path tooling/Cargo.toml --locked --offline --target "$TARGET"
+          cargo +1.88.0 fetch --manifest-path rust/Cargo.toml --locked --target "$TARGET"
+          cargo +1.88.0 test --manifest-path rust/Cargo.toml --locked --offline --target "$TARGET" --test release_cli --example crate_notices --example package_inventory
+          cargo +1.88.0 run --manifest-path rust/Cargo.toml --locked --offline --target "$TARGET" --bin tinybuilder -- doctor --project .
+          echo 'PR 76: Model-free checks only. Release and clean-host qualification remain separate.' >> "$GITHUB_STEP_SUMMARY"
