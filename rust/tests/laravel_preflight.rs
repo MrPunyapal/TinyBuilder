@@ -354,3 +354,36 @@ fn patch_output_cannot_target_inputs_or_existing_links() {
         assert!(!dir.join("out.patch").exists() && !dir.join("missing").exists());
     }
 }
+
+#[test]
+fn case_only_controller_collision_blocks_patch_without_touching_developer_file() {
+    let tmp = fixture(false);
+    let dir = tmp.path();
+    fs::write(dir.join("site/routes/web.php"), "<?php\n").unwrap();
+    let namespace = dir.join("site/app/Http/Controllers/TinyBuilder");
+    fs::create_dir(&namespace).unwrap();
+    let sentinel = namespace.join("notecontroller.php");
+    fs::write(&sentinel, "PRIVATE_SENTINEL").unwrap();
+
+    let before = snapshot(dir);
+    export_patch(dir, "notes.patch", 1);
+    assert!(!dir.join("notes.patch").exists());
+    assert!(inspect(dir, "site", 1).contains("NoteController.php: BLOCKED"));
+    assert_eq!(snapshot(dir), before);
+
+    fs::remove_file(sentinel).unwrap();
+    inspect(dir, "site", 3);
+    export_patch(dir, "notes.patch", 3);
+}
+
+#[test]
+fn case_only_route_namespace_blocks_even_when_leaf_is_missing() {
+    let tmp = fixture(false);
+    let dir = tmp.path();
+    fs::write(dir.join("site/routes/web.php"), "<?php\n").unwrap();
+    fs::create_dir(dir.join("site/routes/TinyBuilder")).unwrap();
+    let before = snapshot(dir);
+    assert!(inspect(dir, "site", 1).contains("routes/tinybuilder/notes.php: BLOCKED"));
+    export_patch(dir, "notes.patch", 1);
+    assert_eq!(snapshot(dir), before);
+}
