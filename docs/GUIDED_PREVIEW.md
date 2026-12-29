@@ -65,8 +65,18 @@ If export fails, inspect any partial directory and retry with a fresh name.
 ```
 
 Check the exit code immediately: `$LASTEXITCODE` in PowerShell or
-`echo $?` in POSIX shells. Exit 1 blocks integration. Resolve conflicts or regenerate a changed
-bundle with this version. Exit 3 requires review. Check the listed files,
+`echo $?` in POSIX shells. Exit 1 blocks integration.
+If the export itself is incomplete or changed, regenerate it in a new
+directory with the same CLI version and repeat preflight.
+
+If a destination already exists, stop. A fresh bundle name will not change
+the app paths. Keep the original bundle and local edits. rc.2 cannot patch
+an installed resource. To add a field, compare a fresh export with the
+original bundle and your app, then merge the changes manually. Use a new
+migration instead of rewriting an applied one. Keep the existing route
+registration.
+
+Exit 3 requires review. Check the listed files,
 classes, routes, table, migration order, database prefix and identifier
 limits. Confirm standard bigint users, web authentication and CSRF. Use
 stable local directories without concurrent writers. Preflight cannot
@@ -84,8 +94,9 @@ starter welcome route or a bare `<?php` line with LF, request a new patch.
 ./tinybuilder laravel-preflight --bundle ../new-bundle --project ../my-app --patch ../review.patch
 ```
 
-Use only one integration method. If patch export refuses custom routes,
-keep them and use manual integration. On exit 3 verify the patch digest,
+Use only one integration method. If only the route template blocks patch export,
+keep your custom routes and confirm preflight without `--patch` returns 3
+before manual integration. On exit 3 with a patch, verify its digest,
 read the full diff and review Git filters and attributes. With Git installed,
 run the check below. Apply only after it succeeds and you approve the diff.
 
