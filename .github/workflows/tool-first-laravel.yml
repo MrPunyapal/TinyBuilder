@@ -92,7 +92,7 @@ jobs:
           test "$(sha256sum "$historical/composer.lock" | cut -d ' ' -f 1)" = b40f56be7c5bc9db6b3fea80dc962bc22396ca73ef57dc1e76590f3188d2ad7b
           verify_evaluator() {
             test "$(sha256sum "$1/composer.json" | cut -d ' ' -f 1)" = 0b11fcafabd2d969b42c13251c6281e9869896681181983792329e2e739525de
-            test "$(sha256sum "$1/composer.lock" | cut -d ' ' -f 1)" = 062f244dfe50a65c23f1490a8a43d23d51af5a225a3836f128c0de07b0fbae8f
+            test "$(sha256sum "$1/composer.lock" | cut -d ' ' -f 1)" = 36853d2692e63f2997596ea74b76c6d27607e9eb52cfde25225fe6ee31953d40
           }
           verify_evaluator qa/laravel-evaluator
           cp qa/laravel-evaluator/composer.{json,lock} public-laravel-fixture/
