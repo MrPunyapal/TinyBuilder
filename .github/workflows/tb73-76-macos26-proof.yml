@@ -1,0 +1,184 @@
+name: TinyBuilder PR 73 and 76 exact-head macOS 26 ARM64 proof
+on:
+  push:
+    branches: [proof/tb73-76-macos26-arm64]
+    paths: ['.github/workflows/tb73-76-macos26-proof.yml']
+permissions:
+  contents: read
+jobs:
+  pr73-native-rewrite:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: macos-26
+            target: aarch64-apple-darwin
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 25
+    defaults:
+      run:
+        working-directory: rust
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+          ref: dc2bd336e25aec4bd5acc2e502a249a95681c08b
+      - name: Verify exact source, clean tree, macOS 26 ARM64
+        working-directory: .
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = dc2bd336e25aec4bd5acc2e502a249a95681c08b
+          test "$(git rev-parse 'HEAD^{tree}')" = 291c0e9c45a479952c4be47181e8dacd1ede5749
+          test -z "$(git status --porcelain --untracked-files=all)"
+          test "$(uname -m)" = arm64
+          test "$(sw_vers -productVersion | cut -d. -f1)" = 26
+          sw_vers
+      - name: Install declared minimum Rust toolchain
+        run: rustup toolchain install 1.88.0 --profile minimal
+      - run: rustup override set 1.88.0
+      - run: rustc -vV
+      - name: Verify declared minimum native toolchain
+        shell: bash
+        run: rustc +1.88.0 -vV | tr -d '\r' | grep -Fx 'host: aarch64-apple-darwin'
+      - name: Verify committed dependency lock
+        run: cargo metadata --locked --format-version 1 --no-deps
+      - run: cargo test --all-targets --locked --target ${{ matrix.target }}
+      - run: cargo build --release --locked --target ${{ matrix.target }}
+      - name: Test Rust packaging on synthetic inputs only
+        env:
+          HEAD_SHA: dc2bd336e25aec4bd5acc2e502a249a95681c08b
+        shell: bash
+        working-directory: .
+        run: |
+          cargo +1.88.0 fetch --manifest-path tooling/Cargo.toml --locked
+          cargo +1.88.0 test --manifest-path tooling/Cargo.toml --locked --offline
+          cargo +1.88.0 run --manifest-path tooling/Cargo.toml --locked --offline -- synthetic "${{ matrix.target }}" "$HEAD_SHA"
+      - name: Native CLI smoke (no models)
+        shell: bash
+        run: |
+          binary="target/${{ matrix.target }}/release/tinybuilder"
+          if [ "${{ runner.os }}" = Windows ]; then binary="$binary.exe"; fi
+          cargo run --release --locked --example native_package_smoke --target ${{ matrix.target }} -- "$binary"
+      - name: Model-free file operation benchmark
+        if: runner.os == 'Linux'
+        run: |
+          cargo build --release --locked --example file_bench --target ${{ matrix.target }}
+          "target/${{ matrix.target }}/release/examples/file_bench" --synthetic
+      - name: Build offline qualification executable
+        run: cargo build --release --locked --example qualify_read --example diagnose_read --example grounded_lab --example diagnose_patch --target ${{ matrix.target }}
+      - name: Lab example CLI smoke
+        shell: bash
+        run: |
+          for name in qualify_read diagnose_read grounded_lab diagnose_patch; do
+            binary="target/${{ matrix.target }}/release/examples/$name"
+            if [ "${{ runner.os }}" = Windows ]; then binary="$binary.exe"; fi
+            "$binary" --help
+          done
+      - name: Stage hashed lab binaries (no runtime or models)
+        shell: pwsh
+        env:
+          TB_TARGET: ${{ matrix.target }}
+          TB_SHA: dc2bd336e25aec4bd5acc2e502a249a95681c08b
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $ext = if ($IsWindows) { '.exe' } else { '' }
+          $release = "target/$env:TB_TARGET/release"
+          $dir = Join-Path (Get-Location) 'lab-binaries'
+          New-Item -ItemType Directory -Path $dir -ErrorAction Stop | Out-Null
+          Copy-Item "$release/tinybuilder$ext" $dir
+          Copy-Item "$release/examples/qualify_read$ext" $dir
+          Copy-Item "$release/examples/diagnose_read$ext" $dir
+          Copy-Item "$release/examples/grounded_lab$ext" $dir
+          Copy-Item "$release/examples/diagnose_patch$ext" $dir
+          Copy-Item ../LICENSE (Join-Path $dir "LICENSE")
+          $files = @(Get-ChildItem -File $dir | Sort-Object Name | ForEach-Object {
+            @{ name = $_.Name; bytes = $_.Length; sha256 = (Get-FileHash -Algorithm SHA256 $_.FullName).Hash.ToLowerInvariant() }
+          })
+          @{ source_commit = $env:TB_SHA; target = $env:TB_TARGET; status = 'lab only; no runtime, model or installer'; files = $files } |
+            ConvertTo-Json -Depth 5 | Set-Content -Encoding utf8 (Join-Path $dir 'build.json')
+      - name: Retain lab binaries
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: tinybuilder-rust-lab-${{ matrix.target }}-dc2bd336e25aec4bd5acc2e502a249a95681c08b
+          path: rust/lab-binaries/
+          if-no-files-found: error
+          retention-days: 14
+  pr73-deterministic:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: macos-26
+            target: aarch64-apple-darwin
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+          ref: dc2bd336e25aec4bd5acc2e502a249a95681c08b
+      - name: Verify exact source, clean tree, macOS 26 ARM64
+        working-directory: .
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = dc2bd336e25aec4bd5acc2e502a249a95681c08b
+          test "$(git rev-parse 'HEAD^{tree}')" = 291c0e9c45a479952c4be47181e8dacd1ede5749
+          test -z "$(git status --porcelain --untracked-files=all)"
+          test "$(uname -m)" = arm64
+          test "$(sw_vers -productVersion | cut -d. -f1)" = 26
+          sw_vers
+      - run: rustup toolchain install 1.88.0 --profile minimal
+      - name: Verify the native host and test offline acceptance controls
+        shell: bash
+        env:
+          TARGET: ${{ matrix.target }}
+        run: |
+          set -euo pipefail
+          rustc +1.88.0 -vV | tr -d '\r' | grep -Fx "host: $TARGET"
+          cargo +1.88.0 fetch --manifest-path tooling/Cargo.toml --locked
+          cargo +1.88.0 test --manifest-path tooling/Cargo.toml --locked --offline --target "$TARGET"
+          cargo +1.88.0 fetch --manifest-path rust/Cargo.toml --locked --target "$TARGET"
+          cargo +1.88.0 test --manifest-path rust/Cargo.toml --locked --offline --target "$TARGET" --test release_cli --example crate_notices --example package_inventory
+          cargo +1.88.0 run --manifest-path rust/Cargo.toml --locked --offline --target "$TARGET" --bin tinybuilder -- doctor --project .
+          echo 'Model-free checks only. Release and clean-host qualification remain separate.' >> "$GITHUB_STEP_SUMMARY"
+  pr76-deterministic:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: macos-26
+            target: aarch64-apple-darwin
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+          ref: 4eb4c9558aca6728011804c4f4a46deafd40eb82
+      - name: Verify exact source, clean tree, macOS 26 ARM64
+        working-directory: .
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = 4eb4c9558aca6728011804c4f4a46deafd40eb82
+          test "$(git rev-parse 'HEAD^{tree}')" = beed7ed166d19cd243a4517c0a3e09ebf7bae87d
+          test -z "$(git status --porcelain --untracked-files=all)"
+          test "$(uname -m)" = arm64
+          test "$(sw_vers -productVersion | cut -d. -f1)" = 26
+          sw_vers
+      - run: rustup toolchain install 1.88.0 --profile minimal
+      - name: Verify the native host and test offline acceptance controls
+        shell: bash
+        env:
+          TARGET: ${{ matrix.target }}
+        run: |
+          set -euo pipefail
+          rustc +1.88.0 -vV | tr -d '\r' | grep -Fx "host: $TARGET"
+          cargo +1.88.0 fetch --manifest-path tooling/Cargo.toml --locked
+          cargo +1.88.0 test --manifest-path tooling/Cargo.toml --locked --offline --target "$TARGET"
+          cargo +1.88.0 fetch --manifest-path rust/Cargo.toml --locked --target "$TARGET"
+          cargo +1.88.0 test --manifest-path rust/Cargo.toml --locked --offline --target "$TARGET" --test release_cli --example crate_notices --example package_inventory
+          cargo +1.88.0 run --manifest-path rust/Cargo.toml --locked --offline --target "$TARGET" --bin tinybuilder -- doctor --project .
+          echo 'Model-free checks only. Release and clean-host qualification remain separate.' >> "$GITHUB_STEP_SUMMARY"
