@@ -368,7 +368,8 @@ fn case_only_controller_collision_blocks_patch_without_touching_developer_file()
     let before = snapshot(dir);
     export_patch(dir, "notes.patch", 1);
     assert!(!dir.join("notes.patch").exists());
-    assert!(inspect(dir, "site", 1).contains("NoteController.php: BLOCKED"));
+    assert!(inspect(dir, "site", 1)
+        .contains("NoteController.php: BLOCKED: case-only destination conflict"));
     assert_eq!(snapshot(dir), before);
 
     fs::remove_file(sentinel).unwrap();
@@ -383,7 +384,17 @@ fn case_only_route_namespace_blocks_even_when_leaf_is_missing() {
     fs::write(dir.join("site/routes/web.php"), "<?php\n").unwrap();
     fs::create_dir(dir.join("site/routes/TinyBuilder")).unwrap();
     let before = snapshot(dir);
-    assert!(inspect(dir, "site", 1).contains("routes/tinybuilder/notes.php: BLOCKED"));
+    assert!(inspect(dir, "site", 1)
+        .contains("routes/tinybuilder/notes.php: BLOCKED: case-only destination conflict"));
     export_patch(dir, "notes.patch", 1);
     assert_eq!(snapshot(dir), before);
+
+    // Case-sensitive directories can also contain both spellings.
+    let exact = dir.join("site/routes/tinybuilder");
+    if !exact.try_exists().unwrap() {
+        fs::create_dir(exact).unwrap();
+        let both = snapshot(dir);
+        export_patch(dir, "notes.patch", 1);
+        assert_eq!(snapshot(dir), both);
+    }
 }
