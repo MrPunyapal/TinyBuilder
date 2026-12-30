@@ -96,6 +96,27 @@ struct Dependencies {
     framework: String,
 }
 
+// A declaration is only a hint. Do not follow paths or load the application's autoloader.
+fn declares_app_mapping(raw: &[u8]) -> bool {
+    let Ok(doc) = serde_json::from_slice::<serde_json::Value>(raw) else {
+        return false;
+    };
+    let conventional = |path: &serde_json::Value| {
+        matches!(path.as_str(), Some("app/" | "app" | "./app/" | "./app"))
+    };
+    match &doc["autoload"]["psr-4"]["App\\"] {
+        serde_json::Value::Array(paths) => {
+            // One conventional path must not hide a malformed sibling.
+            paths.iter().all(|value| {
+                value.as_str().is_some_and(|path| {
+                    !path.trim().is_empty() && !path.chars().any(char::is_control)
+                })
+            }) && paths.iter().any(conventional)
+        }
+        path => conventional(path),
+    }
+}
+
 // Recognize a narrow set of declarations. Never infer the installed version.
 fn declares_13(s: &str) -> bool {
     let version = s.strip_prefix(['^', '~']).unwrap_or(s);
@@ -126,12 +147,37 @@ fn framework_declaration_is_deliberately_narrow() {
     }
 }
 
+// Planned components are ASCII. Check every sibling, even after an exact match:
+// a case-sensitive checkout can contain both spellings. Never open siblings.
+fn exact_component(parent: &Path, part: &str) -> Result<bool> {
+    const MAX_SIBLINGS: usize = 4096;
+    let mut exact = false;
+    let entries = fs::read_dir(parent).context("cannot list destination directory")?;
+    for (index, entry) in entries.enumerate() {
+        ensure!(
+            index < MAX_SIBLINGS,
+            "destination directory exceeds {MAX_SIBLINGS} entries"
+        );
+        let name = entry
+            .context("cannot inspect destination entry")?
+            .file_name();
+        let bytes = name.as_encoded_bytes();
+        if bytes.eq_ignore_ascii_case(part.as_bytes()) {
+            ensure!(bytes == part.as_bytes(), "case-only destination conflict");
+            ensure!(!exact, "ambiguous destination");
+            exact = true;
+        }
+    }
+    Ok(exact)
+}
+
 // Only a final TinyBuilder namespace directory may be missing. The
 // migrations directory and the application's other base directories must exist.
 fn destination(root: &Path, relative: &str) -> Result<Option<String>> {
     let mut path = root.to_owned();
     let mut parts = relative.split('/').peekable();
     while let Some(part) = parts.next() {
+        let exact = exact_component(&path, part)?;
         path.push(part);
         let leaf = parts.peek().is_none();
         match fs::symlink_metadata(&path) {
@@ -141,6 +187,7 @@ fn destination(root: &Path, relative: &str) -> Result<Option<String>> {
                     "link or reparse point at {}",
                     path.strip_prefix(root)?.display()
                 );
+                ensure!(exact, "ambiguous destination");
                 ensure!(!leaf, "destination already exists");
                 ensure!(
                     meta.is_dir(),
@@ -149,6 +196,7 @@ fn destination(root: &Path, relative: &str) -> Result<Option<String>> {
                 );
             }
             Err(e) if e.kind() == io::ErrorKind::NotFound => {
+                ensure!(!exact, "cannot verify destination");
                 if leaf {
                     return Ok(None);
                 }
@@ -275,15 +323,20 @@ pub fn inspect(bundle: &Path, project: &Path, patch: Option<&Path>) -> Result<()
             }
         }
     }
-    let composer = app
-        .read_complete("composer.json", 32 * 1024)
-        .ok()
-        .and_then(|raw| serde_json::from_slice::<Object<Composer>>(&raw).ok());
+    let raw = app.read_complete("composer.json", 32 * 1024).ok();
+    let composer = raw
+        .as_deref()
+        .and_then(|raw| serde_json::from_slice::<Object<Composer>>(raw).ok());
     if !composer.is_some_and(|Object(c)| declares_13(&c.require.0.framework)) {
         blocked = true;
         writeln!(
             out,
             "BLOCKED: cannot verify a supported Laravel 13 declaration in composer.json"
+        )?;
+    } else if !raw.as_deref().is_some_and(declares_app_mapping) {
+        writeln!(
+            out,
+            "Check Composer autoloading: could not confirm a standard PSR-4 mapping from App\\ to app/. Verify the generated model and controller resolve before integration."
         )?;
     }
     let prefix = format!("tinybuilder/{}", plan.spec.slug);

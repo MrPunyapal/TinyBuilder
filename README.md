@@ -87,6 +87,9 @@ scope. Never enter secrets. Name checks (including reserved names and
 Table names are limited to 47 ASCII characters so the generated index
 name fits MySQL's 64-character limit without a database prefix. Review
 index and foreign key names manually for custom prefixes or stricter engines.
+Avoid `sqlite` and names beginning with `sqlite_`. SQLite reserves that
+prefix for internal objects, including the index generated for a table
+called `sqlite`. Source builds reject these names. Check manually with rc.2.
 
 Omit `--emit` for preview only. Prompts go to stderr and the reusable
 specification goes to stdout as UTF-8 JSON without a BOM. Windows
@@ -139,6 +142,12 @@ Neither result authorizes installation. The check reads only bounded
 `composer.json` and `routes/web.php` content in the app. Literal route
 matches can include comments and miss dynamic registrations. Use stable
 directories without concurrent writers. See the [limits and checks](docs/research/2026-12-24-laravel-preflight.md).
+
+Generated classes use `App\` under `app/`. Check Composer resolves both
+the model and controller, especially on custom layouts. The source build
+flags an unrecognized `autoload.psr-4` mapping for review. Alternative
+loaders can work, and a conventional mapping cannot prove resolution.
+The published rc.2 requires this check manually.
 
 For manual integration, review the bundle, copy only the listed files into
 unused destinations and insert the registration snippet once in active PHP
