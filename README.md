@@ -87,12 +87,18 @@ scope. Never enter secrets. Name checks (including reserved names and
 Table names are limited to 47 ASCII characters so the generated index
 name fits MySQL's 64-character limit without a database prefix. Review
 index and foreign key names manually for custom prefixes or stricter engines.
+Avoid `sqlite` and names beginning with `sqlite_`. SQLite reserves that
+prefix for internal objects, including the index generated for a table
+called `sqlite`. Source builds reject these names. Check manually with rc.2.
 
 Omit `--emit` for preview only. Prompts go to stderr and the reusable
 specification goes to stdout as UTF-8 JSON without a BOM. Windows
 PowerShell 5.1 redirects with `>` as UTF-16. Use the interactive
 `--emit` workflow above to avoid shell encoding conversions. If saving the
 preview for `laravel-plan`, choose UTF-8 without a BOM in your editor.
+If the file starts with a byte order mark, reopen it in its original
+encoding and save a UTF-8 copy without a BOM. Removing only the first
+two bytes of a UTF-16 file leaves the JSON incorrectly encoded.
 
 ## Preview a Laravel CRUD bundle (experimental source)
 
@@ -109,6 +115,9 @@ The first command previews the complete plan as JSON. The second exports to
 an exclusively new directory with an existing parent. It never overwrites
 an existing output directory or applies changes to an existing app.
 Supported fields are string, text, integer and boolean.
+
+To reproduce a review, [save the spec and compare the exported plan digest](docs/research/2026-12-26-reviewed-export.md).
+Preflight alone cannot tell which valid export someone approved.
 
 ### Check an export against an existing Laravel 13 app
 

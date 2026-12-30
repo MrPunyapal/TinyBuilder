@@ -250,9 +250,11 @@ fn table_ok(s: &str) -> bool {
         "cache_locks",
         "migrations",
         "personal_access_tokens",
+        // The generated index would start with SQLite's reserved sqlite_ prefix.
+        "sqlite",
     ];
     // Without a DB prefix, leave room for MySQL's longest generated suffix.
-    separated(s, b'_', 47) && !RESERVED.contains(&s)
+    separated(s, b'_', 47) && !s.starts_with("sqlite_") && !RESERVED.contains(&s)
 }
 fn field_ok(s: &str) -> bool {
     const RESERVED: &[&str] = &[
@@ -938,7 +940,14 @@ fn read_bounded(path: &Path, max: usize) -> Result<Vec<u8>> {
     Ok(raw)
 }
 fn read_spec(path: &Path) -> Result<Vec<u8>> {
-    read_bounded(path, MAX_SPEC)
+    let raw = read_bounded(path, MAX_SPEC)?;
+    ensure!(
+        !raw.starts_with(b"\xEF\xBB\xBF")
+            && !raw.starts_with(b"\xFF\xFE")
+            && !raw.starts_with(b"\xFE\xFF"),
+        "Spec starts with a byte order mark. Save the JSON as UTF-8 without a BOM and retry."
+    );
+    Ok(raw)
 }
 fn create_file(path: &Path, bytes: &[u8]) -> Result<()> {
     let mut f = OpenOptions::new().write(true).create_new(true).open(path)?;
@@ -1232,6 +1241,20 @@ mod tests {
         v["extra"] = json!("php");
         assert!(go(&v).is_err());
     }
+    #[test]
+    fn table_and_generated_index_avoid_sqlite_internal_names() {
+        for table in ["sqlite", "sqlite_tasks", "sqlite_master", "sqlite_sequence"] {
+            let mut input = spec();
+            input["table"] = json!(table);
+            assert!(go(&input).is_err(), "{table}");
+        }
+        for table in ["sqlite2_tasks", "app_sqlite_tasks", "tb_project_tasks"] {
+            let mut input = spec();
+            input["table"] = json!(table);
+            assert!(go(&input).is_ok(), "{table}");
+        }
+    }
+
     #[test]
     fn resource_and_field_validation_is_fail_closed() {
         for (k, values) in [

@@ -39,6 +39,23 @@ fn guide_limits_unprefixed_table_names_before_export() {
 }
 
 #[test]
+fn guide_rejects_sqlite_table_and_index_collisions_before_export() {
+    let dir = tempfile::tempdir().unwrap();
+    for table in ["sqlite", "sqlite_tasks", "sqlite2_tasks"] {
+        let script = format!("{HEAD}{FIELDS}export\n").replace("tb_project_tasks", table);
+        let out = guide(dir.path(), &["--emit", table], script.as_bytes());
+        let accepted = table == "sqlite2_tasks";
+        assert_eq!(out.status.success(), accepted);
+        assert_eq!(dir.path().join(table).exists(), accepted);
+        if !accepted {
+            assert!(String::from_utf8(out.stderr)
+                .unwrap()
+                .contains("Invalid or reserved table name"));
+        }
+    }
+}
+
+#[test]
 fn preview_and_corrected_export_match_existing_planner() {
     let temp = tempfile::tempdir().unwrap();
     let dir = temp.path();
@@ -86,6 +103,56 @@ fn preview_and_corrected_export_match_existing_planner() {
         saved
     );
 }
+#[test]
+fn saved_preview_reports_a_bom_without_converting_or_exporting_it() {
+    let dir = tempfile::tempdir().unwrap();
+    let preview = guide(dir.path(), &[], format!("{HEAD}{FIELDS}").as_bytes());
+    assert!(preview.status.success());
+    let json = String::from_utf8(preview.stdout).unwrap();
+    let plan = |bytes: &[u8]| {
+        fs::write(dir.path().join("spec.json"), bytes).unwrap();
+        Command::new(env!("CARGO_BIN_EXE_tinybuilder"))
+            .current_dir(dir.path())
+            .args(["laravel-plan", "--spec", "spec.json", "--emit", "bundle"])
+            .output()
+            .unwrap()
+    };
+
+    // Windows PowerShell 5.1 redirection and common editor encodings.
+    let marked = format!("\u{feff}{json}");
+    for bytes in [
+        marked
+            .encode_utf16()
+            .flat_map(u16::to_le_bytes)
+            .collect::<Vec<_>>(),
+        marked.encode_utf16().flat_map(u16::to_be_bytes).collect(),
+        marked.into_bytes(),
+    ] {
+        let out = plan(&bytes);
+        assert_eq!(out.status.code(), Some(1));
+        assert!(out.stdout.is_empty());
+        let error = String::from_utf8(out.stderr).unwrap();
+        assert!(error.contains("UTF-8 without a BOM"));
+        assert!(!error.contains("ProjectTask"));
+        assert_eq!(fs::read(dir.path().join("spec.json")).unwrap(), bytes);
+        assert!(!dir.path().join("bundle").exists());
+    }
+
+    let invalid = plan(b"{");
+    assert!(!invalid.status.success());
+    let error = String::from_utf8(invalid.stderr).unwrap();
+    assert!(error.contains("invalid structured spec") && !error.contains("BOM"));
+    assert!(!dir.path().join("bundle").exists());
+
+    assert!(plan(json.as_bytes()).status.success());
+    let manifest = fs::read(dir.path().join("bundle/tinybuilder-plan.json")).unwrap();
+    let saved: serde_json::Value = serde_json::from_slice(&manifest).unwrap();
+    assert_eq!(
+        saved["spec"],
+        serde_json::from_str::<serde_json::Value>(&json).unwrap()
+    );
+}
+
 #[test]
 fn incomplete_invalid_and_unapproved_never_export() {
     let temp = tempfile::tempdir().unwrap();
@@ -291,6 +358,24 @@ fn guide_matches_four_frozen_laravel_bundles() {
         let mut files = BTreeMap::new();
         collect(dir, &mut files);
         assert_eq!(files.len(), file_count + 1);
+        // Recreate the export from the reviewed preview alone, in another workspace.
+        let replay = tempfile::tempdir().unwrap();
+        fs::write(replay.path().join("spec.json"), &preview.stdout).unwrap();
+        let output = Command::new(env!("CARGO_BIN_EXE_tinybuilder"))
+            .current_dir(replay.path())
+            .args(["laravel-plan", "--spec", "spec.json", "--emit", "rebuilt"])
+            .output()
+            .unwrap();
+        assert!(output.status.success(), "{output:?}");
+        let rebuilt = replay.path().join("rebuilt");
+        let mut actual = BTreeMap::new();
+        collect(&rebuilt, &mut actual);
+        for (path, bytes) in &files {
+            let key = rebuilt.join(path.strip_prefix(&root).unwrap());
+            assert_eq!(actual.remove(&key).as_ref(), Some(bytes), "{key:?}");
+        }
+        assert!(actual.is_empty());
+
         let raw = files.remove(&root.join("tinybuilder-plan.json")).unwrap();
         let digest = &oracle["plan_sha256"];
         assert_eq!(
