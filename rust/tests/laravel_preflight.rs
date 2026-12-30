@@ -354,3 +354,110 @@ fn patch_output_cannot_target_inputs_or_existing_links() {
         assert!(!dir.join("out.patch").exists() && !dir.join("missing").exists());
     }
 }
+
+#[test]
+fn case_only_controller_collision_blocks_patch_without_touching_developer_file() {
+    let tmp = fixture(false);
+    let dir = tmp.path();
+    fs::write(dir.join("site/routes/web.php"), "<?php\n").unwrap();
+    let namespace = dir.join("site/app/Http/Controllers/TinyBuilder");
+    fs::create_dir(&namespace).unwrap();
+    let sentinel = namespace.join("notecontroller.php");
+    fs::write(&sentinel, "PRIVATE_SENTINEL").unwrap();
+
+    let before = snapshot(dir);
+    export_patch(dir, "notes.patch", 1);
+    assert!(!dir.join("notes.patch").exists());
+    assert!(inspect(dir, "site", 1)
+        .contains("NoteController.php: BLOCKED: case-only destination conflict"));
+    assert_eq!(snapshot(dir), before);
+
+    fs::remove_file(sentinel).unwrap();
+    inspect(dir, "site", 3);
+    export_patch(dir, "notes.patch", 3);
+}
+
+#[test]
+fn case_only_route_namespace_blocks_even_when_leaf_is_missing() {
+    let tmp = fixture(false);
+    let dir = tmp.path();
+    fs::write(dir.join("site/routes/web.php"), "<?php\n").unwrap();
+    fs::create_dir(dir.join("site/routes/TinyBuilder")).unwrap();
+    let before = snapshot(dir);
+    assert!(inspect(dir, "site", 1)
+        .contains("routes/tinybuilder/notes.php: BLOCKED: case-only destination conflict"));
+    export_patch(dir, "notes.patch", 1);
+    assert_eq!(snapshot(dir), before);
+
+    // Case-sensitive directories can also contain both spellings.
+    let exact = dir.join("site/routes/tinybuilder");
+    if !exact.try_exists().unwrap() {
+        fs::create_dir(exact).unwrap();
+        let both = snapshot(dir);
+        export_patch(dir, "notes.patch", 1);
+        assert_eq!(snapshot(dir), both);
+    }
+}
+
+#[test]
+fn destination_accepts_4096_siblings_but_blocks_the_next_entry() {
+    let tmp = fixture(false);
+    let dir = tmp.path();
+    fs::write(dir.join("site/routes/web.php"), "<?php\n").unwrap();
+    let models = dir.join("site/app/Models/TinyBuilder");
+    fs::create_dir(&models).unwrap();
+    for i in 0..4096 {
+        fs::File::create(models.join(format!("PRIVATE_SENTINEL_{i}"))).unwrap();
+    }
+    let mut expected = snapshot(dir);
+    inspect(dir, "site", 3);
+    assert_eq!(snapshot(dir), expected);
+
+    let extra = models.join("PRIVATE_SENTINEL_extra");
+    fs::write(&extra, "PRIVATE_SENTINEL").unwrap();
+    expected.insert(extra, b"PRIVATE_SENTINEL".to_vec());
+    let report = inspect(dir, "site", 1);
+    assert!(report.contains(&format!(
+        "{MODEL}: BLOCKED: destination directory exceeds 4096 entries"
+    )));
+    export_patch(dir, "notes.patch", 1);
+    assert!(!dir.join("notes.patch").exists());
+    assert_eq!(snapshot(dir), expected);
+}
+
+#[test]
+fn custom_composer_layout_prompts_review_without_disclosing_paths_or_blocking() {
+    let tmp = fixture(true);
+    let dir = tmp.path();
+    let composer = dir.join("site/composer.json");
+    let warning = "Check Composer autoloading";
+    let private_path = "PSR4_ONLY_CANARY_70";
+    assert!(inspect(dir, "site", 3).contains(warning));
+
+    for (mapping, needs_review) in [
+        (serde_json::json!("app/"), false),
+        (serde_json::json!(["src/", "./app"]), false),
+        (serde_json::json!("src/"), true),
+        (serde_json::json!(["src/", "PRIVATE_SENTINEL/"]), true),
+        (serde_json::json!(["src/", private_path]), true),
+        (serde_json::json!([private_path, "app/"]), false),
+        (serde_json::json!(null), true),
+        (serde_json::json!({"path": private_path}), true),
+        (serde_json::json!([]), true),
+        (serde_json::json!(["app/", null]), true),
+        (serde_json::json!([false, "./app/"]), true),
+        (serde_json::json!(["app", [private_path]]), true),
+        (serde_json::json!(["app/", " "]), true),
+        (serde_json::json!(["app/", "bad\u{0}path"]), true),
+        (serde_json::json!("app/Models/"), true),
+    ] {
+        let mut data: serde_json::Value = serde_json::from_str(COMPOSER).unwrap();
+        data["autoload"] = serde_json::json!({"psr-4": {"App\\": mapping}});
+        fs::write(&composer, data.to_string()).unwrap();
+        let before = snapshot(dir);
+        let report = inspect(dir, "site", 3);
+        assert!(!report.contains(private_path));
+        assert_eq!(report.contains(warning), needs_review);
+        assert_eq!(snapshot(dir), before);
+    }
+}
