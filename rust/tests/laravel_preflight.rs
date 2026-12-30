@@ -424,3 +424,40 @@ fn destination_accepts_4096_siblings_but_blocks_the_next_entry() {
     assert!(!dir.join("notes.patch").exists());
     assert_eq!(snapshot(dir), expected);
 }
+
+#[test]
+fn custom_composer_layout_prompts_review_without_disclosing_paths_or_blocking() {
+    let tmp = fixture(true);
+    let dir = tmp.path();
+    let composer = dir.join("site/composer.json");
+    let warning = "Check Composer autoloading";
+    let private_path = "PSR4_ONLY_CANARY_70";
+    assert!(inspect(dir, "site", 3).contains(warning));
+
+    for (mapping, needs_review) in [
+        (serde_json::json!("app/"), false),
+        (serde_json::json!(["src/", "./app"]), false),
+        (serde_json::json!("src/"), true),
+        (serde_json::json!(["src/", "PRIVATE_SENTINEL/"]), true),
+        (serde_json::json!(["src/", private_path]), true),
+        (serde_json::json!([private_path, "app/"]), false),
+        (serde_json::json!(null), true),
+        (serde_json::json!({"path": private_path}), true),
+        (serde_json::json!([]), true),
+        (serde_json::json!(["app/", null]), true),
+        (serde_json::json!([false, "./app/"]), true),
+        (serde_json::json!(["app", [private_path]]), true),
+        (serde_json::json!(["app/", " "]), true),
+        (serde_json::json!(["app/", "bad\u{0}path"]), true),
+        (serde_json::json!("app/Models/"), true),
+    ] {
+        let mut data: serde_json::Value = serde_json::from_str(COMPOSER).unwrap();
+        data["autoload"] = serde_json::json!({"psr-4": {"App\\": mapping}});
+        fs::write(&composer, data.to_string()).unwrap();
+        let before = snapshot(dir);
+        let report = inspect(dir, "site", 3);
+        assert!(!report.contains(private_path));
+        assert_eq!(report.contains(warning), needs_review);
+        assert_eq!(snapshot(dir), before);
+    }
+}
