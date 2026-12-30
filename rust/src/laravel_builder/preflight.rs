@@ -105,7 +105,14 @@ fn declares_app_mapping(raw: &[u8]) -> bool {
         matches!(path.as_str(), Some("app/" | "app" | "./app/" | "./app"))
     };
     match &doc["autoload"]["psr-4"]["App\\"] {
-        serde_json::Value::Array(paths) => paths.iter().any(conventional),
+        serde_json::Value::Array(paths) => {
+            // One conventional path must not hide a malformed sibling.
+            paths.iter().all(|value| {
+                value.as_str().is_some_and(|path| {
+                    !path.trim().is_empty() && !path.chars().any(char::is_control)
+                })
+            }) && paths.iter().any(conventional)
+        }
         path => conventional(path),
     }
 }
@@ -329,7 +336,7 @@ pub fn inspect(bundle: &Path, project: &Path, patch: Option<&Path>) -> Result<()
     } else if !raw.as_deref().is_some_and(declares_app_mapping) {
         writeln!(
             out,
-            "Check Composer autoloading: no standard PSR-4 mapping from App\\ to app/ detected. Verify the generated model and controller resolve before integration."
+            "Check Composer autoloading: could not confirm a standard PSR-4 mapping from App\\ to app/. Verify the generated model and controller resolve before integration."
         )?;
     }
     let prefix = format!("tinybuilder/{}", plan.spec.slug);
