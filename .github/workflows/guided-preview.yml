@@ -1,50 +1,46 @@
-name: Guided Laravel preview archives
+name: TinyBuilder PR 75 macOS 26 ARM64 proof
 on:
-  pull_request:
-    branches: [main]
-    paths:
-      - '.github/workflows/guided-preview.yml'
-      - 'docs/GUIDED_PREVIEW.md'
-      - 'LICENSE'
-      - 'tooling/src/**'
-      - 'tooling/Cargo.*'
-      - 'rust/PRODUCT_VERSION'
-      - 'rust/Cargo.*'
-      - 'rust/vendor/**'
-      - 'rust/examples/native_package_smoke.rs'
-      - 'rust/examples/crate_notices.rs'
-      - 'rust/examples/package_inventory.rs'
   workflow_dispatch:
 permissions:
   contents: read
 jobs:
-  preview:
-    if: >-
-      github.repository == 'MrPunyapal/TinyBuilder' &&
-      ((github.event_name == 'pull_request' &&
-        github.event.pull_request.head.repo.full_name == github.repository &&
-        github.event.pull_request.head.sha != '') ||
-       (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main'))
+  preview-and-deterministic:
+    if: github.event_name == 'workflow_dispatch' && github.repository == 'MrPunyapal/TinyBuilder' && github.ref == 'refs/heads/proof/tb75-macos26-arm64'
     env:
-      SOURCE_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+      SOURCE_SHA: 86482539fe054dce0b0fb0fff27880a6aaf375d3
     strategy:
       fail-fast: false
       matrix:
         include:
-          - os: windows-2022
-            target: x86_64-pc-windows-msvc
-          - os: macos-15
+          - os: macos-26
             target: aarch64-apple-darwin
-          - os: ubuntu-22.04
-            target: x86_64-unknown-linux-gnu
     runs-on: ${{ matrix.os }}
-    timeout-minutes: 30
+    timeout-minutes: 55
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
           ref: ${{ env.SOURCE_SHA }}
           persist-credentials: false
+          fetch-depth: 2
+          path: preview
+      - name: Verify preview source, base and ARM64 host
+        working-directory: preview
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = 86482539fe054dce0b0fb0fff27880a6aaf375d3
+          test "$(git rev-parse 'HEAD^{tree}')" = c7f30769344ee7a7f05caad2eaba8f3a0914d4b4
+          test "$(git rev-parse HEAD^2)" = 15bab83fad2ed19a2c610d172e2bd7035c416f9b
+          test -z "$(git status --porcelain --untracked-files=all)"
+          test "$RUNNER_OS" = macOS
+          test "$RUNNER_ARCH" = ARM64
+          test "$(uname -m)" = arm64
+          test "$(sw_vers -productVersion | cut -d. -f1)" = 26
+          git log -1 --format='%H %T %P'
+          sw_vers
+          uname -m
       - name: Build and smoke the staged and unpacked CLI
+        working-directory: preview
         shell: bash
         env:
           TARGET: ${{ matrix.target }}
@@ -61,10 +57,56 @@ jobs:
           cargo fetch --manifest-path rust/Cargo.toml --locked --target "$TARGET"
           cargo test --manifest-path tooling/Cargo.toml --locked --offline
           cargo run --manifest-path tooling/Cargo.toml --locked --offline -- guided-preview "$TARGET" "$SOURCE_SHA" guided-dist
+          cd guided-dist
+          cat artifact.json
+          name="$(jq -er '.name' artifact.json)"
+          test "$name" = "tinybuilder-guided-$(cat ../rust/PRODUCT_VERSION)-$TARGET.tar.gz"
+          test "$(jq -er '.source_commit' artifact.json)" = "$SOURCE_SHA"
+          test "$(jq -er '.target' artifact.json)" = "$TARGET"
+          test "$(stat -f %z "$name")" = "$(jq -er '.bytes' artifact.json)"
+          test "$(shasum -a 256 "$name" | awk '{print $1}')" = "$(jq -er '.sha256' artifact.json)"
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main'
         with:
           name: guided-preview-${{ matrix.target }}-${{ env.SOURCE_SHA }}
-          path: guided-dist/
+          path: preview/guided-dist/
           if-no-files-found: error
           retention-days: 14
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+          ref: 86482539fe054dce0b0fb0fff27880a6aaf375d3
+          fetch-depth: 2
+          path: deterministic
+      - name: Verify deterministic source, base and ARM64 host
+        working-directory: deterministic
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = 86482539fe054dce0b0fb0fff27880a6aaf375d3
+          test "$(git rev-parse 'HEAD^{tree}')" = c7f30769344ee7a7f05caad2eaba8f3a0914d4b4
+          test "$(git rev-parse HEAD^2)" = 15bab83fad2ed19a2c610d172e2bd7035c416f9b
+          test -z "$(git status --porcelain --untracked-files=all)"
+          test "$RUNNER_OS" = macOS
+          test "$RUNNER_ARCH" = ARM64
+          test "$(uname -m)" = arm64
+          test "$(sw_vers -productVersion | cut -d. -f1)" = 26
+          git log -1 --format='%H %T %P'
+          sw_vers
+          uname -m
+      - run: rustup toolchain install 1.88.0 --profile minimal
+        working-directory: deterministic
+      - name: Verify the native host and test offline acceptance controls
+        working-directory: deterministic
+        shell: bash
+        env:
+          TARGET: ${{ matrix.target }}
+        run: |
+          set -euo pipefail
+          rustc +1.88.0 -vV | tr -d '\r' | grep -Fx "host: $TARGET"
+          cargo +1.88.0 fetch --manifest-path tooling/Cargo.toml --locked
+          cargo +1.88.0 test --manifest-path tooling/Cargo.toml --locked --offline --target "$TARGET"
+          cargo +1.88.0 fetch --manifest-path rust/Cargo.toml --locked --target "$TARGET"
+          cargo +1.88.0 test --manifest-path rust/Cargo.toml --locked --offline --target "$TARGET" --test release_cli --example crate_notices --example package_inventory
+          cargo +1.88.0 run --manifest-path rust/Cargo.toml --locked --offline --target "$TARGET" --bin tinybuilder -- doctor --project .
+          echo 'Model-free checks only. Release and clean-host qualification remain separate.' >> "$GITHUB_STEP_SUMMARY"
