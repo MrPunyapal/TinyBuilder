@@ -19,6 +19,9 @@ PHP/Laravel development environment.
 Before integrating into an authenticated app, review the
 [Laravel 13 starter checklist](docs/research/2026-12-25-laravel-starter-integration.md).
 
+The [proposed developer trial](docs/research/2026-12-26-guided-developer-trial.md)
+describes how to compare completed integrations with an Artisan workflow.
+
 ## Try experimental source commands without a model
 
 For source builds (not required for the downloaded guided preview), use
