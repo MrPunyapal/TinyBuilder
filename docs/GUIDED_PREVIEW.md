@@ -105,13 +105,22 @@ git -C ../my-app -c core.autocrlf=false -c core.eol=lf apply --check --whitespac
 git -C ../my-app -c core.autocrlf=false -c core.eol=lf apply --whitespace=error-all ../review.patch
 ```
 
-Compare the result with the plan. Use your app's normal PHP/Laravel
-development environment to review and run the migration against a disposable
-database, test owner isolation and verify rollback. For the example, sign
-in and visit `/tinybuilder/project-tasks/manage`. TinyBuilder never runs
-PHP or migrations for these commands. To remove the preview delete only
-its extracted folder. Exported bundles, applied changes and database
-migrations have independent lifecycles.
+Compare the result with the plan. In a disposable development checkout,
+use your app's normal PHP/Laravel environment for these steps.
+
+1. Confirm the database is disposable. Review and run only the generated
+   migration in isolation.
+2. Sign in and test owner isolation. For the example, visit
+   `/tinybuilder/project-tasks/manage` and verify that a second user cannot
+   view or change the first user's tasks.
+3. After testing, roll back only that migration and verify the generated
+   table is gone.
+4. Revert the integration in the disposable checkout. Check that unrelated
+   tables are intact and existing pages still work.
+
+TinyBuilder never runs PHP or migrations for these commands.
+To remove the preview delete only its extracted folder. Exported bundles,
+applied changes and database migrations have independent lifecycles.
 
 ## Give preview feedback
 
